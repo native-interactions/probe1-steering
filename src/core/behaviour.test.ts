@@ -148,6 +148,18 @@ test('a nudge that cannot go further is recognised', () => {
   expect(leadsNowhere(funnier, map, { x: 0, y: 0 })).toBe(false);
 });
 
+test('a nudge always ends on a film, whatever the shape of the map', () => {
+  const nudges: Reading['nudges'] = [{ scale: 'comedy', dir: 1 }, { scale: 'action', dir: 1 }, { scale: 'comedy', dir: -1 }, { scale: 'action', dir: -1 }];
+  for (const anchor of films) {
+    const map = buildMap({ anchor: { kind: 'film', id: anchor.id }, nudges: [], guesses: [] }, films);
+    for (const t of map.tiles) for (const n of nudges) {
+      const { first } = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [n] }, map, t, films)!;
+      const to = first.do === 'pan' ? first.to : { x: 99, y: 99 };
+      if (!map.tiles.some((o) => o.y === to.y && Math.abs(o.x - to.x) <= 0.5)) expect.fail(`${anchor.title}: ${n.scale} ${n.dir} from ${t.film.title}`);
+    }
+  }
+});
+
 test('funnier but slower does both', () => {
   const map = buildMap(around('Baby Driver'), films);
   const nudges = [{ scale: 'comedy', dir: 1 }, { scale: 'fast', dir: -1 }] as const;

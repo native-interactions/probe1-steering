@@ -60,7 +60,7 @@ test('a guess from the relay: the other choice acts, and a new map shows the run
   const stays = await reading(page).getByRole('button', { name: 'Stay on this map' }).count();
   await reading(page).getByRole('button', { name: stays ? 'Go' : 'Build a new map', exact: true }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'the-devil-wears-prada-2006');
-  await expect(page.getByText('Or this?')).toBeVisible();
+  await expect(page.locator('.tile .guess', { hasText: 'Or this?' })).toBeVisible();
 });
 
 test('the other choice keeps the current map, and Escape dismisses', async ({ page }) => {
@@ -142,28 +142,58 @@ test('card chips make maps, and step back and the breadcrumb return to the earli
   await card.getByRole('button', { name: 'More of this: faster' }).click();
   await expect(page.locator('.chips')).toContainText('faster');
   await expect(page.locator('.trail .here')).toHaveText('Baby Driver · faster');
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('button', { name: 'Home' }).click();
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.locator('.chips')).toHaveCount(0);
   expect(await at(page)).toBe(before);
 });
 
-test('a shared link opens the same place', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('the × after the name goes back to Home and is not there on Home', async ({ page }) => {
+  const clear = page.getByRole('button', { name: 'Clear and go back to Home' });
+  await expect(clear).toBeHidden();
   await ask(page, 'Ridley Scott');
   await page.keyboard.press('Enter');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
-  await page.keyboard.press('ArrowRight');
-  const place = await at(page);
-  await page.getByRole('button', { name: 'Share' }).click();
-  await expect(page.getByText('Link copied')).toBeVisible();
-  const url = await page.evaluate(() => navigator.clipboard.readText());
-
-  await page.getByRole('button', { name: 'Exit' }).click();
+  await clear.click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  await page.goto(url);
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
-  expect(await at(page)).toBe(place);
-  expect(new URL(page.url()).hash).toBe('');
+  await expect(clear).toBeHidden();
+  await expect(page.getByRole('button', { name: 'One step back' })).toBeDisabled();
+});
+
+test('a runner-up on the map is tagged before Go and keeps the tag after a pan', async ({ page }) => {
+  const [best, second] = await page
+    .locator('button.tile:not([data-film="baby-driver-2017"])')
+    .evaluateAll((tiles) => tiles.map((t) => (t as HTMLElement).dataset.film!));
+  await relay(page, { kind: 'film', sure: true, label: 'x', films: [best, second], nudges: [] });
+  const tag = page.locator(`[data-film="${second}"] .guess`);
+  await ask(page, 'something on this map');
+  await expect(tag).toHaveText('Or this?');
+  expect(await at(page)).toBe('0.000,0.000');
+  await expect(page.locator('.reading .others')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Go', exact: true }).click();
+  await expect.poll(() => at(page)).not.toBe('0.000,0.000');
+  await expect(tag).toHaveCount(1);
+  await ask(page, 'something on this map');
+  await expect(tag).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(tag).toHaveCount(0);
+});
+
+test('a runner-up off the map is a chip that swaps the reading and moves nothing', async ({ page }) => {
+  const here = await page.locator('button.tile').evaluateAll((tiles) => tiles.map((t) => (t as HTMLElement).dataset.film));
+  const films: { id: string; title: string }[] = await (await page.request.get('/data/films.json')).json();
+  const [a, b] = films.filter((f) => !here.includes(f.id));
+  await relay(page, { kind: 'film', sure: false, label: 'x', films: [a.id, b.id], nudges: [] });
+  await ask(page, 'something far away');
+  await reading(page).locator('.others').getByRole('button', { name: b.title, exact: true }).click();
+  await expect(reading(page)).toContainText(`You mean “${b.title}”.`);
+  await expect(reading(page).locator('.others').getByRole('button', { name: a.title, exact: true })).toBeVisible();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  expect(await at(page)).toBe('0.000,0.000');
+});
+
+test('the title bar leads to About', async ({ page }) => {
+  await page.locator('.titlebar').getByRole('link', { name: 'About' }).click();
+  await expect(page).toHaveURL(/\/about\/$/);
 });
 
 test('YouTube is asked only after the click, and a saved film is listed', async ({ page }) => {

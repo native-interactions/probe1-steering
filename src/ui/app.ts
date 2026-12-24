@@ -1,4 +1,3 @@
-import { decode, encode } from '../core/link';
 import { buildMap } from '../core/map';
 import { leadsNowhere, plan } from '../core/plan';
 import { filmsWith } from '../core/search';
@@ -48,6 +47,7 @@ export async function startApp(body: HTMLElement) {
       carryOut(move);
     },
     dismissed: () => panel.focus(),
+    mark: canvas.mark,
   });
 
   const card = createCard({
@@ -90,17 +90,18 @@ export async function startApp(body: HTMLElement) {
         canvas.focusAt(state.pan);
       },
       middle: () => canvas.moveTo({ x: 0, y: 0 }),
+      clear: () => {
+        prompt.clear();
+        steps.reset();
+        show();
+        canvas.focusAt(state.pan);
+      },
       open: (film) => card.open(film),
     },
     prompt.el,
   );
 
   const bar = createBar({
-    exit: () => {
-      prompt.clear();
-      steps.reset();
-      show();
-    },
     back: () => {
       const pan = before.pop();
       if (pan) {
@@ -111,7 +112,6 @@ export async function startApp(body: HTMLElement) {
       steps.to(steps.steps.length - 2);
       show();
     },
-    link: () => `${location.origin}${location.pathname}#${encode({ spec: state.map.spec, pan: state.pan })}`,
   });
 
   /** Draws the current step. */
@@ -137,19 +137,6 @@ export async function startApp(body: HTMLElement) {
     canvas.focusAt(move.do === 'pan' ? move.to : state.pan);
   }
 
-  /** A shared link opens as Home and that place. */
-  function openLink() {
-    const place = decode(location.hash, films);
-    if (!place) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    card.close();
-    prompt.clear();
-    steps.reset(place);
-    show();
-  }
-  addEventListener('hashchange', openLink);
-
   body.append(panel.el, bar.el, canvas.el, card.el);
   show();
-  openLink();
 }

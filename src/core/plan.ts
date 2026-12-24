@@ -1,4 +1,4 @@
-import { anchorScores, tileAt } from './map';
+import { anchorScores, buildMap, tileAt } from './map';
 import { SCALES, type Anchor, type Film, type FilmMap, type MapSpec, type Move, type Nudge, type Pos, type Reading, type Tile } from './types';
 
 const VISIBLE = ['comedy', 'action'];
@@ -28,12 +28,15 @@ const closestTo = (scores: number[], tiles: Tile[]) => {
 };
 const pan = (t: Tile): Move => ({ do: 'pan', to: { x: t.x, y: t.y }, toward: t.film.title });
 
-/** The last tile of the map in a direction, so that a nudge never leads into the empty. */
+/** Where a move ends, so that a nudge never leads into the empty: at most the last film of the map, and of the row it lands in. */
 function within(map: FilmMap, from: Pos, to: Pos): Pos {
-  const xs = map.tiles.map((t) => t.x);
+  const between = (v: number, all: number[]) => Math.min(Math.max(...all), Math.max(Math.min(...all), v));
   const ys = map.tiles.map((t) => t.y);
-  const cap = (v: number, all: number[], at: number) => Math.min(Math.max(...all, 0, at), Math.max(Math.min(...all, 0, at), v));
-  return { x: cap(to.x, xs, from.x), y: cap(to.y, ys, from.y) };
+  const y = between(to.y, [...ys, from.y]);
+  const row = between(Math.round(y), ys);
+  // The text tile of a person or a wish holds the middle of its row.
+  const xs = [...map.tiles.filter((t) => t.y === row).map((t) => t.x), ...(row ? [] : [0])];
+  return { x: between(to.x, to.y === from.y ? [...xs, from.x] : xs), y };
 }
 
 /** True when a move would change nothing the visitor can see. The page then says so in place of announcing it. */
@@ -73,7 +76,7 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): { 
     const most = map.tiles.reduce((a, b) => (hidden[0].dir * (b.film.scores[i] - a.film.scores[i]) > 0 ? b : a));
     // "Funnier but slower" does both: a slower map, seen from its funnier side.
     const both = visible.length > 0;
-    const first: Move = both ? { do: 'map', spec, pan: { x: shift('comedy'), y: shift('action') } } : { do: 'map', spec };
+    const first: Move = both ? { do: 'map', spec, pan: within(buildMap(spec, films), { x: 0, y: 0 }, { x: shift('comedy'), y: shift('action') }) } : { do: 'map', spec };
     return { first, other: pan(most) };
   }
 
@@ -82,7 +85,7 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): { 
   const onMap = known.map((id) => map.tiles.find((t) => t.film.id === id)).filter((t) => t !== undefined);
 
   if (reading.kind === 'film' || reading.kind === 'none') {
-    const spec: MapSpec = { anchor: { kind: 'film', id: known[0] }, nudges: [], guesses: reading.sure ? [] : known.slice(1, 4) };
+    const spec: MapSpec = { anchor: { kind: 'film', id: known[0] }, nudges: [], guesses: known.slice(1, 4) };
     const rebuild: Move = { do: 'map', spec };
     const there = map.tiles.find((t) => t.film.id === known[0]);
     if (there) return { first: pan(there), other: rebuild };

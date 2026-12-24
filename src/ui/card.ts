@@ -105,7 +105,7 @@ export function createCard(hooks: CardHooks) {
       'div',
       { class: 'card-info' },
       h('p', { class: 'overview' }, film.overview),
-      row('Why it sits here', why(film).map((s) => {
+      row('Strongest qualities', why(film).map((s) => {
         const act = hooks.scale(s, film);
         return act ? chip(capital(s), `More of this: ${nudgeWord({ scale: s, dir: 1 })}`, act) : h('span', { class: 'tag' }, capital(s));
       })),
@@ -124,6 +124,5 @@ export function createCard(hooks: CardHooks) {
     if (!el.open) el.showModal();
   }
 
-  const close = () => el.open && el.close();
-  return { el, open, close };
+  return { el, open };
 }

@@ -56,7 +56,7 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
   const root = h('div', {
     id: 'canvas',
     role: 'group',
-    'aria-label': 'Film map. Further right is funnier, further up has more action. Arrow keys pan.',
+    'aria-label': 'Film map. Further up has more action. Further right in a row is funnier, between rows only roughly. Arrow keys pan.',
   });
   const notice = h('p', { class: 'ends', role: 'status' });
   const labels = [
@@ -141,7 +141,7 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
     button.addEventListener('focus', () => {
       if (!button.matches(':focus-visible')) return;
       const box = offsetBox({ x, y });
-      if (Math.abs(box.x) + box.w / 2 > innerWidth / 2 || Math.abs(box.y) + box.h / 2 > innerHeight / 2) moveTo({ x, y });
+      if (Math.abs(box.x) + box.w / 2 > innerWidth / 2 || Math.abs(box.y) + box.h / 2 > root.clientHeight / 2) moveTo({ x, y });
     });
     return button;
   }
@@ -282,5 +282,13 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
     films.sort((a, b) => far(a.at) - far(b.at))[0]?.node.focus({ preventScroll: true });
   }
 
-  return { el, build, moveTo, focusAt };
+  /** "Or this?" on the films a reading also means. The next call takes them off; a new map starts without. */
+  function mark(ids: string[]) {
+    for (const tag of root.querySelectorAll('.asked')) tag.remove();
+    for (const { node } of items)
+      if (ids.includes(node.dataset.film ?? '') && !node.querySelector('.guess:not(.own)'))
+        node.append(h('span', { class: 'guess asked' }, 'Or this?'));
+  }
+
+  return { el, build, moveTo, focusAt, mark };
 }

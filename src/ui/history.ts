@@ -1,9 +1,13 @@
-import type { Place } from '../core/link';
 import { anchorLabel, nudgeWord } from '../core/plan';
 import type { Film, MapSpec, Pos } from '../core/types';
 
 export const stepLabel = (spec: MapSpec, films: Film[]) =>
   [anchorLabel(spec.anchor, films), ...spec.nudges.map(nudgeWord)].join(' · ');
+
+export interface Place {
+  spec: MapSpec;
+  pan: Pos;
+}
 
 /** The list of steps. The first is always Home. In memory only. */
 export function createHistory(home: MapSpec, currentPan: () => Pos) {
@@ -25,9 +29,9 @@ export function createHistory(home: MapSpec, currentPan: () => Pos) {
     to(i: number) {
       steps = steps.slice(0, Math.max(0, i) + 1);
     },
-    /** Home, or Home and the place a link leads to. */
-    reset(place?: Place) {
-      steps = place ? [first(), place] : [first()];
+    /** Only Home is left. */
+    reset() {
+      steps = [first()];
     },
   };
 }

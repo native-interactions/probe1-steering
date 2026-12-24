@@ -34,10 +34,12 @@ export interface PromptHooks {
   state: { map: FilmMap; pan: Pos };
   act: (move: Move) => void;
   dismissed: () => void;
+  /** Tags these films on the current map as the other guesses. */
+  mark: (ids: string[]) => void;
 }
 
 /** The reading block: what was understood and what will happen. Nothing moves until a button is pressed. */
-export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
+export function createPrompt({ films, state, act, dismissed, mark }: PromptHooks) {
   // Always in the page, so that what appears in it is read out.
   const el = h('div', { class: 'reading-slot', 'aria-live': 'polite' });
   let request: AbortController | null = null;
@@ -90,7 +92,7 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
       else {
         const { anchor, guesses } = other.spec;
         const name = stepLabel(other.spec, films);
-        or = `Or build a new map around ${anchor.kind === 'film' ? `“${name}”` : name}${guesses.length ? ', with the other guesses beside it' : ''}.`;
+        or = `Or build a new map around ${anchor.kind === 'film' ? `“${name}”` : name}${guesses.length ? ', with the other guesses marked on it' : ''}.`;
       }
     }
     return { moves, one, two, or, go: !stuck, flip: other.do === 'pan' ? 'Stay on this map' : 'Build a new map' };
@@ -103,6 +105,7 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
   };
   const dismiss = () => {
     clear();
+    mark([]);
     dismissed();
   };
 
@@ -133,12 +136,27 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
     flip.addEventListener('click', press('other'));
     const choices = [...(said.go ? [go] : []), ...(said.or ? [flip] : [])];
     const lines = [said.one, said.two, said.or].filter(Boolean).map((line) => h('p', {}, line));
+    // The other guesses: tagged where they are on this map, offered as chips where they are not.
+    const known = named.kind === 'film' || named.kind === 'none' ? named.films.filter((id) => titleOf(id) !== undefined) : [];
+    const rest = known.slice(1, 4);
+    const here = rest.filter((id) => state.map.tiles.some((t) => t.film.id === id));
+    mark(here);
+    const chips = rest
+      .filter((id) => !here.includes(id))
+      .map((id) => {
+        const chip = h('button', { type: 'button', class: 'chip' }, titleOf(id)!);
+        // Picked by the visitor, so it is no guess any more. Go is still theirs.
+        chip.addEventListener('click', () => show({ ...named, kind: 'film', sure: true, films: [id, ...known.filter((k) => k !== id)] }, prompt, note));
+        return chip;
+      });
+    if (chips.length) lines.push(h('p', { class: 'others' }, 'Or this?', ...chips));
     block(...lines, ...aside, h('div', { class: 'choices' }, ...choices));
     choices[0]?.focus({ preventScroll: true });
   }
 
   async function submit(prompt: string) {
     clear();
+    mark([]);
     const plain = plainSearch(prompt, films);
     if (plain?.sure) return show(plain, prompt);
     if (!RELAY) return show(plain, prompt, UNAVAILABLE);

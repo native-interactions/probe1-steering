@@ -1,5 +1,5 @@
 {
-  "name": "probe-1",
+  "name": "probe1-steering",
   "private": true,
   "type": "module",
   "engines": {
@@ -29,6 +29,8 @@
     "wrangler": "^4.177.0"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans": "^5.3.1"
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1"
   }
 }

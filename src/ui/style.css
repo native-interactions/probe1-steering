@@ -34,7 +34,7 @@ button {
 
 #canvas {
   --w: 380px;
-  position: fixed;
+  position: absolute;
   inset: 0;
   overflow: clip;
   touch-action: none;
@@ -145,6 +145,11 @@ button {
   white-space: nowrap;
 }
 
+/* Above the film's own name, not on it. */
+.own ~ .asked {
+  translate: -50% -170%;
+}
+
 /* A person's, a kind's or a wish's own films carry its name. */
 .own {
   max-width: 80%;
@@ -193,7 +198,7 @@ button {
 
 .edge,
 .ends {
-  position: fixed;
+  position: absolute;
   margin: 0;
   padding: 3px 10px;
   border-radius: 20px;
@@ -263,7 +268,7 @@ button {
 }
 
 .panel {
-  top: 10px;
+  top: 53px;
   width: 254px;
   padding: 9px;
   border-radius: 26px;
@@ -302,7 +307,7 @@ button {
 
 .trail {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   align-items: center;
   gap: 4px;
   min-width: 0;
@@ -335,8 +340,21 @@ button {
   flex: none;
 }
 
-.head .home[hidden] {
+.head .home[hidden],
+.head .clear[hidden] {
   display: none;
+}
+
+/* Outside the scrolling steps, so that it is always in view. */
+.head .clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  color: #d4d4d4;
 }
 
 .trail :focus-visible {
@@ -350,19 +368,6 @@ button {
 
 .trail .sep {
   color: #a8a8a8;
-}
-
-.about {
-  flex: none;
-  padding: 10px 12px;
-  border-left: 1px solid rgb(255 255 255 / 0.12);
-  color: #c4c4c4;
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.about:hover {
-  text-decoration: underline;
 }
 
 .panel form {
@@ -412,64 +417,26 @@ button {
 }
 
 .bar {
-  bottom: 10px;
-  display: flex;
-  align-items: center;
-  width: 232px;
-  height: 56px;
-  padding: 0 9px;
+  left: 20px;
+  bottom: 18px;
   border-radius: 28px;
 }
 
 .bar button {
-  height: 36px;
-  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 52px;
+  padding: 0 18px 0 20px;
+  border-radius: inherit;
   background: none;
-}
-
-.bar .exit {
-  width: 58px;
-  background: rgb(255 255 255 / 0.28);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.bar .icon {
-  display: grid;
-  place-items: center;
-  flex: 1;
   color: #bbb;
-}
-
-.bar .share {
-  border-left: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 0;
+  font-size: 13px;
 }
 
 .bar button:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-.share-note {
-  position: absolute;
-  left: 0;
-  bottom: 64px;
-  white-space: nowrap;
-  font-size: 13px;
-}
-
-.share-note span,
-.share-note input {
-  display: block;
-  padding: 8px 14px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 18px;
-  background: #2c2c2c;
-}
-
-.share-note input {
-  width: 260px;
 }
 
 /* reading block */
@@ -480,7 +447,7 @@ button {
 
 .reading {
   position: relative;
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh - 243px);
   overflow-y: auto;
   margin-top: 9px;
   padding: 10px 30px 4px 8px;
@@ -497,6 +464,19 @@ button {
 .reading .aside {
   color: #c4c4c4;
   font-size: 12px;
+}
+
+.reading .others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.others .chip {
+  background: rgb(255 255 255 / 0.05);
+  border-color: rgb(255 255 255 / 0.1);
+  font-size: 11.5px;
 }
 
 .choices {
@@ -570,9 +550,10 @@ button {
 
 /* detail card, measured on probe1-detail-card.png */
 
+/* Everything under the title bar. */
 main {
   position: fixed;
-  inset: 0;
+  inset: 43px 0 0;
 }
 
 body:has(dialog[open]) main {

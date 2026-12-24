@@ -12,6 +12,8 @@ export interface PanelHooks {
   step: (i: number) => void;
   /** Back to the middle of the current map. */
   middle: () => void;
+  /** Back to Home, with nothing left over. */
+  clear: () => void;
   open: (film: Film) => void;
 }
 
@@ -20,6 +22,8 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
   // Stays in place while the steps scroll.
   const home = h('button', { type: 'button', class: 'home', 'aria-label': 'Home', title: 'Home' }, icon('home'));
   home.addEventListener('click', () => hooks.step(0));
+  const exit = h('button', { type: 'button', class: 'clear', 'aria-label': 'Clear and go back to Home' }, icon('close', 10));
+  exit.addEventListener('click', () => hooks.clear());
   const field = h('input', { id: 'prompt', type: 'text', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
   const go = h('button', { type: 'submit', class: 'go' }, 'Search');
   const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, go);
@@ -53,7 +57,7 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
       'div',
       { class: 'head' },
       h('span', { class: 'mark' }, h('img', { src: 'mark-white.svg', alt: 'Native Interactions' })),
-      h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, home, trail),
+      h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, home, trail, exit),
     ),
     form,
     reading,
@@ -74,7 +78,7 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
       button.addEventListener('click', () => (i === last ? hooks.middle() : hooks.step(i)));
       return button;
     };
-    home.hidden = !last;
+    home.hidden = exit.hidden = !last;
     trail.replaceChildren(
       ...(last
         ? labels.slice(1).flatMap((label, i) => [h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'), crumb(i + 1, label, label)])
