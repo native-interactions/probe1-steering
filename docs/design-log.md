@@ -1,0 +1,58 @@
+# Experiment 1a: design log
+
+One entry per iteration: what changed, why, what broke. Written as it happens, not afterwards.
+
+## v0.1, 2026-12-08 (Claude [O], before real data)
+
+**Built:** one page (`e1a-page/index.html`), two modes.
+- *Steer:* a map whose two axes are two qualities chosen from a short list (default light ↔ dark, slow ↔ fast-paced). The anchor film is a red ring at its own scores. The focal point (the "light") is dragged or moved with arrow keys. The page builds a target profile: the anchor's full profile, with the two axis qualities replaced by the focal point's position. It shows the 60 nearest films at their real positions, with the 7 nearest lit and named, and lists them with their three strongest qualities. Clicking a film re-centres on it. A "half remember" box asks Claude for three guesses, centres on the first, and shows the others as one-click corrections.
+- *Ask:* chat. Claude turns the conversation into weights on the same qualities, plus up to three "like" films; the page scores the same catalogue and lists six. "Try again" asks for a different reading.
+- *Meter* under each mode: moves, re-centres, axis changes, descriptions / requests, retries, elapsed time. "I'd watch this" ends a run with a one-line summary.
+
+**Design decisions and why**
+- *Films sit at their real scores,* not in a layout optimised to look tidy. That makes the map legible (P4): what you see is where the film is on the two qualities. The cost is clustering and overlap; only the nearest seven are labelled.
+- *Only the two axis qualities follow the light; all others stay the anchor's.* So "like this, but darker" keeps everything else about the film. This is the anchor-relative steering that separates the probe from a plain scatter plot.
+- *A fair chat,* drawing on the same data and the same scoring, so the comparison is between two ways of expressing intent, not two catalogues.
+- *The guess is shown,* with the alternatives one click away: C2's "see the guess and correct it" applied to the probe's own text box.
+- *The meter counts events, not effort.* A move and a rephrase are not the same amount of work. The meter makes the translating visible; it does not weigh it. Said on the page as a question, not a score.
+
+**Known weaknesses before first use**
+- Dragging counts as one move per drag, however long. Steering may look cheaper than it is.
+- Ask mode's six results depend on Claude's weights; when weights are off, the chat looks worse than a good chat would be.
+- No posters: films are harder to recognise than on a real service.
+- The default anchor film is a placeholder until the data is in.
+
+**Waiting for:** the Tag Genome download (Felix), then the data script, quality vocabulary, first run.
+
+## Plan review, 2026-12-08 evening (Claude [F], no code changed)
+
+**Changed:** the target is now a website on GitHub Pages, built in Claude Code (`e1a-site-plan.md`). Page v0.1 becomes the reference for a port, not the thing that ships.
+
+**Why:** Felix wants the case as a hostable portfolio site.
+
+**What the review found in v0.1's design:** it leaned on the claude.ai artifact runtime for both Claude features, so neither works on a static host; the data step needed hands; nothing was tested; there was no path for people who can't or won't drag on a map; fonts came from Google at runtime.
+
+**Decisions proposed:** scoring as tested pure functions; a slider-and-list path equal to the map; Claude behind one small module with live, recorded and off modes; a proxy that only knows two questions; the data built by an Action from the official source; the director shown as a recognition aid in place of posters.
+
+**Honesty note for the case:** without a live chat the comparison is a strawman, so recorded-only is a private milestone and not a launch state.
+
+## Reframing as a demo, 2026-12-08 night (Claude [F], no code changed)
+
+**Changed:** Felix: this is a demo that makes the idea experienceable, resting on a hypothesis; research comes later. Plan v0.4 follows one rule: what the visitor touches is real, what supports it is simple, nothing is presented as more than it is.
+
+**Decisions proposed:** steering stays fully real on the Tag Genome data. The live chat, its server and the fuzzy text box are dropped for v1. Ask becomes three real conversations in the ordinary Claude app, recorded by Felix, replayed unedited. A guided opening leads into free play. The meter becomes two plain counters with a caption.
+
+**Correction of the earlier honesty note.** The evening entry said recorded-only would be a strawman and not a launch state. That held for a page that claims a comparison. This page no longer does. A real conversation with a strong chat model is a fairer picture of chat than a live call to a weak free model. What must hold instead: the conversations are unedited, model and date are named, and one of the three is a wish where words work well.
+
+**Known weaknesses going in:** Felix records the conversations himself and knows the hypothesis, so they are an illustration and the page says who recorded them. Three wishes are a choice, not a sample. The visitor cannot yet type a wish of their own.
+
+
+## Plan update, 2026-12-22 (Claude [O], no code changed)
+
+**Changed:** plan v0.5. No build decision changed. N1 is out since 2026-12-20, so the demo no longer launches with it. The programme now has its own site at the organisation's root address, and the demo sits beside it at `/probe-1/`. Four files on the Mac were still at v0.3 and were replaced.
+
+**Still true:** nothing has been built or run with real data. Page v0.1 remains the only code.
+
+## Concept turn, 2026-12-23
+
+Felix pitched his own concept by voice and showed his designs: a dark canvas of film tiles to pan, two fixed axes, a prompt whose reading is shown first. The chart with dots, the recorded chat and the counter are gone. Concept spec v0.1, three rounds on a design canvas (the third built from sizes measured on his Home frame), plan v0.6. What broke on the way: two design rounds that reinterpreted his frames and did not match them.
