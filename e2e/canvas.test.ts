@@ -43,3 +43,20 @@ test('with reduced motion an arrow key jumps at once', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   expect((await pan(page))[0]).toBe(1);
 });
+
+test('panning past the last film of a row shows the end of the map, and a way on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const end = page.locator('.tile.end');
+  await expect(end).toBeHidden();
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+  await expect(end).toBeVisible();
+  await expect(end).toContainText('End of this map');
+  await expect(end).toContainText(/nothing around Baby Driver is funnier than /i);
+  await expect(page.getByRole('status').filter({ hasText: 'is funnier than' })).toHaveCount(1);
+  await expect(page.locator('.ends')).toHaveCount(0);
+  const go = end.getByRole('button');
+  const title = (await go.textContent())!.replace('New map from ', '');
+  await go.click();
+  await expect(canvas(page)).not.toHaveAttribute('data-anchor', 'baby-driver-2017');
+  await expect(page.locator('button.tile:focus')).toHaveAccessibleName(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `));
+});

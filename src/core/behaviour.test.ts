@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import catalogue from '../../public/data/films.json';
-import { anchorScores, buildMap, tileAt } from './map';
-import { leadsNowhere, plan, spent } from './plan';
+import { anchorScores, buildMap, freePlaces, radius, tileAt } from './map';
+import { edge, leadsNowhere, plan, spent } from './plan';
 import { filmsWith, plainSearch } from './search';
 import type { Anchor, Film, MapSpec, Reading, Scale } from './types';
 
@@ -177,4 +177,20 @@ test('the film in the middle follows the position', () => {
   const map = buildMap(around('Baby Driver'), films);
   const t = map.tiles[7];
   expect(tileAt(map, { x: t.x + 0.1, y: t.y - 0.1 })).toBe(t);
+});
+
+test('the end of the map says what is true of its films, whatever it is built around', () => {
+  const specs: MapSpec[] = [...films.map((f): MapSpec => ({ anchor: { kind: 'film', id: f.id }, nudges: [], guesses: [] })), { anchor: ledger, nudges: [], guesses: [] }];
+  const untrue: string[] = [];
+  for (const spec of specs) {
+    const map = buildMap(spec, films);
+    for (const place of freePlaces(map).filter((p) => p.ring === 1)) {
+      expect(map.tiles.some((t) => radius({ x: t.x - place.x, y: t.y - place.y }) < 0.5)).toBe(false);
+      const { film, text } = edge(map, place, films);
+      const [i, dir] = /funnier/.test(text) ? [0, 1] : /serious/.test(text) ? [0, -1] : /more action/.test(text) ? [1, 1] : [1, -1];
+      const among = text.startsWith('With') ? map.tiles.filter((t) => t.y === place.y) : map.tiles;
+      if (among.some((t) => dir * (t.film.scores[i] - film.scores[i]) > 0)) untrue.push(text);
+    }
+  }
+  expect([...new Set(untrue)]).toEqual([]);
 });

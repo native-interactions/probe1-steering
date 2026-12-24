@@ -31,7 +31,10 @@ export async function startApp(body: HTMLElement) {
   let before: Pos[] = [];
   const saved = new Set<string>();
 
-  const canvas = createCanvas(state, {
+  const around = (film: Film) => carryOut({ do: 'map', spec: { anchor: { kind: 'film', id: film.id }, nudges: [], guesses: [] } });
+
+  const canvas = createCanvas(state, films, {
+    newMap: around,
     openFilm: (film) => card.open(film),
     removeNudge: (index) => {
       const { spec } = state.map;
@@ -60,7 +63,7 @@ export async function startApp(body: HTMLElement) {
       const { anchor, nudges } = state.map.spec;
       return nudges.length > 0 || anchor.kind !== 'film' || anchor.id !== film.id;
     },
-    moreLike: (film) => carryOut({ do: 'map', spec: { anchor: { kind: 'film', id: film.id }, nudges: [], guesses: [] } }),
+    moreLike: around,
     person: (name) => {
       const ids = filmsWith(name, films).map((f) => f.id);
       carryOut({ do: 'map', spec: { anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] } });

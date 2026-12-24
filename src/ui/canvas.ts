@@ -1,17 +1,19 @@
 import { project, STEP_X, STEP_Y } from '../core/geometry';
-import { nudgeWord } from '../core/plan';
+import { freePlaces, radius } from '../core/map';
+import { edge, nudgeWord } from '../core/plan';
 import type { Film, FilmMap, Pos, Tile } from '../core/types';
 import { h } from './dom';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
 const RING_MS = 75;
 const TWEEN_MS = 250;
-/** How far past the outermost tiles the view may go, in grid units. */
-const SLACK = 0.6;
-const EDGE_TEXT = 'This is where the map ends. Pan back, or look for something else.';
+/** How near the view must be to a free place beside the map for it to say that the map ends there. */
+const END_NEAR = 1.7;
+/** How much nearer another such place must be before the dashed tile jumps to it. */
+const END_HOLD = 0.35;
+const EMPTY_OPACITY = [0.9, 0.45, 0.18];
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const radius = (p: Pos) => Math.hypot(p.x, p.y * 0.866);
 
 export interface CanvasState {
   map: FilmMap;
@@ -21,6 +23,8 @@ export interface CanvasState {
 export interface CanvasHooks {
   openFilm: (film: Film) => void;
   removeNudge: (index: number) => void;
+  /** A new map around this film, from the end of the map. */
+  newMap: (film: Film) => void;
 }
 
 export function colourOf(id: string) {
@@ -41,6 +45,8 @@ function face(film: Film) {
   if (!film.picture) colour();
   else {
     const img = h('img', { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
+    art.classList.add('loading');
+    img.addEventListener('load', () => art.classList.remove('loading'));
     img.addEventListener('error', colour);
     img.src = `https://image.tmdb.org/t/p/w780${film.picture}`;
     art.append(img);
@@ -52,13 +58,15 @@ function face(film: Film) {
   return art;
 }
 
-export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
+export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHooks) {
   const root = h('div', {
     id: 'canvas',
     role: 'group',
     'aria-label': 'Film map. Further up has more action. Further right in a row is funnier, between rows only roughly. Arrow keys pan.',
   });
-  const notice = h('p', { class: 'ends', role: 'status' });
+  const notice = h('p', { class: 'sr-only', role: 'status' });
+  /** The one dashed tile: it takes the place of an empty tile next to the view. */
+  const dashed = h('div', { class: 'tile end' });
   const labels = [
     ['top', '↑ More action'],
     ['bottom', '↓ Less action'],
@@ -70,40 +78,58 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
   let items: { node: HTMLElement; at: Pos }[] = [];
   /** Every place that holds a tile, the text tile included. */
   let spots: Pos[] = [];
-  let min: Pos = { x: 0, y: 0 };
-  let max: Pos = { x: 0, y: 0 };
+  /** The free places next to a film: the arrow keys reach them and the dashed tile can stand there. */
+  let ends: { node: HTMLElement; at: Pos }[] = [];
+  let end: (typeof ends)[number] | null = null;
   let frame = 0;
 
   const unit = () => innerWidth / 1280;
   const offsetBox = (at: Pos) => project({ x: at.x - state.pan.x, y: at.y - state.pan.y }, innerWidth);
 
-  function render() {
-    const base = 380 * unit();
-    root.style.setProperty('--w', `${base}px`);
-    for (const { node, at } of items) {
-      const box = offsetBox(at);
-      node.style.transform = `translate(${box.x}px, ${box.y}px) scale(${box.w / base})`;
+  function place(node: HTMLElement, at: Pos) {
+    const box = offsetBox(at);
+    node.style.transform = `translate(${box.x}px, ${box.y}px) scale(${box.w / (380 * unit())})`;
+  }
+
+  function showEnd(next: typeof end) {
+    if (end) end.node.hidden = false;
+    end = next;
+    dashed.hidden = !next;
+    if (!next) {
+      notice.textContent = '';
+      return;
     }
+    next.node.hidden = true;
+    const { film, text, button } = edge(state.map, next.at, films);
+    dashed.replaceChildren(h('p', { class: 'small' }, 'End of this map'), h('p', { class: 'says' }, text));
+    if (button) {
+      const go = h('button', { type: 'button' }, `New map from ${film.title}`);
+      go.addEventListener('click', () => hooks.newMap(film));
+      dashed.append(go);
+    }
+    notice.textContent = text;
+  }
+
+  function render() {
+    root.style.setProperty('--w', `${380 * unit()}px`);
+    for (const { node, at } of items) place(node, at);
     const { x, y } = state.pan;
     root.dataset.x = x.toFixed(3);
     root.dataset.y = y.toFixed(3);
-    const atEnd =
-      (x > 0.5 && x > max.x - 0.5) || (x < -0.5 && x < min.x + 0.5) || (y > 0.5 && y > max.y - 0.5) || (y < -0.5 && y < min.y + 0.5);
-    const text = atEnd ? EDGE_TEXT : '';
-    // The text stays while the box fades out.
-    if (text && notice.textContent !== text) notice.textContent = text;
-    notice.classList.toggle('on', atEnd);
+    // Of two places equally near, the one in the row of the view.
+    const far = (p: Pos) => radius({ x: p.x - x, y: p.y - y }) + Math.abs(p.y - y) / 20;
+    let next: typeof end = ends.reduce((a, b) => (far(b.at) < far(a.at) ? b : a));
+    if (far(next.at) > END_NEAR) next = null;
+    else if (end && far(end.at) <= END_NEAR && far(next.at) > far(end.at) - END_HOLD) next = end;
+    if (next !== end) showEnd(next);
+    if (end) place(dashed, end.at);
   }
 
-  /** Keeps one tile near the middle. */
+  /** The view goes no further than one tile from a film or the text tile. */
   function clamp(p: Pos): Pos {
-    const boxed = {
-      x: Math.min(max.x + SLACK, Math.max(min.x - SLACK, p.x)),
-      y: Math.min(max.y + SLACK, Math.max(min.y - SLACK, p.y)),
-    };
-    const near = spots.reduce((a, b) => (radius({ x: b.x - boxed.x, y: b.y - boxed.y }) < radius({ x: a.x - boxed.x, y: a.y - boxed.y }) ? b : a));
-    const d = radius({ x: boxed.x - near.x, y: boxed.y - near.y });
-    return d <= 1 ? boxed : { x: near.x + (boxed.x - near.x) / d, y: near.y + (boxed.y - near.y) / d };
+    const near = spots.reduce((a, b) => (radius({ x: b.x - p.x, y: b.y - p.y }) < radius({ x: a.x - p.x, y: a.y - p.y }) ? b : a));
+    const d = radius({ x: p.x - near.x, y: p.y - near.y });
+    return d <= 1 ? p : { x: near.x + (p.x - near.x) / d, y: near.y + (p.y - near.y) / d };
   }
 
   const set = (p: Pos) => {
@@ -167,11 +193,20 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
       });
       items.splice(1, 0, { node: h('div', { class: 'tile chips' }, ...chips), at: centre });
     }
-    min = { x: Math.min(...spots.map((p) => p.x)), y: Math.min(...spots.map((p) => p.y)) };
-    max = { x: Math.max(...spots.map((p) => p.x)), y: Math.max(...spots.map((p) => p.y)) };
+    const empty = freePlaces(state.map).map(({ x, y, ring }) => {
+      const node = h('div', { class: 'tile empty', 'aria-hidden': 'true' });
+      node.style.opacity = String(EMPTY_OPACITY[ring - 1]);
+      node.style.setProperty('--delay', `${Math.round(radius({ x, y })) * RING_MS}ms`);
+      return { node, at: { x, y }, ring };
+    });
+    ends = empty.filter((e) => e.ring === 1);
+    end = null;
+    dashed.hidden = true;
+    notice.textContent = '';
+    items = [...empty, ...items];
     state.pan = clamp(state.pan);
     root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
-    root.replaceChildren(...items.map((i) => i.node));
+    root.replaceChildren(...items.map((i) => i.node), dashed);
     render();
   }
 
@@ -262,14 +297,17 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
     const [dx, dy] = dir;
     // Left and right stay in the row; up and down take the next row, then the nearest tile in it.
     const rowOf = Math.round(at.y);
-    const ahead = spots.filter((p) => (dx ? p.y === rowOf && (p.x - at.x) * dx > 0.25 : (p.y - at.y) * dy > 0.25));
+    // From a free place beside the map the only way is back to a film.
+    const beside = ends.some((e) => radius({ x: e.at.x - at.x, y: e.at.y - at.y }) < 0.01);
+    const reach = beside ? spots : [...spots, ...ends.map((e) => e.at)];
+    const ahead = reach.filter((p) => (dx ? p.y === rowOf && (p.x - at.x) * dx > 0.25 : (p.y - at.y) * dy > 0.25));
     const next = ahead.sort((a, b) =>
       dx ? (a.x - b.x) * dx : (a.y - b.y) * dy || Math.abs(a.x - at.x) - Math.abs(b.x - at.x),
     )[0];
     if (!next) return;
     moveTo(next);
     aim = next;
-    if (document.activeElement?.matches('button.tile'))
+    if (document.activeElement?.matches('button.tile, .end button'))
       items.find((i) => i.at === next && i.node.matches('button'))?.node.focus({ preventScroll: true });
   });
 

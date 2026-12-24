@@ -85,8 +85,26 @@ export function buildMap(spec: MapSpec, films: Film[]): FilmMap {
   return { spec, tiles };
 }
 
+/** How far apart two places on the grid are, in tiles. */
+export const radius = (p: Pos) => Math.hypot(p.x, p.y * 0.866);
+
+/** The free places of the grid within three rings of a film, with the ring of the nearest film. */
+export function freePlaces(map: FilmMap): (Pos & { ring: number })[] {
+  const xs = map.tiles.map((t) => t.x);
+  const ys = map.tiles.map((t) => t.y);
+  // The text tile of a person or a wish is not in the tiles, but its place is taken.
+  const text = map.spec.anchor.kind === 'group';
+  const places = [];
+  for (let y = Math.min(...ys) - 3; y <= Math.max(...ys) + 3; y++)
+    for (let x = Math.floor(Math.min(...xs)) - 3 + (y % 2 ? 0.5 : 0); x <= Math.max(...xs) + 3; x++) {
+      const d = Math.min(...map.tiles.map((t) => radius({ x: t.x - x, y: t.y - y })));
+      if (d > 0.5 && d <= 3.05 && !(text && !x && !y)) places.push({ x, y, ring: Math.ceil(d - 0.05) });
+    }
+  return places;
+}
+
 /** The film in the middle of the window: prompts are read from here, not from the anchor. */
 export function tileAt(map: FilmMap, pan: Pos): Tile | undefined {
-  const d = (t: Pos) => Math.hypot(t.x - pan.x, (t.y - pan.y) * 0.866);
+  const d = (t: Pos) => radius({ x: t.x - pan.x, y: t.y - pan.y });
   return map.tiles.reduce<Tile | undefined>((best, t) => (!best || d(t) < d(best) ? t : best), undefined);
 }

@@ -22,6 +22,37 @@ export const nudgeWord = (n: Nudge) => MORE[n.scale][n.dir === 1 ? 0 : 1];
 export const anchorLabel = (anchor: Anchor, films: Film[]) =>
   anchor.kind === 'film' ? (films.find((f) => f.id === anchor.id)?.title ?? '') : anchor.label;
 
+/** What the end of the map says at a free place beside it, and the film a new map can be built around. */
+export function edge(map: FilmMap, at: Pos, films: Film[]): { film: Film; text: string; button: boolean } {
+  const { tiles, spec } = map;
+  const ys = tiles.map((t) => t.y);
+  const row = tiles.filter((t) => t.y === at.y);
+  const side =
+    at.y > Math.max(...ys) ? 'top' : at.y < Math.min(...ys) ? 'bottom' : at.x > Math.max(...row.map((t) => t.x)) ? 'right' : 'left';
+  const [i, dir, words] = (
+    {
+      right: [0, 1, 'is funnier than'],
+      left: [0, -1, 'is more serious than'],
+      top: [1, 1, 'has more action than'],
+      bottom: [1, -1, 'has less action than'],
+    } as const
+  )[side];
+  const further = (a: Tile, b: Tile) => (i ? dir * (b.film.scores[i] - a.film.scores[i]) : dir * (b.x - a.x));
+  const { film } = (i ? tiles : row).reduce((a, b) => (further(a, b) > 0 ? b : a));
+  const { anchor } = spec;
+  const name = anchorLabel(anchor, films);
+  // Only a row's end can be passed elsewhere on the map: rows are ordered by comedy, not the whole map.
+  const elsewhere = tiles.some((t) => dir * (t.film.scores[i] - film.scores[i]) > 0);
+  const start = elsewhere ? 'With this much action, nothing' : 'Nothing';
+  const self = anchor.kind === 'film' && anchor.id === film.id;
+  return {
+    film,
+    text: `${start} around ${self ? 'it' : name} ${words} ${film.title}${/[.!?]$/.test(film.title) ? '' : '.'}`,
+    // Without nudges a new map around the anchor is the same map.
+    button: !self || spec.nudges.length > 0,
+  };
+}
+
 const closestTo = (scores: number[], tiles: Tile[]) => {
   const d = (t: Tile) => Math.hypot(...scores.map((v, i) => v - t.film.scores[i]));
   return tiles.reduce((a, b) => (d(b) < d(a) ? b : a));
