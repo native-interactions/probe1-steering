@@ -27,3 +27,16 @@ test('JSON inside other text is read, anything else throws', () => {
   expect(toReading('```json\n{"kind":"film","films":["Up"],"sure":true,"label":"Up"}\n```', films).films).toEqual(['up-2009']);
   for (const bad of ['no', '{"kind":"party"}', null, undefined, 7]) expect(() => toReading(bad, films)).toThrow();
 });
+
+test('the year the model gives picks between two films with one title', () => {
+  const one = (title: string) => toReading(answer({ films: [title] }), films).films;
+  expect(one('Batman (1989)')).toEqual(['batman-1989']);
+  expect(one('The Batman (2022)')).toEqual(['the-batman-2022']);
+  expect(one('Beauty and the Beast (1991)')).toEqual(['beauty-and-the-beast-1991']);
+  expect(one('Beauty and the Beast (2017)')).toEqual(['beauty-and-the-beast-2017']);
+  expect(one('All Quiet on the Western Front (1930)')).toEqual(['all-quiet-on-the-western-front-1930']);
+  // A wrong year, or none, still finds the film.
+  expect(one('Gladiator (1999)')).toEqual(['gladiator-2000']);
+  expect(one('Batman')).toEqual(['batman-1989']);
+  expect(toReading(answer({ films: ['Batman (1989)', 'Batman Begins (2005)', 'The Dark Knight (2008)'] }), films).films).toEqual(['batman-1989', 'batman-begins-2005', 'the-dark-knight-2008']);
+});

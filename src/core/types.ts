@@ -32,7 +32,7 @@ export type Anchor = { kind: 'film'; id: string } | { kind: 'group'; label: stri
 export interface MapSpec {
   anchor: Anchor;
   nudges: Nudge[];
-  /** Runner-up guesses, placed beside the centre. */
+  /** Runner-up guesses: always on the map, marked "Or this?", each where its scores put it. */
   guesses: string[];
 }
 

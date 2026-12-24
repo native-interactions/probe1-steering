@@ -355,10 +355,13 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     true,
   );
 
+  // Not checkVisibility(): Safari before 17.4 does not have it. A hidden canvas has no boxes in any browser.
+  const shown = () => root.getClientRects().length > 0;
+
   addEventListener(
     'wheel',
     (e) => {
-      if (e.ctrlKey || !root.checkVisibility()) return; // pinch and ctrl-wheel stay the browser's zoom
+      if (e.ctrlKey || !shown()) return; // pinch and ctrl-wheel stay the browser's zoom
       if ((e.target as Element).closest('dialog, .trail, .maps, .saved-list, .reading')) return; // these scroll themselves
       e.preventDefault();
       stop();
@@ -371,7 +374,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
 
   addEventListener('keydown', (e) => {
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input, dialog') || !root.checkVisibility()) return;
+    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input, dialog') || !shown()) return;
     e.preventDefault();
     const at = aim ?? state.pan;
     const [dx, dy] = dir;

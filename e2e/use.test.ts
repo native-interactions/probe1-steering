@@ -210,3 +210,39 @@ test('YouTube is asked only after the click, and a saved film is listed', async 
   await page.getByRole('button', { name: 'Baby Driver', exact: true }).click();
   await expect(card.getByRole('heading', { name: 'Baby Driver' })).toBeVisible();
 });
+
+test('two films with one name are told apart by the year, and the other one is offered', async ({ page }) => {
+  await ask(page, 'Beauty and the Beast');
+  await expect(reading(page)).toContainText(/You mean “Beauty and the Beast \((1991|2017)\)”\./);
+  await expect(page.locator('.reading .others .chip, .tile .guess')).toHaveCount(1);
+});
+
+test('a name inside a plot goes to the model, and its films stay the answer when the model finds nothing', async ({ page }) => {
+  const asked = await relay(page, { kind: 'film', sure: true, label: 'The Terminal', films: ['the-terminal-2004'], nudges: [] });
+  await ask(page, 'the film where Tom Hanks is stuck in an airport');
+  await expect(reading(page)).toContainText('You mean “The Terminal”.');
+  expect(asked).toHaveLength(1);
+  await page.unroute('http://relay.test/read');
+  await relay(page, { kind: 'none', sure: false, label: 'Tom Hanks and Meg Ryan', films: [], nudges: [] });
+  await ask(page, 'Tom Hanks and Meg Ryan');
+  await expect(reading(page)).toContainText('Films with or by Tom Hanks.');
+});
+
+test('a browser without the newest functions, like Safari before 17.4, still pans and still reads a prompt', async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility;
+    delete (AbortSignal as { any?: unknown }).any;
+  });
+  await page.reload();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  const before = await at(page);
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(200, 0);
+  await expect.poll(() => at(page)).not.toBe(before);
+  const wheeled = await at(page);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => at(page)).not.toBe(wheeled);
+  await relay(page, { kind: 'film', sure: true, label: 'Jaws', films: ['jaws-1975'], nudges: [] });
+  await ask(page, 'shark scares a beach town');
+  await expect(reading(page)).toContainText('You mean “Jaws”.');
+});

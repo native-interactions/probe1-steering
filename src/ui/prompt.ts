@@ -1,6 +1,6 @@
 import { leadsNowhere, nudgeWord, plan, spent } from '../core/plan';
 import { buildMap, tileAt } from '../core/map';
-import { plainSearch } from '../core/search';
+import { plainSearch, sameTitle } from '../core/search';
 import { isScale, type Film, type FilmMap, type Move, type Pos, type Reading } from '../core/types';
 import { h } from './dom';
 import { stepLabel } from './history';
@@ -44,7 +44,10 @@ export function createPrompt({ films, state, act, dismissed, mark }: PromptHooks
   const el = h('div', { class: 'reading-slot', 'aria-live': 'polite' });
   let request: AbortController | null = null;
 
-  const titleOf = (id: string | undefined) => films.find((f) => f.id === id)?.title;
+  const titleOf = (id: string | undefined) => {
+    const film = films.find((f) => f.id === id);
+    return film && (sameTitle(film, films) ? `${film.title} (${film.year})` : film.title);
+  };
 
   /** The two sentences and the other button's text, or null when nothing can be done. */
   function say(reading: Reading, prompt: string) {
@@ -171,11 +174,13 @@ export function createPrompt({ films, state, act, dismissed, mark }: PromptHooks
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, anchor: stepLabel(state.map.spec, films), middle }),
-        signal: AbortSignal.any([mine.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+        // Safari before 17.4 has no AbortSignal.any. There a request has no time limit, and a new prompt still ends it.
+        signal: 'any' in AbortSignal ? AbortSignal.any([mine.signal, AbortSignal.timeout(TIMEOUT_MS)]) : mine.signal,
       });
       if (!response.ok) throw new Error(`relay: ${response.status}`);
       const reading = toReading(await response.json());
-      if (!mine.signal.aborted) show(reading, prompt);
+      // When the model finds nothing, a name or part of a title that was found in the prompt is still an answer.
+      if (!mine.signal.aborted) show(reading.kind === 'none' && !reading.films.length && plain ? plain : reading, prompt);
     } catch {
       if (!mine.signal.aborted) show(plain, prompt, UNAVAILABLE);
     }

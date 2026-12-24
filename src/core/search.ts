@@ -16,26 +16,37 @@ export function filmsWith(name: string, films: Film[]): Film[] {
   return films.filter((f) => [...f.director.split(','), ...f.cast].some((p) => plain(p) === n));
 }
 
+/** Two films can share a name ("Batman" and "The Batman", "Beauty and the Beast" twice). Then the year tells them apart. */
+export const sameTitle = (film: Film, films: Film[]) => films.some((f) => f !== film && plainTitle(f.title) === plainTitle(film.title));
+
+// Words that ask for a person's films and say nothing about a story.
+const ASKS = new Set('a all any anything by directed everything film films from just me more movie movies of only please s show some something starring the with'.split(' '));
+
 /**
  * Finds titles and names without a model. Returns null when nothing matches.
  * The match is sure only when the whole title or name was typed.
  */
 export function plainSearch(prompt: string, films: Film[]): Reading | null {
   const q = plainTitle(prompt);
-  if (q.length < 2) return null;
+  const name = plain(prompt);
 
-  const same = films.filter((f) => plainTitle(f.title) === q || plainTitle(`${f.title} ${f.year}`) === q);
+  // Where two films share the name, the one whose article fits too comes first. The other stays a choice.
+  const same = films
+    .filter((f) => plainTitle(f.title) === q || plainTitle(`${f.title} ${f.year}`) === q)
+    .sort((a, b) => Number(plain(b.title) === name) - Number(plain(a.title) === name));
   if (same.length) return { kind: 'film', sure: true, label: same[0].title, films: same.map((f) => f.id), nudges: [] };
+  if (q.length < 2) return null;
 
   const people = new Map<string, string>();
   for (const f of films) for (const p of [...f.director.split(','), ...f.cast]) people.set(plain(p), p.trim());
-  const name = plain(prompt);
   // A full name may stand inside a longer prompt ("only Heath Ledger movies"). A single word must be the whole prompt.
-  const full = [...people.keys()].filter((p) => p.includes(' ') && ` ${name} `.includes(` ${p} `));
+  const full = [...people.keys()].filter((p) => p.includes(' ') && ` ${name} `.includes(` ${p} `)).sort((a, b) => name.indexOf(a) - name.indexOf(b));
   const last = full.length ? full : [...people.keys()].filter((p) => p.split(' ').at(-1) === name);
   if (last.length) {
     const label = people.get(last[0])!;
-    return { kind: 'person', sure: full.length > 0 || last.length === 1, label, films: filmsWith(label, films).map((f) => f.id), nudges: [] };
+    // With more around the name it may be a plot ("the film where Tom Hanks is stuck in an airport"): a guess, so the model reads it.
+    const only = full.length === 1 && name.replace(full[0], ' ').split(' ').every((w) => !w || ASKS.has(w));
+    return { kind: 'person', sure: full.length ? only : last.length === 1, label, films: filmsWith(label, films).map((f) => f.id), nudges: [] };
   }
 
   const starts = films.filter((f) => ` ${plainTitle(f.title)} `.startsWith(` ${q} `));

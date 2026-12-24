@@ -11,10 +11,12 @@ export function toReading(answer: unknown, films: Film[]): Reading {
   const kind = raw.kind as Reading['kind'];
   const label = String(raw.label ?? '').trim().slice(0, 60);
 
-  const titles = Array.isArray(raw.films) ? raw.films.map((t) => String(t).replace(/ \(\d{4}\)$/, '')) : [];
+  const titles = Array.isArray(raw.films) ? raw.films.map(String) : [];
+  const bare = (t: string) => t.replace(/ \(\d{4}\)$/, '');
   const ids = titles.flatMap((t) => {
-    const hit = plainSearch(t, films);
-    return hit?.kind === 'film' && hit.sure ? hit.films.slice(0, 1) : [];
+    // The list gives every film with its year, and two films can share a title. So with the year first, then without.
+    const hit = [t, bare(t)].map((s) => plainSearch(s, films)).find((r) => r?.kind === 'film' && r.sure);
+    return hit ? hit.films.slice(0, 1) : [];
   });
   const known = [...new Set(ids)];
   const nudges = (Array.isArray(raw.nudges) ? raw.nudges : []).filter(
@@ -29,5 +31,5 @@ export function toReading(answer: unknown, films: Film[]): Reading {
   }
   if (!known.length) return nothing(label);
   const most = { film: 4, category: 10, mood: 8, none: 3 }[kind];
-  return { kind, sure: raw.sure === true, label: label || titles[0], films: known.slice(0, most), nudges: [] };
+  return { kind, sure: raw.sure === true, label: label || bare(titles[0]), films: known.slice(0, most), nudges: [] };
 }

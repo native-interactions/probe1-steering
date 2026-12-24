@@ -85,10 +85,15 @@ export function toGroup(label: string, ids: string[], films: Film[]): Extract<Mo
 export const leadsNowhere = (move: Move, map: FilmMap, at: Pos) =>
   move.do === 'pan' ? Math.hypot(move.to.x - at.x, move.to.y - at.y) < 0.25 : JSON.stringify(move.spec) === JSON.stringify(map.spec);
 
-/** The nudges that cannot go further, because the map's middle is already at the end of that scale. */
+/** The nudges that cannot go further: the map's middle is at the end of that scale, or so near it that the same films would come back. */
 export function spent(nudges: Nudge[], map: FilmMap, films: Film[]): Nudge[] {
   const now = anchorScores(map.spec, films);
-  return nudges.filter((n) => !VISIBLE.includes(n.scale) && now[SCALES.indexOf(n.scale)] === (n.dir === 1 ? 99 : 0));
+  const held = (m: FilmMap) => m.tiles.map((t) => t.film.id).sort().join();
+  return nudges.filter(
+    (n) =>
+      !VISIBLE.includes(n.scale) &&
+      (now[SCALES.indexOf(n.scale)] === (n.dir === 1 ? 99 : 0) || held(buildMap({ ...map.spec, nudges: [...map.spec.nudges, n] }, films)) === held(map)),
+  );
 }
 
 /**

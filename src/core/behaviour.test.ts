@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import catalogue from '../../public/data/films.json';
 import { anchorScores, buildMap, freePlaces, radius, tileAt } from './map';
 import { edge, leadsNowhere, plan, spent, toGroup } from './plan';
-import { filmsWith, plainSearch } from './search';
+import { filmsWith, plainSearch, sameTitle } from './search';
 import type { Anchor, Film, MapSpec, Reading, Scale } from './types';
 
 const films = catalogue as Film[];
@@ -117,6 +117,27 @@ test('plain search finds titles and names without a model', () => {
   expect(plainSearch('darker', films)).toBeNull();
 });
 
+test('a name inside a longer prompt is a guess, so that the model can read the whole of it', () => {
+  for (const asked of ['only Heath Ledger movies', 'films by Christopher Nolan', 'something with Bill Murray', 'Tom Hanks'])
+    expect(plainSearch(asked, films), asked).toMatchObject({ kind: 'person', sure: true });
+  for (const plot of ['the film where Tom Hanks is stuck in an airport', 'funny Tom Hanks', 'Batman with Michael Keaton'])
+    expect(plainSearch(plot, films), plot).toMatchObject({ kind: 'person', sure: false });
+  // Two names: the first one typed, and not as a certainty.
+  expect(plainSearch('Tom Hanks and Meg Ryan', films)).toMatchObject({ label: 'Tom Hanks', sure: false });
+});
+
+test('two films with one name: the article and the year tell them apart, and the other one stays a choice', () => {
+  expect(plainSearch('Batman', films)!.films).toEqual(['batman-1989', 'the-batman-2022']);
+  expect(plainSearch('The Batman', films)!.films).toEqual(['the-batman-2022', 'batman-1989']);
+  expect(plainSearch('beauty and the beast 1991', films)!.films).toEqual(['beauty-and-the-beast-1991']);
+  expect(plainSearch('Beauty and the Beast', films)!.films).toHaveLength(2);
+  expect(sameTitle(films.find((f) => f.id === 'batman-1989')!, films)).toBe(true);
+  expect(sameTitle(films.find((f) => f.id === 'gladiator-2000')!, films)).toBe(false);
+  // A title of one letter is still a title.
+  expect(plainSearch('M', films)).toMatchObject({ sure: true, films: ['m-1931'] });
+  expect(plainSearch('x', films)).toBeNull();
+});
+
 test('a film on the current map moves the view, and the other choice is a new map', () => {
   const map = buildMap(around('Gladiator'), films);
   const there = map.tiles.find((t) => t.film.title === 'Braveheart')!;
@@ -150,6 +171,11 @@ test('a nudge that cannot go further is recognised', () => {
   const darker = plan(nudge('dark'), map, { x: 0, y: 0 }, films)!.first;
   expect(spent([{ scale: 'dark', dir: 1 }], map, films)).toHaveLength(1);
   expect(leadsNowhere(darker, map, { x: 0, y: 0 })).toBe(true);
+  // Clueless is two points from the calm end: "calmer" would bring back the same films, so the page must not promise a new map.
+  const clueless = buildMap(around('Clueless'), films);
+  expect(spent([{ scale: 'tense', dir: -1 }], clueless, films)).toHaveLength(1);
+  expect(spent([{ scale: 'tense', dir: 1 }], clueless, films)).toHaveLength(0);
+  expect(leadsNowhere(plan({ ...nudge('tense'), nudges: [{ scale: 'tense', dir: -1 }] }, clueless, { x: 0, y: 0 }, films)!.first, clueless, { x: 0, y: 0 })).toBe(true);
   // Past the last tile, "funnier" stays there and does not pull the view back.
   const end = { x: Math.max(...map.tiles.map((t) => t.x)) + 0.6, y: 0 };
   const funnier = plan(nudge('comedy'), map, end, films)!.first;
