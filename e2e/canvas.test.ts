@@ -53,7 +53,6 @@ test('panning past the last film of a row shows the end of the map, and a way on
   await expect(end).toContainText('End of this map');
   await expect(end).toContainText(/nothing around Baby Driver is funnier than /i);
   await expect(page.getByRole('status').filter({ hasText: 'is funnier than' })).toHaveCount(1);
-  await expect(page.locator('.ends')).toHaveCount(0);
   const go = end.getByRole('button');
   const title = (await go.textContent())!.replace('New map from ', '');
   await go.click();

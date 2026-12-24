@@ -4,7 +4,7 @@
 **Goal:** a working proof of concept of Felix's pattern, a film canvas you pan and a prompt that is read in the open, live on GitHub Pages at as little running cost as possible.
 **How to use it:** Claude Code runs through the phases on its own (Felix, 2026-12-23). The rules for that are in Part 0. Lines marked **Felix** in Part 4 are handled as Part 0 says: most become notes for his review, a few are real stops.
 
-> **Pointer: Stop 3 (launch), 2026-12-24. Phases 0 to 5 are built, 6.1 and 6.2 are done. Stop 1 is done (key, Cloudflare), Stop 2 was not needed. Next: Felix reads `docs/REVIEW.md`, tries the probe and answers; then 6.3, 6.4 and Phase 7.**
+> **Pointer: Stop 3 (launch), 2026-12-24, with one task open before it. Felix's feedback round 1 is built (F1 to F8 and F10 of `e1a-probe1-feedback-round1.md` in the research folder). Open: F9, the larger catalogue, Part 4, Phase 8. It starts only when Felix has switched the session to Fable (`claude-fable-5-2`). Then Felix reads `docs/REVIEW.md`, and 6.3, 6.4 and Phase 7 follow.**
 
 Marks: ◇ = checked by Claude at the source named in Part 6, waiting for Felix. ○ = not checked.
 
@@ -65,15 +65,15 @@ After Felix's review at Stop 3 the lead works through his notes in one go and co
 
 **The probe, as the seven frames of the canvas show it:**
 
-1. **Opening state.** A filled map around a fixed start film. Glass panel top left: the Native Interactions mark (white on dark), breadcrumb, field "I am looking for…", Search, three presets and Random. Edge labels: More action (up), Less action, Funnier (right), More serious.
+1. **Opening state.** A filled map around a fixed start film. Glass panel top left: the Native Interactions mark (white on dark), breadcrumb, field "I am looking for…", Search. Three examples and "Surprise me" open with the empty field on Home, until the first prompt. Above the canvas the title bar all probes share, with About and Back to the Lab. Edge labels: More action (up), Less action, Funnier (right), More serious.
 2. **Panning.** Drag, wheel or arrow keys. No zoom. Tiles are largest in the middle of the window and get smaller with distance (sizes in the concept spec, Part 8). The anchor never moves while panning.
 3. **The reading.** After Search or Refine, one block under the field says what was understood and what will happen (move on this map, or build a new one), with Go and a button for the other choice. Nothing moves before Go.
-4. **A new map.** The new anchor sits in the middle. The map fills outward in rings, from skeleton tiles to pictures.
-5. **Runner-ups.** When the reading is a guess, the next two or three guesses sit beside the centre, tagged "Or this?".
-6. **Detail card.** Title, year, runtime, Play trailer, bookmark, "Why it sits here" (its strongest scales), cast and crew, "See more like this". Every chip is a new query.
+4. **A new map.** The new anchor sits in the middle. Films that are on both maps stay lit and travel to their new places, the rest fills outward in rings, from skeleton tiles to pictures, in about a second.
+5. **Runner-ups.** When the model has other guesses, they are always shown: tagged "Or this?" where they are on the map, as chips in the reading block where they are not.
+6. **Detail card.** Title, year, runtime, Play trailer, bookmark, "Strongest qualities", cast and crew, "See more like this". Every chip is a new query.
 7. **A nudge off the axes** ("darker"). The map is rebuilt around the same anchor. The nudge shows as a removable chip in the centre tile and in the breadcrumb.
-8. **Rewind.** The breadcrumb is the history. Bottom left: Exit to the opening state, one step back, share (a link that holds anchor, nudges and position).
-9. **The edge.** Tiles thin out and a quiet message says the map ends here.
+8. **Rewind.** The breadcrumb is the way from Home to the current map, with a "×" that clears the search. Bottom left: the trail, one small picture per map built in this visit. A click returns to it, and nothing is dropped. The share link is out for now.
+9. **The edge.** Past the last films empty tiles fade out and stand still. One dashed tile says in words where the map ends and offers a new map from the last film.
 
 **Stack.** Vite and TypeScript, no framework. Pure functions in `src/core/` (map building, placement, state, link encoding). A thin DOM layer in `src/ui/` (tiles are positioned elements, moved with transforms). Vitest for `core/`, one Playwright smoke test. Self-hosted fonts. v0.5 named Astro; with one tool page and one text page it is no longer needed.
 
@@ -206,6 +206,18 @@ Felix's parts are in bold. Each phase ends with something Felix can look at.
 | 7.1 | **Make the repo public (if the organisation is on Free), set Pages to "GitHub Actions", start the deploy** | Felix, with [O] at hand |
 | 7.2 | Check the live page end to end | [H] |
 | 7.3 | Roadmap L.3 and the Lab card prepared for Felix's tick; design log closed for v1; a note to the site's thread | [O] |
+
+### Phase 8. The larger catalogue (feedback round 1, F9), before the launch
+
+Only with Fable. Felix switches the session to `claude-fable-5-2`. No other model scores films, and no worker does.
+
+| # | Task | Who |
+|---|---|---|
+| 8.1 | List of about 750 films from TMDB (most voted per decade and genre), the 317 kept, in `data/film-list.txt`. Maps of about 90 films (`MAP_SIZE` in `src/core/map.ts`, and the 60 in the tests) | [F] |
+| 8.2 | Two separate scoring runs that do not see each other. Where they differ by more than 15 points on a scale, a third run. The middle value is stored | [F] |
+| 8.3 | Cross-check with TMDB's genres: comedy or action under 30 with the genre, over 70 without it, go on a short list | [F] |
+| 8.4 | In `docs/REVIEW.md`: the short list, the ten lowest and highest per scale, how often the runs disagreed | [F] |
+| 8.5 | Measure what one reading costs with the longer list, set `DAILY_LIMIT`, say the number. The relay must be deployed again, on Felix's word. The About page says "scored each film once": correct it | [F] |
 
 ### Later
 Not in version one (Felix): accounts, history across visits, personalisation, playback, series, mobile, switchable axes, zoom, sounds, comparison with ordinary search. The study (Experiment 1b) is *not now*.

@@ -1,5 +1,5 @@
 import { leadsNowhere, nudgeWord, plan, spent } from '../core/plan';
-import { tileAt } from '../core/map';
+import { buildMap, tileAt } from '../core/map';
 import { plainSearch } from '../core/search';
 import { isScale, type Film, type FilmMap, type Move, type Pos, type Reading } from '../core/types';
 import { h } from './dom';
@@ -82,6 +82,8 @@ export function createPrompt({ films, state, act, dismissed, mark }: PromptHooks
       if (visible) two += ` Then the view moves: ${visible}.`;
     } else {
       two = `A new map is built around ${kind === 'film' || kind === 'none' ? `“${title}”` : `${label}. The films ${kind === 'person' ? 'with or by them' : 'that fit it'} are marked`}.`;
+      const opens = first.pan && tileAt(buildMap(first.spec, films), first.pan);
+      if (opens) two += ` The view opens at the nearest of them, “${opens.film.title}”.`;
     }
     const over = kind === 'nudge' ? spent(nudges, state.map, films) : [];
     if (over.length) two = `This map cannot get ${over.map(nudgeWord).join(' or ')}. ${two}`.trim();

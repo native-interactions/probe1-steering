@@ -1,5 +1,5 @@
 import { buildMap } from '../core/map';
-import { leadsNowhere, plan } from '../core/plan';
+import { leadsNowhere, plan, toGroup } from '../core/plan';
 import { filmsWith } from '../core/search';
 import type { Film, MapSpec, Move, Pos } from '../core/types';
 import { createBar } from './bar';
@@ -64,8 +64,7 @@ export async function startApp(body: HTMLElement) {
     },
     moreLike: around,
     person: (name) => {
-      const ids = filmsWith(name, films).map((f) => f.id);
-      carryOut({ do: 'map', spec: { anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] } });
+      carryOut(toGroup(name, filmsWith(name, films).map((f) => f.id), films));
     },
     scale: (scale, film) => {
       const { anchor } = state.map.spec;

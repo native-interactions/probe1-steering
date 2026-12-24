@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import catalogue from '../../public/data/films.json';
 import { anchorScores, buildMap, freePlaces, radius, tileAt } from './map';
-import { edge, leadsNowhere, plan, spent } from './plan';
+import { edge, leadsNowhere, plan, spent, toGroup } from './plan';
 import { filmsWith, plainSearch } from './search';
 import type { Anchor, Film, MapSpec, Reading, Scale } from './types';
 
@@ -81,6 +81,16 @@ test('every person in the catalogue gets such a map, and it holds all their film
     const tiles = check({ anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] }, name);
     expect(ids.filter((i) => tiles.some((t) => t.film.id === i)), name).toEqual(ids);
   }
+});
+
+test('a person’s map opens where at least one of their films can be seen', () => {
+  for (const name of new Set(films.flatMap((f) => [...f.director.split(', '), ...f.cast]))) {
+    const ids = filmsWith(name, films).map((f) => f.id);
+    const { spec, pan = { x: 0, y: 0 } } = toGroup(name, ids, films);
+    const seen = buildMap(spec, films).tiles.some((t) => ids.includes(t.film.id) && Math.abs(t.x - pan.x) <= 2 && Math.abs(t.y - pan.y) <= 1);
+    expect(seen, name).toBe(true);
+  }
+  expect(toGroup('Heath Ledger', ledger.kind === 'group' ? ledger.ids : [], films).pan).toBeDefined();
 });
 
 test('a nudge chip added brings darker films, and removed gives back the same map', () => {

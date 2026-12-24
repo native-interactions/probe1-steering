@@ -1,4 +1,4 @@
-import { anchorScores, buildMap, tileAt } from './map';
+import { anchorScores, buildMap, radius, tileAt } from './map';
 import { SCALES, type Anchor, type Film, type FilmMap, type MapSpec, type Move, type Nudge, type Pos, type Reading, type Tile } from './types';
 
 const VISIBLE = ['comedy', 'action'];
@@ -70,6 +70,17 @@ function within(map: FilmMap, from: Pos, to: Pos): Pos {
   return { x: between(to.x, to.y === from.y ? [...xs, from.x] : xs), y };
 }
 
+/**
+ * The way to a person's, a kind's or a wish's map. Its films lie where their comedy and action put them. When none of them
+ * would be in the first view, the view opens at the one nearest to the middle.
+ */
+export function toGroup(label: string, ids: string[], films: Film[]): Extract<Move, { do: 'map' }> {
+  const spec: MapSpec = { anchor: { kind: 'group', label, ids }, nudges: [], guesses: [] };
+  const own = buildMap(spec, films).tiles.filter((t) => ids.includes(t.film.id)).sort((a, b) => radius(a) - radius(b));
+  if (!own.length || own.some((t) => Math.abs(t.x) <= 2 && Math.abs(t.y) <= 1)) return { do: 'map', spec };
+  return { do: 'map', spec, pan: { x: own[0].x, y: own[0].y } };
+}
+
 /** True when a move would change nothing the visitor can see. The page then says so in place of announcing it. */
 export const leadsNowhere = (move: Move, map: FilmMap, at: Pos) =>
   move.do === 'pan' ? Math.hypot(move.to.x - at.x, move.to.y - at.y) < 0.25 : JSON.stringify(move.spec) === JSON.stringify(map.spec);
@@ -123,9 +134,8 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): { 
     return { first: rebuild, other: pan(closestTo(anchorScores(spec, films), map.tiles)) };
   }
 
-  const spec: MapSpec = { anchor: { kind: 'group', label: reading.label, ids: known }, nudges: [], guesses: [] };
-  const rebuild: Move = { do: 'map', spec };
-  const stay = pan(onMap[0] ?? closestTo(anchorScores(spec, films), map.tiles));
+  const rebuild = toGroup(reading.label, known, films);
+  const stay = pan(onMap[0] ?? closestTo(anchorScores(rebuild.spec, films), map.tiles));
   // Persons and categories narrow, so they always get their own map.
   if (reading.kind === 'mood' && onMap.length > known.length / 2) return { first: stay, other: rebuild };
   return { first: rebuild, other: stay };

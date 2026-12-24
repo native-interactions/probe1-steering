@@ -74,3 +74,23 @@ Felix pitched his own concept by voice and showed his designs: a dark canvas of 
 **Critique, 2026-12-24 (Fable, on Felix's word).** It used the probe like a visitor and compared every sentence with the code. Nothing moved before Go on any of 15 paths, and the direction rule held on 677 maps. What broke: the first preset failed on the live model, because the tested prompt was a longer one and the page test used a stand-in answer. The presets are now part of the prompt test. The second button acted without saying where it led, three sentences announced moves that did not happen, and a move on the same map could not be undone. All eight faults are fixed. The open points are in the review list.
 
 Choices and doubts: `docs/REVIEW.md`.
+
+## Feedback round 1, 2026-12-24 (Claude [O] lead, [S] builds, [H] checks)
+
+Felix tried v1: "this feels amazing". His notes, picks and the work order are in `e1a-probe1-feedback-round1.md` in the research folder. Built: F1 to F8.
+
+**F1, the relay's address.** Changed in the deploy build and checked with a real prompt. What broke: a relay that was already running on the Mac kept answering "model not available" after the rename. Started again, it works.
+
+**F2, small changes.** The shared title bar, About in it, "×" in the panel, "Strongest qualities", TMDB's names, the essay link, runner-ups always shown, the share link out. TMDB's names differ for seven films, not four. The search still finds the short names.
+
+**F3, placement without gaps.** The closest 60 films are all placed, in rows ordered by action, by comedy inside a row. This replaces the strict rule. What broke: a person's films no longer lie beside the middle. For 100 of the 333 people with two or more films, none was in the first view, "only Heath Ledger movies" among them. The view now opens at the nearest of their films, and the reading says so before Go. A nudge like "funnier" could also have ended in the empty, because rows differ in length. It now ends on a film, tested for every map.
+
+**F4, the edge.** Empty tiles that fade, one dashed tile that says where the map ends. What broke: "Nothing around X is funnier than Y" was untrue where another row holds a funnier film. There the sentence now starts with "With this much action". A test checks the sentence on every film's map.
+
+**F5, building a map.** Shared films travel, the rest comes ring by ring. What broke: films whose picture had not loaded travelled as grey boxes. They now appear with their ring. Three maps started within 350 ms leave nothing behind.
+
+**F6, the card** grows out of its tile and goes back into it. **F7, the examples** open with the empty field. **F8, the trail** replaces "One step back". Going back drops no map any more, so the breadcrumb and the trail say different things: the breadcrumb is the way here, the trail is the whole visit.
+
+**One slip on the way:** a commit of F2 went in with a failing test and an incomplete file. The next commits repaired both.
+
+Not done: F9, the larger catalogue. It waits for Fable.
