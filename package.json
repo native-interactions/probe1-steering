@@ -14,7 +14,8 @@
     "preview": "vite preview",
     "catalogue": "node --env-file-if-exists=.env scripts/build_catalogue.ts",
     "relay": "wrangler dev -c worker/wrangler.jsonc --var ORIGINS:http://localhost:5173,http://localhost:4173",
-    "prompts": "node scripts/test_prompts.ts"
+    "prompts": "node scripts/test_prompts.ts",
+    "sheets": "node scripts/scale_sheets.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
