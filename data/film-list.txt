@@ -390,7 +390,6 @@ The Little Mermaid (1989) #10144
 Sleepy Hollow (1999) #2668
 Gangs of New York (2002) #3131
 Glass Onion: A Knives Out Mystery (2022) #661374
-Obsession (2026) #1339713
 Bambi (1942) #3170
 Peter Pan (1953) #10693
 Mad Max (1979) #9659
@@ -456,7 +455,6 @@ Raging Bull (1980) #1578
 Moulin Rouge! (2001) #824
 A Fistful of Dollars (1964) #391
 Dances with Wolves (1990) #581
-Michael (2026) #936075
 Civil War (2024) #929590
 The Blues Brothers (1980) #525
 Rosemary's Baby (1968) #805
@@ -517,7 +515,6 @@ The Goonies (1985) #9340
 Apollo 13 (1995) #568
 A Nightmare on Elm Street (1984) #377
 Sleeping Beauty (1959) #10882
-After We Collided (2020) #613504
 High School Musical (2006) #10947
 For a Few Dollars More (1965) #938
 Carrie (1976) #7340
@@ -615,7 +612,6 @@ Asterix and Cleopatra (1968) #9929
 Bedknobs and Broomsticks (1971) #12335
 Caligula (1979) #9453
 20,000 Leagues Under the Sea (1954) #173
-Eddington (2025) #648878
 Judgment at Nuremberg (1961) #821
 A Bridge Too Far (1977) #5902
 Hiroshima Mon Amour (1959) #5544
@@ -645,7 +641,6 @@ Old (2021) #631843
 Public Enemies (2009) #11322
 Castle in the Sky (1986) #10515
 The Evil Dead (1983) #764
-The Gorge (2025) #950396
 The Texas Chain Saw Massacre (1974) #30497
 Step Up (2006) #9762
 Dog Day Afternoon (1975) #968
@@ -723,7 +718,6 @@ Sunset Boulevard (1950) #599
 Sisu (2022) #840326
 To Kill a Mockingbird (1962) #595
 CODA (2021) #776503
-Return (1985) #403587
 Hot Shots! (1991) #9595
 Shanghai Knights (2003) #6038
 Live and Let Die (1973) #253

@@ -93,9 +93,9 @@ test('on a new map a shared film travels to its place, panning works, and no til
   await page.waitForTimeout(1300);
   expect(await middle()).toBeCloseTo(640, 0);
   const ids = await page.locator('[data-film]').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-film')));
-  expect(ids).toHaveLength(60);
-  expect(new Set(ids).size).toBe(60);
-  await expect(page.locator('button.tile')).toHaveCount(60);
+  expect(ids).toHaveLength(90);
+  expect(new Set(ids).size).toBe(90);
+  await expect(page.locator('button.tile')).toHaveCount(90);
   await expect(page.locator('#canvas [inert]')).toHaveCount(0);
 });
 

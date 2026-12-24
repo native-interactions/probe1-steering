@@ -22,6 +22,7 @@ const people = rows('stand-in-people.tsv');
 const names = read('film-list.txt').filter((l) => l.trim() && !l.startsWith('#'));
 const problems: string[] = [];
 const notes: string[] = [];
+const genreOf = new Map<string, string[]>();
 
 const slug = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -78,6 +79,7 @@ async function fromTmdb(id: number) {
     picture: withTitle?.file_path ?? wide[0]?.file_path ?? (m.backdrop_path as string | null),
     titled: Boolean(withTitle),
     trailer: trailer?.key ?? null,
+    genres: (m.genres as { name: string }[]).map((g) => g.name),
   };
 }
 
@@ -112,7 +114,10 @@ async function build(line: string): Promise<Film | undefined> {
     notes.push(`${name}: directed by ${data.director} on TMDB, expected ${director}. Wrong film? Add its TMDB number to the list`);
   if (!data.picture) notes.push(`${name}: no picture, the colour tile is shown`);
   if (!data.trailer) notes.push(`${name}: no trailer`);
-  return { ...base, ...data };
+  // TMDB's genres are kept beside the catalogue, only to check the scores against them.
+  const { genres, ...film } = data;
+  genreOf.set(base.id, genres);
+  return { ...base, ...film };
 }
 
 // Eight at a time, in the order of the list.
@@ -128,10 +133,14 @@ await Promise.all(
 );
 const films = built.filter((f) => f !== undefined);
 
+const ids = films.map((f) => f.id);
+for (const id of new Set(ids.filter((v, i) => ids.indexOf(v) !== i))) problems.push(`${id}: twice in the list`);
+
 if (notes.length) console.log(notes.join('\n'));
 if (problems.length) {
   console.error(`\nNothing written. Fix these first:\n${problems.join('\n')}`);
   process.exit(1);
 }
 writeFileSync(new URL('../public/data/films.json', import.meta.url), `[\n${films.map((f) => JSON.stringify(f)).join(',\n')}\n]\n`);
+if (!standIn) writeFileSync(new URL('../data/tmdb-genres.tsv', import.meta.url), [...genreOf].map(([id, g]) => `${id}\t${g.join(', ')}`).sort().join('\n') + '\n');
 console.log(`${films.length} films written${standIn ? ' (stand-in, without TMDB)' : ''}.`);

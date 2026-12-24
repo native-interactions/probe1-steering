@@ -16,32 +16,33 @@ const around = (title: string, more: Partial<MapSpec> = {}): MapSpec => ({
 const ledger: Anchor = { kind: 'group', label: 'Heath Ledger', ids: [id('The Dark Knight'), id('Brokeback Mountain'), id('10 Things I Hate About You')] };
 const film = (title: string, sure = true, others: string[] = []): Reading => ({ kind: 'film', sure, label: title, films: [title, ...others].map(id), nudges: [] });
 
-/** What a map must hold to, whatever it is built around. */
+/** What a map must hold to, whatever it is built around. One expect at the end: there are thousands of maps. */
 function check(spec: MapSpec, name: string) {
   const { tiles } = buildMap(spec, films);
   const [comedy, action] = anchorScores(spec, films);
-  expect(tiles, name).toHaveLength(60);
-  expect(new Set(tiles.map((t) => t.film.id)).size, name).toBe(60);
+  const wrong: string[] = [];
+  const must = (ok: boolean, what: string) => ok || wrong.push(`${name}: ${what}`);
+  must(tiles.length === 90 && new Set(tiles.map((t) => t.film.id)).size === 90, '90 different films');
   const rows = new Map<number, typeof tiles>();
   for (const t of tiles) rows.set(t.y, [...(rows.get(t.y) ?? []), t]);
   const ys = [...rows.keys()].sort((a, b) => a - b);
-  expect(ys.at(-1)! - ys[0], `${name}: no empty row`).toBe(ys.length - 1);
+  must(ys.at(-1)! - ys[0] === ys.length - 1, 'no empty row');
   for (const y of ys) {
     const row = rows.get(y)!.sort((a, b) => a.x - b.x);
     // The text tile of a person or a wish stands in the middle of its row.
     const xs = [...row.map((t) => t.x), ...(y === 0 && spec.anchor.kind === 'group' ? [0] : [])].sort((a, b) => a - b);
-    xs.forEach((x, i) => expect(x, `${name}: row ${y} has no hole`).toBe(xs[0] + i));
-    expect(xs[0] <= 0.5 && xs.at(-1)! >= -0.5, `${name}: row ${y} reaches the middle`).toBe(true);
+    must(xs.every((x, i) => x === xs[0] + i), `row ${y} has no hole`);
+    must(xs[0] <= 0.5 && xs.at(-1)! >= -0.5, `row ${y} reaches the middle`);
     row.forEach((t, i) => {
-      if (i) expect(t.film.scores[0], `${name}: row ${y} by comedy`).toBeGreaterThanOrEqual(row[i - 1].film.scores[0]);
-      if (t.x > 0) expect(t.film.scores[0], `${name}: right of the anchor`).toBeGreaterThan(comedy);
-      if (t.x < 0) expect(t.film.scores[0], `${name}: left of the anchor`).toBeLessThanOrEqual(comedy);
-      if (y > 0) expect(t.film.scores[1], `${name}: above the anchor`).toBeGreaterThan(action);
-      if (y < 0) expect(t.film.scores[1], `${name}: below the anchor`).toBeLessThanOrEqual(action);
+      const [c, a] = t.film.scores;
+      must(!i || c >= row[i - 1].film.scores[0], `row ${y} by comedy`);
+      must(t.x > 0 ? c > comedy : t.x < 0 ? c <= comedy : true, `row ${y} lined up on the anchor`);
+      must(y > 0 ? a > action : y < 0 ? a <= action : true, `row ${y} above or below the anchor`);
     });
     const above = rows.get(y + 1);
-    if (above) expect(Math.min(...above.map((t) => t.film.scores[1])), `${name}: row ${y + 1} above ${y}`).toBeGreaterThanOrEqual(Math.max(...row.map((t) => t.film.scores[1])));
+    must(!above || Math.min(...above.map((t) => t.film.scores[1])) >= Math.max(...row.map((t) => t.film.scores[1])), `row ${y + 1} above ${y}`);
   }
+  expect(wrong).toEqual([]);
   return tiles;
 }
 
@@ -69,28 +70,26 @@ test('the anchor sits at the origin and a new anchor brings different films', ()
 
 test('a person sits at the average of their films, and those films are on the map', () => {
   const spec: MapSpec = { anchor: ledger, nudges: [], guesses: [] };
-  expect(anchorScores(spec, films)[0]).toBeCloseTo((12 + 4 + 74) / 3);
+  const theirs = films.filter((f) => ledger.kind === 'group' && ledger.ids.includes(f.id));
+  expect(anchorScores(spec, films)[0]).toBeCloseTo(theirs.reduce((sum, f) => sum + f.scores[0], 0) / 3);
   const { tiles } = buildMap(spec, films);
   for (const i of ledger.kind === 'group' ? ledger.ids : []) expect(tiles.some((t) => t.film.id === i)).toBe(true);
   expect(tiles.some((t) => t.x === 0 && t.y === 0)).toBe(false);
 });
 
-test('every person in the catalogue gets such a map, and it holds all their films', () => {
-  for (const name of new Set(films.flatMap((f) => [...f.director.split(', '), ...f.cast]))) {
-    const ids = filmsWith(name, films).map((f) => f.id);
+test('every person in the catalogue gets such a map, it holds all their films, and it opens where one of them can be seen', () => {
+  // Gathered once: looking each of some thousand names up in every film takes too long.
+  const people = new Map<string, string[]>();
+  for (const f of films) for (const name of new Set([...f.director.split(', '), ...f.cast])) people.set(name, [...(people.get(name) ?? []), f.id]);
+  expect(filmsWith('Heath Ledger', films).map((f) => f.id)).toEqual(people.get('Heath Ledger'));
+  const unseen: string[] = [];
+  for (const [name, ids] of people) {
     const tiles = check({ anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] }, name);
-    expect(ids.filter((i) => tiles.some((t) => t.film.id === i)), name).toEqual(ids);
+    if (!ids.every((i) => tiles.some((t) => t.film.id === i))) unseen.push(`${name}: not all on the map`);
+    const { pan = { x: 0, y: 0 } } = toGroup(name, ids, films);
+    if (!tiles.some((t) => ids.includes(t.film.id) && Math.abs(t.x - pan.x) <= 2 && Math.abs(t.y - pan.y) <= 1)) unseen.push(`${name}: none in the first view`);
   }
-});
-
-test('a person’s map opens where at least one of their films can be seen', () => {
-  for (const name of new Set(films.flatMap((f) => [...f.director.split(', '), ...f.cast]))) {
-    const ids = filmsWith(name, films).map((f) => f.id);
-    const { spec, pan = { x: 0, y: 0 } } = toGroup(name, ids, films);
-    const seen = buildMap(spec, films).tiles.some((t) => ids.includes(t.film.id) && Math.abs(t.x - pan.x) <= 2 && Math.abs(t.y - pan.y) <= 1);
-    expect(seen, name).toBe(true);
-  }
-  expect(toGroup('Heath Ledger', ledger.kind === 'group' ? ledger.ids : [], films).pan).toBeDefined();
+  expect(unseen).toEqual([]);
 });
 
 test('a nudge chip added brings darker films, and removed gives back the same map', () => {

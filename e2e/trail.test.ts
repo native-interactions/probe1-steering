@@ -24,10 +24,10 @@ test.beforeEach(async ({ page }) => {
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
 });
 
-/** Home, Baby Driver made faster, Edgar Wright. Every card is opened on a tile in view. */
+/** Home, Baby Driver made more tense, Edgar Wright. Every card is opened on a tile in view. */
 async function three(page: Page) {
   await page.keyboard.press('ArrowRight');
-  await fromCard(page, 'baby-driver-2017', 'More of this: faster');
+  await fromCard(page, 'baby-driver-2017', 'More of this: more tense');
   await page.keyboard.press('ArrowUp');
   const left = await at(page);
   await fromCard(page, 'baby-driver-2017', 'Films with or by Edgar Wright');
@@ -41,32 +41,32 @@ test('with only Home there is no trail', async ({ page }) => {
 
 test('a picture leads back to its map and position, nothing is dropped, and a new map goes to the end', async ({ page }) => {
   const left = await three(page);
-  await expect(maps(page)).toHaveText(['Home', 'faster', 'Edgar Wright']);
-  await expect(crumbs(page)).toHaveText(['Baby Driver · faster', 'Edgar Wright']);
+  await expect(maps(page)).toHaveText(['Home', 'more tense', 'Edgar Wright']);
+  await expect(crumbs(page)).toHaveText(['Baby Driver · more tense', 'Edgar Wright']);
   await expect(map(page, 'Edgar Wright')).toHaveAttribute('aria-current', 'true');
   await expect(map(page, 'Edgar Wright')).toHaveAttribute('title', 'Edgar Wright');
 
   // By keyboard, and the focus stays on the picture.
-  await map(page, 'faster').focus();
+  await map(page, 'more tense').focus();
   await page.keyboard.press('Enter');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   expect(await at(page)).toBe(left);
-  await expect(map(page, 'faster')).toBeFocused();
-  await expect(map(page, 'faster')).toHaveAttribute('aria-current', 'true');
+  await expect(map(page, 'more tense')).toBeFocused();
+  await expect(map(page, 'more tense')).toHaveAttribute('aria-current', 'true');
   await expect(maps(page)).toHaveCount(3);
-  await expect(crumbs(page)).toHaveText(['Baby Driver · faster']);
+  await expect(crumbs(page)).toHaveText(['Baby Driver · more tense']);
 
   // The current one goes to the middle.
-  await map(page, 'faster').click();
+  await map(page, 'more tense').click();
   await expect.poll(() => at(page)).toBe('0.000,0.000');
   await page.keyboard.press('ArrowLeft');
   const moved = await at(page);
 
   await map(page, 'Home').click();
-  await fromCard(page, 'baby-driver-2017', 'More of this: faster');
-  await expect(maps(page)).toHaveText(['Home', 'faster', 'Edgar Wright', 'faster']);
+  await fromCard(page, 'baby-driver-2017', 'More of this: more tense');
+  await expect(maps(page)).toHaveText(['Home', 'more tense', 'Edgar Wright', 'more tense']);
   await expect(maps(page).last()).toHaveAttribute('aria-current', 'true');
-  await expect(crumbs(page)).toHaveText(['Baby Driver · faster']);
+  await expect(crumbs(page)).toHaveText(['Baby Driver · more tense']);
   await maps(page).nth(1).click();
   expect(await at(page)).toBe(moved);
 });
@@ -85,22 +85,22 @@ test('the breadcrumb, Home and × keep the trail and the positions', async ({ pa
   await map(page, 'Edgar Wright').click();
   expect(await at(page)).toBe(last);
   await page.locator('.head .home').click();
-  await map(page, 'faster').click();
+  await map(page, 'more tense').click();
   expect(await at(page)).toBe(nudged);
 });
 
 test('removing a nudge chip adds a map', async ({ page }) => {
-  await fromCard(page, 'baby-driver-2017', 'More of this: faster');
-  await page.getByRole('button', { name: 'Remove faster' }).click();
-  await expect(maps(page)).toHaveText(['Home', 'faster', 'Baby Driver']);
+  await fromCard(page, 'baby-driver-2017', 'More of this: more tense');
+  await page.getByRole('button', { name: 'Remove more tense' }).click();
+  await expect(maps(page)).toHaveText(['Home', 'more tense', 'Baby Driver']);
 });
 
 for (const width of [1280, 900])
   test(`a long trail scrolls and covers neither the label nor the reading at ${width} wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 755 });
     for (let i = 0; i < 6; i++) {
-      await fromCard(page, 'baby-driver-2017', 'More of this: faster');
-      await page.getByRole('button', { name: 'Remove faster' }).click();
+      await fromCard(page, 'baby-driver-2017', 'More of this: more tense');
+      await page.getByRole('button', { name: 'Remove more tense' }).click();
     }
     await expect(maps(page)).toHaveCount(13);
     const bar = (await trail(page).boundingBox())!;

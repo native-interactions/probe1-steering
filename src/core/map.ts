@@ -1,6 +1,6 @@
 import { SCALES, type Film, type FilmMap, type MapSpec, type Pos, type Tile } from './types';
 
-const MAP_SIZE = 60;
+const MAP_SIZE = 90;
 /** How far one nudge shifts the anchor on a hidden scale. */
 export const NUDGE_STEP = 40;
 

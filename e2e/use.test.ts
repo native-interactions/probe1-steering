@@ -109,8 +109,8 @@ test('the page says so when a nudge cannot go further, and names what was not fo
 
 test('a quality chip on another film builds the map around that film', async ({ page }) => {
   await page.locator('[data-film="lethal-weapon-2-1989"]').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'More of this: faster' }).click();
-  await expect(page.locator('.trail .here')).toHaveText('Lethal Weapon 2 · faster');
+  await page.getByRole('dialog').getByRole('button', { name: 'More of this: more tense' }).click();
+  await expect(page.locator('.trail .here')).toHaveText('Lethal Weapon 2 · more tense');
 });
 
 test('with the relay down a title is still found and the page says so', async ({ page }) => {
@@ -137,9 +137,9 @@ test('card chips make maps, and the trail and the breadcrumb return to the earli
   expect(await at(page)).toBe(before);
 
   await page.locator('[data-film="baby-driver-2017"]').click();
-  await card.getByRole('button', { name: 'More of this: faster' }).click();
-  await expect(page.locator('.chips')).toContainText('faster');
-  await expect(page.locator('.trail .here')).toHaveText('Baby Driver · faster');
+  await card.getByRole('button', { name: 'More of this: more tense' }).click();
+  await expect(page.locator('.chips')).toContainText('more tense');
+  await expect(page.locator('.trail .here')).toHaveText('Baby Driver · more tense');
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.locator('.chips')).toHaveCount(0);
   expect(await at(page)).toBe(before);
