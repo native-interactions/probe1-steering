@@ -1,0 +1,408 @@
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* canvas */
+
+#canvas {
+  --w: 380px;
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+#canvas.dragging,
+#canvas.dragging * {
+  cursor: grabbing;
+}
+
+/* Drawn at the size of the middle tile and scaled down, so everything on it scales along. */
+.tile {
+  position: absolute;
+  left: calc(50% - var(--w) / 2);
+  top: calc(50% - var(--w) * 9 / 32);
+  width: var(--w);
+  height: calc(var(--w) * 9 / 16);
+  font-size: calc(var(--w) / 23.75);
+  border-radius: calc(var(--w) * 0.08);
+  background: #222;
+  text-align: center;
+  animation: appear 200ms var(--delay) backwards;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  animation: appear 300ms calc(var(--delay) + 250ms) backwards;
+}
+
+@supports (corner-shape: squircle) {
+  .tile {
+    border-radius: calc(var(--w) * 0.15);
+    corner-shape: squircle;
+  }
+
+  .art {
+    corner-shape: squircle;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.title {
+  max-width: calc(100% - 3em);
+  font-size: 2.5em;
+  font-weight: 600;
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.title.mid {
+  font-size: 2.1em;
+}
+
+.title.long {
+  font-size: 1.7em;
+}
+
+.captioned {
+  align-items: end;
+}
+
+.captioned::after {
+  content: '';
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+}
+
+.captioned .title {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 0.4em;
+}
+
+.guess {
+  position: absolute;
+  top: 1em;
+  left: 50%;
+  translate: -50%;
+  padding: 0.2em 0.8em;
+  border-radius: 2em;
+  background: rgb(0 0 0 / 0.65);
+  font-size: 1em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.group {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.16);
+}
+
+.tile.chips {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  flex-wrap: wrap;
+  align-content: end;
+  gap: 0.5em;
+  padding-bottom: 1em;
+  box-sizing: border-box;
+  background: none;
+  pointer-events: none;
+}
+
+.chips .chip {
+  pointer-events: auto;
+  font-size: 0.95em;
+}
+
+.chip {
+  padding: 0.25em 0.65em;
+  border-radius: 2em;
+  background: rgb(0 0 0 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.2);
+}
+
+/* edges */
+
+.edge,
+.ends {
+  position: fixed;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgb(20 20 20 / 0.9);
+  color: #d4d4d4;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.top,
+.bottom,
+.ends {
+  left: 50%;
+  translate: -50%;
+}
+
+.left,
+.right {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.top {
+  top: 8px;
+}
+
+.bottom {
+  bottom: 8px;
+}
+
+.left {
+  left: 8px;
+}
+
+.right {
+  right: 8px;
+}
+
+.ends {
+  bottom: 40px;
+  padding: 7px 16px;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 300ms;
+}
+
+.ends.on {
+  opacity: 1;
+}
+
+.ends:empty {
+  padding: 0;
+}
+
+/* panel and bar */
+
+.glass {
+  position: fixed;
+  left: 10px;
+  z-index: 1;
+  box-sizing: border-box;
+  background: rgb(48 48 48 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+.panel {
+  top: 10px;
+  width: 254px;
+  padding: 9px;
+  border-radius: 26px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.mark img {
+  width: 20px;
+  height: 20px;
+}
+
+.crumb {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.panel form {
+  display: flex;
+  gap: 8px;
+}
+
+.panel input,
+.go {
+  height: 36px;
+  box-sizing: border-box;
+  border-radius: 18px;
+}
+
+.panel input {
+  width: 150px;
+  padding: 0 15px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.05);
+  font-size: 12.5px;
+}
+
+.panel input::placeholder {
+  color: #a8a8a8;
+}
+
+.go {
+  width: 76px;
+  background: rgb(255 255 255 / 0.28);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 4px;
+  margin-top: 9px;
+}
+
+.presets .chip {
+  background: rgb(255 255 255 / 0.05);
+  border-color: rgb(255 255 255 / 0.1);
+  color: #d4d4d4;
+  font-size: 11.5px;
+  padding-inline: 7px;
+}
+
+.bar {
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  width: 171px;
+  height: 56px;
+  padding: 0 9px;
+  border-radius: 28px;
+}
+
+.bar button {
+  height: 36px;
+  border-radius: 18px;
+  background: none;
+}
+
+.bar .exit {
+  width: 58px;
+  background: rgb(255 255 255 / 0.28);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bar .icon {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  color: #bbb;
+}
+
+.bar .share {
+  border-left: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 0 18px 18px 0;
+}
+
+/* small screens and phones */
+
+.note,
+.failed {
+  position: fixed;
+  inset: 50% 24px auto;
+  translate: 0 -50%;
+  margin: 0;
+  text-align: center;
+}
+
+.note {
+  display: none;
+}
+
+@media (max-width: 899px), (pointer: coarse) and (hover: none) and (max-height: 599px) {
+  .note {
+    display: block;
+  }
+
+  main,
+  .glass,
+  .failed {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .art {
+    animation: none;
+  }
+
+  .ends {
+    transition: none;
+  }
+}

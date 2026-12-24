@@ -1,0 +1,273 @@
+import { project, STEP_X, STEP_Y } from '../core/geometry';
+import { nudgeWord } from '../core/plan';
+import type { Film, FilmMap, Pos, Tile } from '../core/types';
+import { h } from './dom';
+
+const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
+const RING_MS = 75;
+const TWEEN_MS = 250;
+/** How far past the outermost tiles the view may go, in grid units. */
+const SLACK = 0.6;
+const EDGE_TEXT = 'This is where the map ends. Pan back, or look for something else.';
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const radius = (p: Pos) => Math.hypot(p.x, p.y * 0.866);
+
+export interface CanvasState {
+  map: FilmMap;
+  pan: Pos;
+}
+
+export interface CanvasHooks {
+  openFilm: (film: Film) => void;
+  removeNudge: (index: number) => void;
+}
+
+function colourOf(id: string) {
+  let n = 0;
+  for (const c of id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return COLOURS[n % COLOURS.length];
+}
+
+/** The picture with its title if it needs one, or the colour tile. */
+function face(film: Film) {
+  const art = h('span', { class: 'art' });
+  const title = h('span', { class: `title${film.title.length > 28 ? ' long' : film.title.length > 14 ? ' mid' : ''}` }, film.title);
+  const colour = () => {
+    art.className = 'art plain';
+    art.style.backgroundColor = colourOf(film.id);
+    art.replaceChildren(title);
+  };
+  if (!film.picture) colour();
+  else {
+    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
+    img.addEventListener('error', colour);
+    img.src = `https://image.tmdb.org/t/p/w780${film.picture}`;
+    art.append(img);
+    if (!film.titled) {
+      art.classList.add('captioned');
+      art.append(title);
+    }
+  }
+  return art;
+}
+
+export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
+  const root = h('div', {
+    id: 'canvas',
+    role: 'group',
+    'aria-label': 'Film map. Further right is funnier, further up has more action. Arrow keys pan.',
+  });
+  const notice = h('p', { class: 'ends', role: 'status' });
+  const labels = [
+    ['top', '↑ More action'],
+    ['bottom', '↓ Less action'],
+    ['right', 'Funnier →'],
+    ['left', '← More serious'],
+  ].map(([side, text]) => h('p', { class: `edge ${side}` }, text));
+  const el = h('main', {}, root, ...labels, notice);
+
+  let items: { node: HTMLElement; at: Pos }[] = [];
+  /** Every place that holds a tile, the text tile included. */
+  let spots: Pos[] = [];
+  let min: Pos = { x: 0, y: 0 };
+  let max: Pos = { x: 0, y: 0 };
+  let frame = 0;
+
+  const unit = () => innerWidth / 1280;
+  const offsetBox = (at: Pos) => project({ x: at.x - state.pan.x, y: at.y - state.pan.y }, innerWidth);
+
+  function render() {
+    const base = 380 * unit();
+    root.style.setProperty('--w', `${base}px`);
+    for (const { node, at } of items) {
+      const box = offsetBox(at);
+      node.style.transform = `translate(${box.x}px, ${box.y}px) scale(${box.w / base})`;
+    }
+    const { x, y } = state.pan;
+    root.dataset.x = x.toFixed(3);
+    root.dataset.y = y.toFixed(3);
+    const atEnd =
+      (x > 0.5 && x > max.x - 0.5) || (x < -0.5 && x < min.x + 0.5) || (y > 0.5 && y > max.y - 0.5) || (y < -0.5 && y < min.y + 0.5);
+    const text = atEnd ? EDGE_TEXT : '';
+    // The text stays while the box fades out.
+    if (text && notice.textContent !== text) notice.textContent = text;
+    notice.classList.toggle('on', atEnd);
+  }
+
+  /** Keeps one tile near the middle. */
+  function clamp(p: Pos): Pos {
+    const boxed = {
+      x: Math.min(max.x + SLACK, Math.max(min.x - SLACK, p.x)),
+      y: Math.min(max.y + SLACK, Math.max(min.y - SLACK, p.y)),
+    };
+    const near = spots.reduce((a, b) => (radius({ x: b.x - boxed.x, y: b.y - boxed.y }) < radius({ x: a.x - boxed.x, y: a.y - boxed.y }) ? b : a));
+    const d = radius({ x: boxed.x - near.x, y: boxed.y - near.y });
+    return d <= 1 ? boxed : { x: near.x + (boxed.x - near.x) / d, y: near.y + (boxed.y - near.y) / d };
+  }
+
+  const set = (p: Pos) => {
+    state.pan = p;
+    render();
+  };
+  const stop = () => cancelAnimationFrame(frame);
+
+  function moveTo(to: Pos) {
+    stop();
+    const goal = clamp(to);
+    if (still()) return set(goal);
+    const from = state.pan;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / TWEEN_MS));
+      const e = 1 - (1 - t) ** 3;
+      set({ x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e });
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  }
+
+  function filmTile({ film, guess, x, y }: Tile) {
+    const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, face(film));
+    if (guess) button.append(h('span', { class: 'guess' }, 'Or this?'));
+    button.addEventListener('click', () => hooks.openFilm(film));
+    button.addEventListener('focus', () => {
+      if (!button.matches(':focus-visible')) return;
+      const box = offsetBox({ x, y });
+      if (Math.abs(box.x) + box.w / 2 > innerWidth / 2 || Math.abs(box.y) + box.h / 2 > innerHeight / 2) moveTo({ x, y });
+    });
+    return button;
+  }
+
+  /** Draws state.map, ring by ring from the middle. */
+  function build() {
+    stop();
+    const { spec, tiles } = state.map;
+    const { anchor, nudges } = spec;
+    const centre = { x: 0, y: 0 };
+    items = [...tiles]
+      .sort((a, b) => radius(a) - radius(b) || b.y - a.y || a.x - b.x)
+      .map((tile) => ({ node: filmTile(tile), at: tile }));
+    if (anchor.kind === 'group') items.unshift({ node: h('div', { class: 'tile group' }, h('span', { class: 'title' }, anchor.label)), at: centre });
+    spots = items.map((i) => i.at);
+    for (const { node, at } of items) node.style.setProperty('--delay', `${Math.round(radius(at)) * RING_MS}ms`);
+    if (nudges.length) {
+      // Laid over the middle tile, not inside it: a button cannot hold buttons.
+      const chips = nudges.map((n, i) => {
+        const chip = h('button', { type: 'button', class: 'chip', 'aria-label': `Remove ${nudgeWord(n)}` }, `${nudgeWord(n)} ×`);
+        chip.addEventListener('click', () => hooks.removeNudge(i));
+        return chip;
+      });
+      items.splice(1, 0, { node: h('div', { class: 'tile chips' }, ...chips), at: centre });
+    }
+    min = { x: Math.min(...spots.map((p) => p.x)), y: Math.min(...spots.map((p) => p.y)) };
+    max = { x: Math.max(...spots.map((p) => p.x)), y: Math.max(...spots.map((p) => p.y)) };
+    state.pan = clamp(state.pan);
+    root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
+    root.replaceChildren(...items.map((i) => i.node));
+    render();
+  }
+
+  /** Pointer or wheel travel in px, as pan units. Positive moves the view right and down. */
+  const travel = (dx: number, dy: number): Pos => ({ x: dx / (STEP_X * unit()), y: -dy / (STEP_Y * unit()) });
+
+  let drag: { id: number; x: number; y: number; from: Pos; moved: boolean; trail: { t: number; x: number; y: number }[] } | null = null;
+  let dragged = false;
+
+  root.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || drag) return;
+    stop();
+    dragged = false;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: state.pan, moved: false, trail: [] };
+  });
+  root.addEventListener('pointermove', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+      drag.moved = dragged = true;
+      root.setPointerCapture(e.pointerId);
+      root.classList.add('dragging');
+    }
+    const d = travel(drag.x - e.clientX, drag.y - e.clientY);
+    const wanted = { x: drag.from.x + d.x, y: drag.from.y + d.y };
+    const limit = clamp(wanted);
+    // Soft limit: past it the map follows at a quarter of the pace.
+    set({ x: limit.x + (wanted.x - limit.x) / 4, y: limit.y + (wanted.y - limit.y) / 4 });
+    drag.trail.push({ t: e.timeStamp, ...state.pan });
+    while (drag.trail[0].t < e.timeStamp - 80) drag.trail.shift();
+  });
+  const release = (e: PointerEvent) => {
+    if (drag?.id !== e.pointerId) return;
+    const { moved, trail } = drag;
+    drag = null;
+    root.classList.remove('dragging');
+    if (!moved) return;
+    const first = trail[0];
+    const last = trail.at(-1);
+    let v = { x: 0, y: 0 };
+    if (!still() && first && last && last.t > first.t && e.timeStamp - last.t < 60)
+      v = { x: (last.x - first.x) / (last.t - first.t), y: (last.y - first.y) / (last.t - first.t) };
+    if (Math.hypot(v.x, v.y) < 0.0003) return moveTo(state.pan);
+    let before = performance.now();
+    const glide = (now: number) => {
+      const dt = Math.min(32, Math.max(0, now - before));
+      before = now;
+      const next = { x: state.pan.x + v.x * dt, y: state.pan.y + v.y * dt };
+      set(clamp(next));
+      const fade = Math.exp(-dt / 220);
+      v = { x: v.x * fade, y: v.y * fade };
+      if (Math.hypot(v.x, v.y) > 0.00005) frame = requestAnimationFrame(glide);
+    };
+    frame = requestAnimationFrame(glide);
+  };
+  root.addEventListener('pointerup', release);
+  root.addEventListener('pointercancel', release);
+  // A drag that ends on a tile is not a click.
+  root.addEventListener(
+    'click',
+    (e) => {
+      // e.detail is 0 for a click from the keyboard, which is never part of a drag.
+      if (dragged && e.detail) e.stopPropagation();
+      dragged = false;
+    },
+    true,
+  );
+
+  addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || !root.checkVisibility()) return; // pinch and ctrl-wheel stay the browser's zoom
+      e.preventDefault();
+      stop();
+      const k = e.deltaMode === 1 ? 16 : 1;
+      const d = travel(e.deltaX * k, e.deltaY * k);
+      set(clamp({ x: state.pan.x + d.x, y: state.pan.y + d.y }));
+    },
+    { passive: false },
+  );
+
+  /** Where the arrow keys are heading, so that quick presses add up. */
+  let aim: Pos | null = null;
+  addEventListener('keydown', (e) => {
+    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input') || !root.checkVisibility()) return;
+    e.preventDefault();
+    const at = e.repeat && aim ? aim : state.pan;
+    const [dx, dy] = dir;
+    // Left and right stay in the row; up and down take the next row, then the nearest tile in it.
+    const rowOf = Math.round(at.y);
+    const ahead = spots.filter((p) => (dx ? p.y === rowOf && (p.x - at.x) * dx > 0.25 : (p.y - at.y) * dy > 0.25));
+    const next = ahead.sort((a, b) =>
+      dx ? (a.x - b.x) * dx : (a.y - b.y) * dy || Math.abs(a.x - at.x) - Math.abs(b.x - at.x),
+    )[0];
+    if (!next) return;
+    aim = next;
+    moveTo(next);
+    if (document.activeElement?.matches('button.tile'))
+      items.find((i) => i.at === next && i.node.matches('button'))?.node.focus({ preventScroll: true });
+  });
+
+  addEventListener('resize', render);
+
+  return { el, build, moveTo };
+}
