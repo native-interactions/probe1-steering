@@ -1,0 +1,39 @@
+@import './base.css';
+
+main {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 6rem;
+  line-height: 1.6;
+  color: #d6d6d6;
+}
+h1,
+h2,
+strong {
+  color: #fff;
+  font-weight: 600;
+}
+h1 {
+  margin: 2rem 0 1rem;
+  font-size: 2rem;
+}
+h2 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+.lead {
+  font-size: 1.15rem;
+}
+ul {
+  padding-left: 1.2rem;
+}
+li + li {
+  margin-top: 0.6rem;
+}
+a {
+  color: #fff;
+}
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

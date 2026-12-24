@@ -16,6 +16,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: The imprint must be filled in
+        run: '! grep -q "<p>IMPRINT MISSING</p>" about/index.html'
       - run: npm ci
       - run: npm run build
         env:

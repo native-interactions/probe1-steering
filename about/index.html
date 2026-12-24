@@ -4,12 +4,73 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>About Probe 1</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="../src/ui/base.css" />
+    <link rel="icon" href="../mark-white.svg" />
+    <link rel="stylesheet" href="../src/ui/about.css" />
   </head>
   <body>
     <main>
-      <h1>About</h1>
+      <p><a href="../">Back to the probe</a></p>
+      <h1>About this probe</h1>
+      <p class="lead">
+        This is a proof of concept: a map of films that you pan, and a search field that shows how it understood you before
+        anything moves. It tries out one idea from the essay <cite>Who Does the Translating?</cite>: when a system guesses what
+        you meant, you should be able to see the guess and correct it in your own terms. It is an experiment and not a product,
+        and it does not measure or prove anything.
+      </p>
+
+      <h2>How to read the map</h2>
+      <p>
+        Every map is built around one film, a person or a wish. The films on it are ones that are close to it in seven qualities you
+        do not see: dark, romantic, tense, strange, warm, fast and grand. Films further right are funnier, films further up have
+        more action. The distance between two tiles says nothing, only the direction does. Neighbours that overlap by half a tile
+        can be slightly out of order from left to right.
+      </p>
+      <p>
+        The numbers behind this are estimates. A language model scored each film once, from what it knows about the film. Nobody
+        measured them, and some will be wrong.
+      </p>
+
+      <h2>What this builds on</h2>
+      <ul>
+        <!-- FELIX: word this line (task 5.2). Working text from the concept spec, Part 11. -->
+        <li>
+          <strong>Sherlock</strong>, by Felix Kalkuhl and Paul Schwarz (FH Potsdam, 2023), a search platform for design assets.
+          Probe 1 builds on its concept, develops it and shifts it to media search.
+        </li>
+        <li>
+          <strong>Movie Tuner</strong>, by Jesse Vig, Shilad Sen and John Riedl: moving from one film to nearby films along named
+          qualities. Described in <a href="https://doi.org/10.1145/2362394.2362395">The Tag Genome</a>, ACM Transactions on
+          Interactive Intelligent Systems 2(3), 2012.
+        </li>
+        <li><cite>Who Does the Translating?</cite>, the first essay of Native Interactions, by Felix Kalkuhl.</li>
+      </ul>
+
+      <h2>Data and pictures</h2>
+      <p><img src="../tmdb.svg" alt="TMDB" width="123" height="16" /></p>
+      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <p>
+        Titles, cast, descriptions and pictures come from <a href="https://www.themoviedb.org/">TMDB</a>. The pictures belong to
+        their owners, usually the film studios. They are loaded from TMDB and no copy is kept here. If you own a picture and want it
+        removed, write to the address in the imprint and it will be taken out.
+      </p>
+
+      <h2>What leaves your browser</h2>
+      <ul>
+        <li>
+          <strong>What you type.</strong> Titles and names are looked up in your browser. Anything else goes to a small relay at
+          Cloudflare, together with the names of the film or person the map is built around and the film in the middle of the screen.
+          A language model that runs at Cloudflare reads it. The relay does not store what you type. It uses your IP address for a
+          moment to limit how often one visitor can ask, and it counts how many readings were made that day.
+        </li>
+        <li><strong>Pictures</strong> come from TMDB, which sees that your browser asked for them.</li>
+        <li><strong>Trailers</strong> come from YouTube, and only after you press Play trailer.</li>
+        <li>The page itself is served by GitHub.</li>
+      </ul>
+      <p>This page has no analytics, no cookies and no accounts. Bookmarks are gone when you close the tab.</p>
+
+      <h2 id="imprint">Imprint</h2>
+      <!-- FELIX: name, address and email (task 5.2). The deploy stops while this line says IMPRINT MISSING. -->
+      <p>IMPRINT MISSING</p>
     </main>
   </body>
 </html>
