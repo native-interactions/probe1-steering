@@ -60,7 +60,7 @@ test('a person sits at the average of their films, and those films are on the ma
 });
 
 test('every person in the catalogue gets a truthful map that holds their films', () => {
-  for (const name of new Set(films.flatMap((f) => [f.director, ...f.cast]))) {
+  for (const name of new Set(films.flatMap((f) => [...f.director.split(', '), ...f.cast]))) {
     const ids = filmsWith(name, films).map((f) => f.id);
     const { tiles } = buildMap({ anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] }, films);
     const shown = ids.filter((i) => tiles.some((t) => t.film.id === i));

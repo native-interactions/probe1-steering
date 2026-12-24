@@ -48,16 +48,23 @@ function short(text: string, max = 170) {
   return stop > 60 ? cut.slice(0, stop + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
 }
 
+interface Hit { id: number; title: string; original_title: string; release_date?: string }
 interface Image { file_path: string; iso_639_1: string | null; aspect_ratio: number; vote_average: number }
 interface Video { site: string; type: string; official: boolean; key: string; iso_639_1: string }
 
-async function fromTmdb(title: string, year: number) {
-  const found = await tmdb('/search/movie', { query: title, primary_release_year: String(year) });
-  const hits: { id: number; title: string; original_title: string }[] = found.results;
-  const hit = hits.find((h) => slug(h.title) === slug(title) || slug(h.original_title) === slug(title)) ?? hits[0];
+async function findOnTmdb(title: string, year: number): Promise<number | null> {
+  const found = await tmdb('/search/movie', { query: title });
+  // Release years differ by one between countries, so a year apart is still the same film.
+  const hits = (found.results as Hit[]).filter((h) => Math.abs(Number(h.release_date?.slice(0, 4)) - year) <= 1);
+  const same = (h: Hit) => slug(h.title) === slug(title) || slug(h.original_title) === slug(title);
+  const hit = hits.find(same) ?? hits.find((h) => slug(h.title).includes(slug(title))) ?? hits[0];
   if (!hit) return null;
-  if (slug(hit.title) !== slug(title)) notes.push(`${title} (${year}): TMDB calls it "${hit.title}", please check`);
-  const m = await tmdb(`/movie/${hit.id}`, { append_to_response: 'credits,videos,images', include_image_language: 'en,null' });
+  if (!same(hit)) notes.push(`${title} (${year}): TMDB calls it "${hit.title}", please check`);
+  return hit.id;
+}
+
+async function fromTmdb(id: number) {
+  const m = await tmdb(`/movie/${id}`, { append_to_response: 'credits,videos,images', include_image_language: 'en,null' });
   const wide = (m.images.backdrops as Image[]).filter((i) => Math.abs(i.aspect_ratio - 16 / 9) < 0.05).sort((a, b) => b.vote_average - a.vote_average);
   const withTitle = wide.find((i) => i.iso_639_1 === 'en');
   const videos = (m.videos.results as Video[]).filter((v) => v.site === 'YouTube' && v.type === 'Trailer');
@@ -73,34 +80,51 @@ async function fromTmdb(title: string, year: number) {
   };
 }
 
-const films: Film[] = [];
-for (const name of names) {
-  const parts = /^(.+) \((\d{4})\)$/.exec(name.trim());
+async function build(line: string): Promise<Film | undefined> {
+  const parts = /^(.+) \((\d{4})\)(?: #(\d+))?$/.exec(line.trim());
   if (!parts) {
-    problems.push(`"${name}" is not written as Title (Year)`);
-    continue;
+    problems.push(`"${line}" is not written as Title (Year)`);
+    return;
   }
-  const [, title, y] = parts;
-  const values = scores.get(name.trim())?.map(Number) ?? [];
+  const [, title, y, given] = parts;
+  const name = `${title} (${y})`;
+  const values = scores.get(name)?.map(Number) ?? [];
   if (values.length !== SCALES.length || values.some((v) => !Number.isInteger(v) || v < 0 || v > 99)) {
     problems.push(`${name}: needs nine whole numbers from 0 to 99 in data/scores.tsv`);
-    continue;
+    return;
   }
   const base = { id: slug(name), title, year: Number(y), scores: values };
+  const [director = '', cast = ''] = people.get(name) ?? [];
   if (standIn) {
-    const [director = '', cast = ''] = people.get(name) ?? [];
-    films.push({ ...base, runtime: null, director, cast: cast.split(', ').filter(Boolean), overview: '', picture: null, titled: false, trailer: null });
-    continue;
+    return { ...base, runtime: null, director, cast: cast.split(', ').filter(Boolean), overview: '', picture: null, titled: false, trailer: null };
   }
-  const data = await fromTmdb(title, Number(y));
+  const id = given ? Number(given) : await findOnTmdb(title, Number(y));
+  const data = id && (await fromTmdb(id));
   if (!data) {
     problems.push(`${name}: not found on TMDB`);
-    continue;
+    return;
   }
+  // A different director is the surest sign of a wrong film with the same title.
+  const family = slug(director).split('-').at(-1)!;
+  if (!slug(data.director).includes(family) && !slug(data.director).includes(slug(director).split('-')[0]))
+    notes.push(`${name}: directed by ${data.director} on TMDB, expected ${director}. Wrong film? Add its TMDB number to the list`);
   if (!data.picture) notes.push(`${name}: no picture, the colour tile is shown`);
   if (!data.trailer) notes.push(`${name}: no trailer`);
-  films.push({ ...base, ...data });
+  return { ...base, ...data };
 }
+
+// Eight at a time, in the order of the list.
+const built: (Film | undefined)[] = [];
+let next = 0;
+await Promise.all(
+  Array.from({ length: 8 }, async () => {
+    while (next < names.length) {
+      const i = next++;
+      built[i] = await build(names[i]);
+    }
+  }),
+);
+const films = built.filter((f) => f !== undefined);
 
 if (notes.length) console.log(notes.join('\n'));
 if (problems.length) {
