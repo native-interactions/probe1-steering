@@ -96,3 +96,5 @@ Felix tried v1: "this feels amazing". His notes, picks and the work order are in
 Not done: F9, the larger catalogue. It waits for Fable.
 
 **F9, the larger catalogue (Fable).** 750 films drawn from TMDB, six struck that a run did not know, 744 left. Two separate scoring runs and a third for 91 films, the middle value stored. Maps of 90. What broke: two tests about every person's map became too slow with four times as many people and are now one; five e2e tests leaned on "faster" for Baby Driver, which now scores 99 on fast, so they use "more tense". A reading costs 82.5 Neurons instead of 40.7, the daily limit is 115. Not done: the relay is not deployed again, that is Felix's step.
+
+**Deploy on push.** Felix asked for it: every push to main now publishes the page. The run can still be started by hand. The imprint check stays, so nothing is published while the About page says IMPRINT MISSING. Since a push now publishes, a push stays Felix's word.
