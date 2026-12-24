@@ -4,17 +4,17 @@
 
 ## The in-depth review (Fable, 2026-12-24)
 
-Everything was read, measured and tried: the code, all 744 maps, the live page in Chrome's and Safari's engines, 15 fresh prompts on the real model. Items R1 to R5 are fixed in the code and wait for your word to go live. The rest is yours to decide.
+Everything was read, measured and tried: the code, all 744 maps, the live page in Chrome's and Safari's engines, 15 fresh prompts on the real model. Items R1 to R5 are fixed and live. The rest is yours to decide.
 
-### Fixed, not yet live
+### Fixed and live
 
-A push publishes the page (R1, R2, R4, R5 and half of R3). The relay must be deployed again for the other half of R3.
+Pushed and deployed on your word, 2026-12-24. Tried on the live page afterwards in Chrome's and Safari's engines.
 
 | # | What was wrong | Now |
 |---|---|---|
 | R1 | **A name inside a plot skipped the model.** "the film where Tom Hanks is stuck in an airport" was read as "Films with or by Tom Hanks", and the model, which answers "The Terminal", was never asked | A name is sure only when nothing but words like "only", "films", "with", "by" stand around it. Otherwise the model reads the whole prompt. If the model is down or finds nothing, the name is still the answer |
 | R2 | **Six pairs of films share a title** (Batman, Beauty and the Beast, All Quiet on the Western Front, The Invisible Man, Suicide Squad, The Magnificent Seven). The page said "You mean “Beauty and the Beast”" without saying which | The reading names the year where two films share a title, and offers the other one under "Or this?". "Batman" is the one from 1989, "The Batman" the one from 2022 |
-| R3 | **The relay threw away the year the model gave.** "the animated Beauty and the Beast" came back as the 2017 film, "Batman with Michael Keaton" as the 2022 film | The relay uses the year. Tried on the real model: both come back right. **Needs a relay deploy** |
+| R3 | **The relay threw away the year the model gave.** "the animated Beauty and the Beast" came back as the 2017 film, "Batman with Michael Keaton" as the 2022 film | The relay uses the year. Tried on the live page: both come back right |
 | R4 | **Safari older than 17.4 (March 2024) could not pan with the wheel or the arrow keys,** and could not ask the model. Two functions it does not have | Both work without them. A test takes the two functions away and pans |
 | R5 | **Some nudges promised a new map and brought back the same films.** Clueless is two points from the calm end. "calmer" said "The map is built again" and nothing changed. 131 of about 10,000 possible nudges | The page now says "This map cannot get calmer." whenever the same films would come back |
 
