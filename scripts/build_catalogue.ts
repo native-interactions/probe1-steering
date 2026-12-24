@@ -70,6 +70,7 @@ async function fromTmdb(id: number) {
   const videos = (m.videos.results as Video[]).filter((v) => v.site === 'YouTube' && v.type === 'Trailer');
   const trailer = videos.find((v) => v.official && v.iso_639_1 === 'en') ?? videos.find((v) => v.official) ?? videos[0];
   return {
+    title: m.title as string,
     runtime: (m.runtime as number) || null,
     director: (m.credits.crew as { job: string; name: string }[]).filter((c) => c.job === 'Director').map((c) => c.name).join(', '),
     cast: (m.credits.cast as { name: string }[]).slice(0, 5).map((c) => c.name),
@@ -93,6 +94,7 @@ async function build(line: string): Promise<Film | undefined> {
     problems.push(`${name}: needs nine whole numbers from 0 to 99 in data/scores.tsv`);
     return;
   }
+  // The id keeps the list's name, the title shown is TMDB's.
   const base = { id: slug(name), title, year: Number(y), scores: values };
   const [director = '', cast = ''] = people.get(name) ?? [];
   if (standIn) {

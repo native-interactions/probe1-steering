@@ -40,7 +40,9 @@ export function plainSearch(prompt: string, films: Film[]): Reading | null {
 
   const starts = films.filter((f) => ` ${plainTitle(f.title)} `.startsWith(` ${q} `));
   const within = films.filter((f) => !starts.includes(f) && ` ${plain(f.title)} `.includes(` ${q} `));
-  const found = [...starts, ...within].slice(0, 4);
-  if (found.length) return { kind: 'film', sure: false, label: found[0].title, films: found.map((f) => f.id), nudges: [] };
+  // TMDB's long names: "Anchorman" is all of "Anchorman: The Legend of Ron Burgundy" that people type.
+  const short = starts.length === 1 && plainTitle(starts[0].title.split(/:| or /)[0]) === q;
+  const found = [...starts, ...within].slice(0, short ? 1 : 4);
+  if (found.length) return { kind: 'film', sure: short, label: found[0].title, films: found.map((f) => f.id), nudges: [] };
   return null;
 }
