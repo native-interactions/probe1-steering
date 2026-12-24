@@ -60,3 +60,48 @@ test('panning past the last film of a row shows the end of the map, and a way on
   await expect(canvas(page)).not.toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(page.locator('button.tile:focus')).toHaveAccessibleName(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `));
 });
+
+/** "See more like this" on a neighbour of the middle, and where its tile is drawn shortly after and at rest. */
+async function rebuild(page: Page) {
+  const tile = page.locator('button.tile[data-film]').nth(1);
+  const id = await tile.getAttribute('data-film');
+  const middle = () => page.locator(`[data-film="${id}"]`).boundingBox().then((b) => b!.x + b!.width / 2);
+  await page.waitForTimeout(1200);
+  const from = await middle();
+  await tile.click();
+  const early = await page.evaluate(
+    (id) =>
+      new Promise<number>((done) => {
+        document.querySelector<HTMLElement>('.card .more')!.click();
+        setTimeout(() => {
+          const box = document.querySelector(`[data-film="${id}"]`)!.getBoundingClientRect();
+          done(box.x + box.width / 2);
+        }, 100);
+      }),
+    id,
+  );
+  await expect(canvas(page)).toHaveAttribute('data-anchor', id!);
+  return { from, early, middle };
+}
+
+test('on a new map a shared film travels to its place, panning works, and no tile is left over', async ({ page }) => {
+  const { from, early, middle } = await rebuild(page);
+  expect(Math.abs(early - from)).toBeGreaterThan(5);
+  expect(Math.abs(early - 640)).toBeGreaterThan(5);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await pan(page))[0]).toBe(1);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(1300);
+  expect(await middle()).toBeCloseTo(640, 0);
+  const ids = await page.locator('[data-film]').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-film')));
+  expect(ids).toHaveLength(60);
+  expect(new Set(ids).size).toBe(60);
+  await expect(page.locator('button.tile')).toHaveCount(60);
+  await expect(page.locator('#canvas [inert]')).toHaveCount(0);
+});
+
+test('with reduced motion nothing travels on a new map', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { early } = await rebuild(page);
+  expect(early).toBeCloseTo(640, 0);
+});

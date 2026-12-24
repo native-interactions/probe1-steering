@@ -1,4 +1,4 @@
-import { project, STEP_X, STEP_Y } from '../core/geometry';
+import { project, STEP_X, STEP_Y, type Box } from '../core/geometry';
 import { freePlaces, radius } from '../core/map';
 import { edge, nudgeWord } from '../core/plan';
 import type { Film, FilmMap, Pos, Tile } from '../core/types';
@@ -6,6 +6,15 @@ import { h } from './dom';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
 const RING_MS = 75;
+/** Rings further out than this appear together, so that a map is whole after about a second. */
+const LAST_RING = 4;
+/** Films on both maps travel to their new places, the new middle first. */
+const FLY_MS = 380;
+const FLY_LATER = 80;
+/** Where empty tiles start to appear on a new map, and how long until the map is whole. */
+const BUILD_AT = 300;
+const BUILD_MS = 700;
+const FADE_MS = { dim: 250, cross: 200 };
 const TWEEN_MS = 250;
 /** How near the view must be to a free place beside the map for it to say that the map ends there. */
 const END_NEAR = 1.7;
@@ -31,6 +40,16 @@ export function colourOf(id: string) {
   let n = 0;
   for (const c of id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   return COLOURS[n % COLOURS.length];
+}
+
+interface Item {
+  node: HTMLElement;
+  at: Pos;
+  /** Where it was last drawn. */
+  box?: Box;
+  /** Set while it travels from an old map. */
+  from?: Box;
+  start?: number;
 }
 
 /** The picture with its title if it needs one, or the colour tile. */
@@ -75,7 +94,10 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   ].map(([side, text]) => h('p', { class: `edge ${side}` }, text));
   const el = h('main', {}, root, ...labels, notice);
 
-  let items: { node: HTMLElement; at: Pos }[] = [];
+  let items: Item[] = [];
+  /** Until then the map is building, and nothing says where it ends. */
+  let ready = 0;
+  let building = 0;
   /** Every place that holds a tile, the text tile included. */
   let spots: Pos[] = [];
   /** The free places next to a film: the arrow keys reach them and the dashed tile can stand there. */
@@ -86,8 +108,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   const unit = () => innerWidth / 1280;
   const offsetBox = (at: Pos) => project({ x: at.x - state.pan.x, y: at.y - state.pan.y }, innerWidth);
 
-  function place(node: HTMLElement, at: Pos) {
-    const box = offsetBox(at);
+  function draw(node: HTMLElement, box: Box) {
     node.style.transform = `translate(${box.x}px, ${box.y}px) scale(${box.w / (380 * unit())})`;
   }
 
@@ -112,17 +133,34 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
 
   function render() {
     root.style.setProperty('--w', `${380 * unit()}px`);
-    for (const { node, at } of items) place(node, at);
+    const now = performance.now();
+    for (const item of items) {
+      let box = offsetBox(item.at);
+      const { from } = item;
+      if (from) {
+        // A blend of the old box and the live one, so that panning works on the way.
+        const t = Math.min(1, Math.max(0, (now - item.start!) / FLY_MS));
+        const e = 1 - (1 - t) ** 3;
+        const mix = (a: number, b: number) => a + (b - a) * e;
+        box = { x: mix(from.x, box.x), y: mix(from.y, box.y), w: mix(from.w, box.w), h: mix(from.h, box.h) };
+        if (t === 1) {
+          item.from = undefined;
+          item.node.classList.remove('flying');
+        }
+      }
+      item.box = box;
+      draw(item.node, box);
+    }
     const { x, y } = state.pan;
     root.dataset.x = x.toFixed(3);
     root.dataset.y = y.toFixed(3);
     // Of two places equally near, the one in the row of the view.
     const far = (p: Pos) => radius({ x: p.x - x, y: p.y - y }) + Math.abs(p.y - y) / 20;
     let next: typeof end = ends.reduce((a, b) => (far(b.at) < far(a.at) ? b : a));
-    if (far(next.at) > END_NEAR) next = null;
+    if (now < ready || far(next.at) > END_NEAR) next = null;
     else if (end && far(end.at) <= END_NEAR && far(next.at) > far(end.at) - END_HOLD) next = end;
     if (next !== end) showEnd(next);
-    if (end) place(dashed, end.at);
+    if (end) draw(dashed, offsetBox(end.at));
   }
 
   /** The view goes no further than one tile from a film or the text tile. */
@@ -158,8 +196,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     frame = requestAnimationFrame(step);
   }
 
-  function filmTile({ film, guess, x, y }: Tile) {
-    const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, face(film));
+  function filmTile({ film, guess, x, y }: Tile, art = face(film)) {
+    const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, art);
     if (guess) button.append(h('span', { class: 'guess' }, 'Or this?'));
     const { anchor } = state.map.spec;
     if (anchor.kind === 'group' && anchor.ids.includes(film.id)) button.append(h('span', { class: 'guess own' }, anchor.label));
@@ -172,18 +210,45 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return button;
   }
 
-  /** Draws state.map, ring by ring from the middle. */
+  /** A tile of the old map dims and is gone. */
+  function leave(node: HTMLElement, ms: number) {
+    node.inert = true;
+    node.setAttribute('aria-hidden', 'true');
+    delete node.dataset.film;
+    node.animate({ opacity: 0 }, { duration: ms, fill: 'forwards' }).onfinish = () => node.remove();
+  }
+
+  /** Draws state.map. Films also on the map before travel to their places, the rest appears ring by ring from the middle. */
   function build() {
     stop();
+    cancelAnimationFrame(building);
+    const calm = still();
+    const first = !items.length;
+    const start = first || calm ? 0 : BUILD_AT;
+    const now = performance.now();
+    ready = now + (calm ? FADE_MS.cross : start + BUILD_MS);
+    // A film whose picture is not there yet has nothing to keep lit: it appears with its ring.
+    const before = new Map(calm ? [] : items.flatMap((i) => (i.node.dataset.film && !i.node.querySelector('.loading') ? [[i.node.dataset.film, i] as const] : [])));
+    const shared = new Set<Item>();
+    const old = items;
+    const delay = (at: Pos) => `${start + Math.round(Math.min(radius(at), LAST_RING) * RING_MS)}ms`;
     const { spec, tiles } = state.map;
     const { anchor, nudges } = spec;
     const centre = { x: 0, y: 0 };
     items = [...tiles]
       .sort((a, b) => radius(a) - radius(b) || b.y - a.y || a.x - b.x)
-      .map((tile) => ({ node: filmTile(tile), at: tile }));
+      .map((tile): Item => {
+        const was = before.get(tile.film.id);
+        if (!was) return { node: filmTile(tile), at: tile };
+        shared.add(was);
+        // Its picture comes along, so that it stays lit on the way.
+        const node = filmTile(tile, was.node.querySelector<HTMLSpanElement>('.art')!);
+        node.classList.add('travel', 'flying');
+        return { node, at: tile, from: was.box, start: now + (radius(tile) ? FLY_LATER : 0) };
+      });
     if (anchor.kind === 'group') items.unshift({ node: h('div', { class: 'tile group' }, h('span', { class: 'title' }, anchor.label)), at: centre });
     spots = items.map((i) => i.at);
-    for (const { node, at } of items) node.style.setProperty('--delay', `${Math.round(radius(at)) * RING_MS}ms`);
+    for (const { node, at } of items) node.style.setProperty('--delay', delay(at));
     if (nudges.length) {
       // Laid over the middle tile, not inside it: a button cannot hold buttons.
       const chips = nudges.map((n, i) => {
@@ -196,18 +261,29 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const empty = freePlaces(state.map).map(({ x, y, ring }) => {
       const node = h('div', { class: 'tile empty', 'aria-hidden': 'true' });
       node.style.opacity = String(EMPTY_OPACITY[ring - 1]);
-      node.style.setProperty('--delay', `${Math.round(radius({ x, y })) * RING_MS}ms`);
+      node.style.setProperty('--delay', delay({ x, y }));
       return { node, at: { x, y }, ring };
     });
     ends = empty.filter((e) => e.ring === 1);
+    for (const item of old)
+      if (shared.has(item)) item.node.remove();
+      else leave(item.node, calm ? FADE_MS.cross : FADE_MS.dim);
     end = null;
     dashed.hidden = true;
     notice.textContent = '';
     items = [...empty, ...items];
     state.pan = clamp(state.pan);
     root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
-    root.replaceChildren(...items.map((i) => i.node), dashed);
-    render();
+    // Appended, not replaced: a tile put in again would start its fade anew.
+    root.append(...items.map((i) => i.node), dashed);
+    for (const node of calm ? items.map((i) => i.node) : []) node.animate([{ opacity: 0, offset: 0 }], FADE_MS.cross);
+    // The words on the edges come back last.
+    if (!calm) for (const label of labels) label.animate({ opacity: [0, 1] }, { delay: start + 500, duration: 200, fill: 'backwards' });
+    const tick = () => {
+      render();
+      if (performance.now() < ready) building = requestAnimationFrame(tick);
+    };
+    tick();
   }
 
   /** Pointer or wheel travel in px, as pan units. Positive moves the view right and down. */

@@ -68,7 +68,17 @@ button {
   place-items: center;
   overflow: hidden;
   border-radius: inherit;
-  animation: appear 300ms calc(var(--delay) + 250ms) backwards;
+  animation: appear 250ms calc(var(--delay) + 150ms) backwards;
+}
+
+/* A film that was on the map before stays lit; on the way it lies above the others. */
+.tile.travel,
+.travel .art {
+  animation: none;
+}
+
+.flying {
+  z-index: 1;
 }
 
 @supports (corner-shape: squircle) {
