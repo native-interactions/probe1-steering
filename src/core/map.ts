@@ -1,9 +1,6 @@
 import { SCALES, type Film, type FilmMap, type MapSpec, type Pos, type Tile } from './types';
 
 const MAP_SIZE = 60;
-const POOL = 200;
-const COLS = 5;
-const ROWS = 4;
 /** How far one nudge shifts the anchor on a hidden scale. */
 export const NUDGE_STEP = 40;
 
@@ -25,101 +22,66 @@ export function anchorScores(spec: MapSpec, films: Film[]): number[] {
   return scores;
 }
 
-/** Where a value falls between the anchor (0) and the end of the scale (steps), by order and not by amount. */
-function ranker(values: number[], origin: number, steps: number) {
-  const above = values.filter((v) => v > origin);
-  const below = values.filter((v) => v < origin);
-  return (v: number) => {
-    if (v === origin) return 0;
-    const sign = v > origin ? 1 : -1;
-    const side = v > origin ? above : below;
-    const nearer = side.filter((o) => sign * (v - o) > 0).length + side.filter((o) => o === v).length / 2;
-    return sign * (nearer / Math.max(1, side.length / (steps + 0.5)));
-  };
+/** Cuts a sorted list into rows of about the same length, as many as fit the size best. */
+function cut<T>(list: T[], size: number): T[][] {
+  const n = Math.max(1, Math.round(list.length / size));
+  return Array.from({ length: n }, (_, i) => list.slice(Math.round((i * list.length) / n), Math.round(((i + 1) * list.length) / n))).filter((r) => r.length);
 }
-
-/** Grid places from the middle outward. Odd rows are shifted by half a tile. */
-const PLACES: Pos[] = (() => {
-  const places: Pos[] = [];
-  for (let y = -ROWS; y <= ROWS; y++) {
-    const shift = Math.abs(y) % 2 ? 0.5 : 0;
-    for (let x = -COLS - shift; x <= COLS + shift; x++) if (x || y) places.push({ x, y });
-  }
-  const r = (p: Pos) => Math.hypot(p.x, p.y * 0.866);
-  return places.sort((a, b) => r(a) - r(b) || b.y - a.y || a.x - b.x);
-})();
 
 /**
- * Direction is truthful: a film one tile or more further right is never less funny,
- * a film in a higher row never has less action. Beside the anchor this holds from half a tile.
+ * The films closest to the anchor on the hidden scales. All of them are placed, and rows have no holes.
+ * Rows are strictly ordered by action. Inside a row films are strictly ordered by comedy and lined up on the anchor:
+ * the funnier ones right of the middle, the others left. Between two rows "funnier" holds only roughly.
  */
-function fits(film: Film, p: Pos, placed: Tile[], origin: number[]): boolean {
-  const [c, a] = film.scores;
-  if ((p.x > 0 && c < origin[0]) || (p.x < 0 && c > origin[0])) return false;
-  if ((p.y > 0 && a < origin[1]) || (p.y < 0 && a > origin[1])) return false;
-  return placed.every((t) => {
-    const [tc, ta] = t.film.scores;
-    if (p.x - t.x >= 1 && c < tc) return false;
-    if (t.x - p.x >= 1 && c > tc) return false;
-    if (p.y > t.y && a < ta) return false;
-    if (p.y < t.y && a > ta) return false;
-    return true;
-  });
-}
-
-/** The films closest to the anchor on the hidden scales, laid out by comedy and action. */
 export function buildMap(spec: MapSpec, films: Film[]): FilmMap {
   const { anchor } = spec;
   const origin = anchorScores(spec, films);
-  const tiles: Tile[] = [];
-  if (anchor.kind === 'film') {
-    tiles.push({ film: films.find((f) => f.id === anchor.id)!, x: 0, y: 0, guess: false });
-  }
-  const isMember = (f: Film) => anchor.kind === 'group' && anchor.ids.includes(f.id);
-  const pool = films
+  const [comedy, action] = origin;
+  // Runner-ups and a person's or a wish's own films are always among the films of the map.
+  const first = (f: Film) => spec.guesses.includes(f.id) || (anchor.kind === 'group' && anchor.ids.includes(f.id));
+  const near = films
     .filter((f) => anchor.kind !== 'film' || f.id !== anchor.id)
-    .map((film) => ({ film, d: distance(film.scores, origin) - (isMember(film) ? 1000 : 0) }))
+    .map((film) => ({ film, d: distance(film.scores, origin) - (first(film) ? 1000 : 0) }))
     .sort((a, b) => a.d - b.d || (a.film.id < b.film.id ? -1 : 1))
-    .slice(0, POOL);
+    .slice(0, anchor.kind === 'film' ? MAP_SIZE - 1 : MAP_SIZE)
+    .map((n) => n.film);
 
-  const rankX = ranker(pool.map((p) => p.film.scores[0]), origin[0], COLS);
-  const rankY = ranker(pool.map((p) => p.film.scores[1]), origin[1], ROWS);
-  const candidates = pool.map(({ film }) => ({ film, x: rankX(film.scores[0]), y: rankY(film.scores[1]) }));
-
-  const taken = new Set<string>();
-  const put = (film: Film, p: Pos, guess: boolean) => {
-    tiles.push({ film, x: p.x, y: p.y, guess });
-    taken.add(film.id);
-  };
-  const free = (p: Pos) => !tiles.some((t) => t.x === p.x && t.y === p.y);
-
-  for (const id of spec.guesses) {
-    const film = films.find((f) => f.id === id);
-    if (!film || taken.has(id) || (anchor.kind === 'film' && id === anchor.id)) continue;
-    const place = PLACES.find((p) => free(p) && fits(film, p, tiles, origin));
-    if (place) put(film, place, true);
+  const by = (i: number) => (a: Film, b: Film) => a.scores[i] - b.scores[i] || (a.id < b.id ? -1 : 1);
+  const more = near.filter((f) => f.scores[1] > action).sort(by(1));
+  const less = near.filter((f) => f.scores[1] <= action).sort(by(1)).reverse();
+  // The anchor's own row takes the films closest to it in action, from both sides.
+  const size = Math.round(Math.sqrt(MAP_SIZE));
+  const middle: Film[] = [];
+  const gap = (f: Film | undefined) => (f ? Math.abs(f.scores[1] - action) : Infinity);
+  // What is left on a side must be enough for a row of its own, or it joins the middle row.
+  const scrap = (side: Film[]) => side.length > 0 && side.length < size / 2;
+  while (more.length + less.length && (middle.length < size - 1 || scrap(more) || scrap(less))) {
+    const up = middle.length < size - 1 ? gap(more[0]) < gap(less[0]) : scrap(more);
+    middle.push((up ? more : less).shift()!);
   }
-  // A person's or a mood's own films always get a place, as close to the middle as is truthful.
-  const reach = (c: Pos) => Math.hypot(c.x, c.y);
-  for (const c of candidates.filter((c) => isMember(c.film) && !taken.has(c.film.id)).sort((a, b) => reach(a) - reach(b))) {
-    const place = PLACES.find((p) => free(p) && fits(c.film, p, tiles, origin));
-    if (place) put(c.film, place, false);
-  }
-  // First the films that belong at a place by their rank, then any that is truthful there, so that no gaps stay near the middle.
-  for (const reachable of [1, Infinity]) {
-    for (const p of PLACES) {
-      if (tiles.length >= MAP_SIZE) break;
-      if (!free(p)) continue;
-      const next = candidates.find(
-        (c) =>
-          !taken.has(c.film.id) &&
-          Math.abs(c.x - p.x) <= reachable &&
-          Math.abs(c.y - p.y) <= reachable &&
-          fits(c.film, p, tiles, origin),
-      );
-      if (next) put(next.film, p, false);
+
+  const tiles: Tile[] = [];
+  const row = (list: Film[], y: number) => {
+    const right = list.filter((f) => f.scores[0] > comedy).sort(by(0));
+    const left = list.filter((f) => f.scores[0] <= comedy).sort(by(0)).reverse();
+    let start = 0.5;
+    if (y % 2 === 0) {
+      start = 1;
+      if (y !== 0) {
+        // The middle column goes to the film closest to the anchor in comedy.
+        const off = (f: Film | undefined) => (f ? Math.abs(f.scores[0] - comedy) : Infinity);
+        const film = (off(right[0]) < off(left[0]) ? right : left).shift()!;
+        tiles.push({ film, x: 0, y, guess: false });
+      }
     }
-  }
+    right.forEach((film, i) => tiles.push({ film, x: start + i, y, guess: false }));
+    left.forEach((film, i) => tiles.push({ film, x: -start - i, y, guess: false }));
+  };
+  if (anchor.kind === 'film') tiles.push({ film: films.find((f) => f.id === anchor.id)!, x: 0, y: 0, guess: false });
+  row(middle, 0);
+  cut(more, size).forEach((list, i) => row(list, i + 1));
+  cut(less, size).forEach((list, i) => row(list, -i - 1));
+  for (const t of tiles) t.guess = spec.guesses.includes(t.film.id) && !(t.x === 0 && t.y === 0);
   return { spec, tiles };
 }
 

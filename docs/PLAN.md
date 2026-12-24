@@ -16,7 +16,7 @@ Marks: ◇ = checked by Claude at the source named in Part 6, waiting for Felix.
 
 **The loop.** For each task: do it, run its checks (types, tests, build, and for anything visible a screenshot compared with the reference frame), fix what fails, then make one local commit with a clear message that names the task number. At the end of each phase: run the checker, write the phase into `docs/design-log.md`, move the pointer, commit, start the next phase. No waiting for a yes in between.
 
-**Commits and pushes** (Felix, 2026-12-23: every single step is committed by Claude Code itself). At the very start the lead runs `git init` if needed, checks that `git config user.name` and `user.email` are set, and makes a first test commit. If that fails, it stops right there and tells Felix the exact commands to run. Commits are local. Pushing is a separate permission: only if Felix's first prompt says so does the lead create the private repo `native-interactions/probe-1` and push after each phase, with one pull request per phase merged when CI is green. Without that sentence nothing leaves the Mac until Stop 3, and the checks run locally.
+**Commits and pushes** (Felix, 2026-12-23: every single step is committed by Claude Code itself). At the very start the lead runs `git init` if needed, checks that `git config user.name` and `user.email` are set, and makes a first test commit. If that fails, it stops right there and tells Felix the exact commands to run. Commits are local. Pushing is a separate permission: only if Felix's first prompt says so does the lead create the private repo `native-interactions/probe1-steering` and push after each phase, with one pull request per phase merged when CI is green. Without that sentence nothing leaves the Mac until Stop 3, and the checks run locally.
 
 **Choices.** Where a task says Felix chooses (the film list, start film, presets, scales, wording drafts), the lead takes this plan's default or makes the choice itself, marks it [proposal] and writes it into `docs/REVIEW.md` with one line on why and how to change it. Where a task says Felix looks or tries (1.5, 3.6, 4.7), the lead does its own check, then adds to `docs/REVIEW.md` what Felix should try and what the lead itself found doubtful. Nothing in that file is settled until Felix has read it.
 
@@ -56,7 +56,7 @@ After Felix's review at Stop 3 the lead works through his notes in one go and co
 
 ## Part 2. What gets built [proposal]
 
-**Repo** `native-interactions/probe-1`, address `https://native-interactions.github.io/probe-1/`. Separate from the programme's site. The site's Lab part links to it.
+**Repo** `native-interactions/probe1-steering`, address `https://native-interactions.github.io/probe1-steering/` (Felix, 2026-12-24). Separate from the programme's site. The site's Lab part links to it.
 
 | Page | What |
 |---|---|
@@ -83,7 +83,7 @@ After Felix's review at Stop 3 the lead works through his notes in one go and co
 - From one scoring run by a model: nine whole numbers from 0 to 99 per film. Two are the visible axes, comedy and action. Seven are hidden and decide which films belong to a map. Working set of the seven: dark, romantic, tense, strange, warm, fast, grand. The About page says the scores are a model's estimates.
 - The film list itself is a text file in the repo, `data/film-list.txt`, so Felix can add or strike films.
 
-**What a map is** (Felix said yes, 2026-12-23): the 60 or so films closest to the anchor on the seven hidden scales, laid out by comedy and action measured from the anchor. Tiles snap to the offset rows of the mock-up. Direction is truthful, distance is only order. A person or a category sits at the average of its films. A nudge shifts the anchor's value on one hidden scale before the 60 are chosen.
+**What a map is** (Felix said yes, 2026-12-23): the 60 or so films closest to the anchor on the seven hidden scales, laid out by comedy and action measured from the anchor. Tiles snap to the offset rows of the mock-up. All of the closest films are placed, and rows have no holes. Rows are strictly ordered by action; inside a row films are strictly ordered by comedy, lined up on the anchor; between rows "funnier" holds only roughly (Felix, 2026-12-24, rule C1). Distance is only order. A person or a category sits at the average of its films. A nudge shifts the anchor's value on one hidden scale before the 60 are chosen.
 
 **The relay.** One Cloudflare Worker, `probe-1-relay`, with one address the page can call: it takes the prompt, the current anchor and the film in the middle of the screen, and returns a reading as data: what kind (film, person, category, mood, nudge), the best match and up to three runner-ups from the catalogue, whether it lies on the current map, and one plain sentence for the reading block. The film list travels in the fixed part of the request, so the model can only answer with films that exist.
 
@@ -158,7 +158,7 @@ Felix's parts are in bold. Each phase ends with something Felix can look at.
 
 | # | Task | Who |
 |---|---|---|
-| 3.1 | Behaviour as test names: a film further right is never less funny; a new anchor brings different films; the anchor is the origin even off screen; a nudge chip added and removed returns the same map | [O] |
+| 3.1 | Behaviour as test names: rows ordered by action, comedy inside a row, no holes; a new anchor brings different films; the anchor is the origin even off screen; a nudge chip added and removed returns the same map | [O] |
 | 3.2 | Map building and placement in `core/`; rebuild in rings; pictures with the colour tile as fallback | [S] |
 | 3.3 | Detail card with every chip as a query (person and film found by plain search); "See more like this"; trailer on click; bookmark list for the visit | [S] |
 | 3.4 | Breadcrumb, step back, Exit, share link; the edge message | [S] |

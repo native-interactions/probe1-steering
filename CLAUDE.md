@@ -1,6 +1,6 @@
 # Probe 1 (a proof of concept from Native Interactions)
 
-This repo is one probe from Felix Kalkuhl's research programme *Native Interactions*: when interactions are native to people, measured by **translation load** (the work a person does to turn intent into input, and output back into their own terms, including repair). The probe is a dark canvas of film tiles that a visitor pans like a map (right is funnier, up is more action), with a prompt field whose reading is shown before anything moves. It is served from GitHub Pages at `https://native-interactions.github.io/probe-1/`.
+This repo is one probe from Felix Kalkuhl's research programme *Native Interactions*: when interactions are native to people, measured by **translation load** (the work a person does to turn intent into input, and output back into their own terms, including repair). The probe is a dark canvas of film tiles that a visitor pans like a map (right is funnier, up is more action), with a prompt field whose reading is shown before anything moves. It is served from GitHub Pages at `https://native-interactions.github.io/probe1-steering/`.
 
 **Read first:** `docs/PLAN.md` (phases, tasks, who does what, the pointer). Then, in Felix's research folder, the concept spec `~/work/native-interactions/research-base/lab/e1a-probe1-concept-v0.1.md` and the designs in `lab/e1a-designs/` beside it. `probe1-home-frame-reference.png` is the visual reference for the canvas. On what the probe is, the concept spec wins. On how it is built, the plan wins.
 
@@ -12,7 +12,7 @@ What the visitor touches is real. What only supports it is as simple as it can b
 - **A guess is shown before it acts.** After a prompt, the reading and what will happen appear first, with a way to flip it. Nothing moves before the visitor says Go. Panning is the one exception: small steps, a fixed rule, undone by panning back.
 - **The canvas works with no model.** Panning, the detail card, re-centring, rewind and plain search for titles and names never depend on the relay.
 - **The anchor never moves while panning.** Only re-centring or a rebuild changes it.
-- **Direction is truthful.** A film further right is never less funny, a film further up never has less action. Distance is only order.
+- **Direction is truthful, roughly between rows.** Rows are strictly ordered by action: a higher row never has less action. Inside a row films are strictly ordered by comedy and lined up on the anchor: funnier films right of the middle, the others left. Between two rows "funnier" holds only roughly, and the page says "roughly". No free place inside a map, no related film dropped. Distance is only order.
 - **The model can only answer with films in the catalogue.** Never let it invent a film.
 - **No tracking.** No analytics, no cookies, no prompt log, in the page or in the relay.
 - **Keys:** never in the repo, its history or the chat. Felix types them into the terminal himself. Never ask for a password, key or token in chat.
