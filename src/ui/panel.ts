@@ -2,8 +2,8 @@ import type { Film } from '../core/types';
 import { h } from './dom';
 import { icon } from './icons';
 
-// A half-remembered plot, a title, a mood.
-const PRESETS = ['assistant to a terrifying fashion boss', 'Gladiator', 'a tired evening'];
+// A title, a half-remembered plot, a mood.
+const EXAMPLES = ['Gladiator', 'assistant to a terrifying fashion boss', 'a tired evening'];
 
 export interface PanelHooks {
   submit: (prompt: string) => void;
@@ -29,19 +29,16 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
   const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, go);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (field.value.trim()) hooks.submit(field.value.trim());
+    if (!field.value.trim()) return;
+    used = true;
+    close();
+    hooks.submit(field.value.trim());
   });
   const chip = (text: string, act: () => void) => {
     const button = h('button', { type: 'button', class: 'chip' }, text);
     button.addEventListener('click', act);
     return button;
   };
-  const preset = (p: string) =>
-    chip(p, () => {
-      field.value = p;
-      hooks.submit(p);
-    });
-
   const list = h('ul', { class: 'saved-list', hidden: '' });
   const toggle = chip('', () => {
     list.hidden = !list.hidden;
@@ -49,6 +46,38 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
   });
   toggle.setAttribute('aria-expanded', 'false');
   const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
+
+  // The examples: open with the empty field on Home, until the visit's first prompt.
+  let used = false;
+  let atHome = true;
+  const example = (text: string, act: () => void) => {
+    const button = h('button', { type: 'button' }, text);
+    button.addEventListener('click', () => {
+      used = true;
+      close();
+      field.focus();
+      act();
+    });
+    return button;
+  };
+  const examples = h(
+    'div',
+    { class: 'examples', hidden: '' },
+    ...EXAMPLES.map((text) =>
+      example(text, () => {
+        field.value = text;
+        hooks.submit(text);
+      }),
+    ),
+    example('Surprise me', hooks.random),
+  );
+  const open = () => {
+    examples.hidden = used || !atHome || field.value !== '';
+  };
+  const close = () => {
+    examples.hidden = true;
+  };
+  for (const type of ['focus', 'click', 'input']) field.addEventListener(type, open);
 
   const el = h(
     'header',
@@ -60,14 +89,29 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
       h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, home, trail, exit),
     ),
     form,
+    examples,
     reading,
-    h('div', { class: 'presets' }, ...PRESETS.map(preset), chip('Random', hooks.random)),
     saved,
   );
+
+  // Safari does not focus a button on click, so a blur to nowhere must not close the list before the click lands.
+  el.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !el.contains(e.relatedTarget as Node)) close();
+  });
+  addEventListener('pointerdown', (e) => !el.contains(e.target as Node) && close(), true);
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || examples.hidden) return;
+    e.stopPropagation();
+    // In this order: focusing the field opens the list.
+    field.focus();
+    close();
+  });
 
   /** One label per step; the first is Home. */
   function show(labels: string[]) {
     const last = labels.length - 1;
+    atHome = !last;
+    if (!atHome) close();
     go.textContent = last ? 'Refine' : 'Search';
     const crumb = (i: number, child: Node | string, label: string) => {
       const button = h('button', { type: 'button', title: i === last ? 'Back to the middle of this map' : label }, child);
