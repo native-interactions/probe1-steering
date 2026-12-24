@@ -11,11 +11,13 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "catalogue": "node --env-file-if-exists=.env scripts/build_catalogue.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
