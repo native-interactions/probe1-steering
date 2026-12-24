@@ -1,6 +1,6 @@
 # The nine scales
 
-Every film has nine whole numbers from 0 to 99. They are one model's estimates (Claude Opus 5.6, 2026-12-24, one run, from what the model knows about each film). Nobody measured them. The About page says so.
+Every film has nine whole numbers from 0 to 99. They are one model's estimates (Claude Fable 5.2, 2026-12-24, from what the model knows about each film: two runs that did not see each other, and a third where they were more than 15 points apart; the runs are in `data/runs/`, `scripts/merge_scores.ts` takes the middle). Nobody measured them. The About page says so.
 
 Two scales are visible and lay out the map. Seven are hidden and decide which films belong to a map.
 

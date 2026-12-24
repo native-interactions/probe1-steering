@@ -12,7 +12,7 @@
     // Only pages from here may ask. "npm run relay" adds the local addresses.
     "ORIGINS": "https://native-interactions.github.io",
     // Readings per day for everyone together.
-    "DAILY_LIMIT": "250"
+    "DAILY_LIMIT": "115"
   },
   // Per visitor: 10 readings a minute.
   "ratelimits": [{ "name": "VISITOR", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],

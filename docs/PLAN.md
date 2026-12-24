@@ -4,7 +4,7 @@
 **Goal:** a working proof of concept of Felix's pattern, a film canvas you pan and a prompt that is read in the open, live on GitHub Pages at as little running cost as possible.
 **How to use it:** Claude Code runs through the phases on its own (Felix, 2026-12-23). The rules for that are in Part 0. Lines marked **Felix** in Part 4 are handled as Part 0 says: most become notes for his review, a few are real stops.
 
-> **Pointer: Stop 3 (launch), 2026-12-24, with one task open before it. Felix's feedback round 1 is built (F1 to F8 and F10 of `e1a-probe1-feedback-round1.md` in the research folder). Open: F9, the larger catalogue, Part 4, Phase 8. It starts only when Felix has switched the session to Fable (`claude-fable-5-2`). Then Felix reads `docs/REVIEW.md`, and 6.3, 6.4 and Phase 7 follow.**
+> **Pointer: Stop 3 (launch), 2026-12-24, Felix's feedback round 1 is built, F9 (Phase 8, the larger catalogue) included: 744 films, maps of 90. Open on Felix's word: deploy the relay again, so that it knows the 744 films (`DAILY_LIMIT` 115). Then Felix reads `docs/REVIEW.md`, and 6.3, 6.4 and Phase 7 follow.**
 
 Marks: ◇ = checked by Claude at the source named in Part 6, waiting for Felix. ○ = not checked.
 
@@ -209,7 +209,7 @@ Felix's parts are in bold. Each phase ends with something Felix can look at.
 
 ### Phase 8. The larger catalogue (feedback round 1, F9), before the launch
 
-Only with Fable. Felix switches the session to `claude-fable-5-2`. No other model scores films, and no worker does.
+Only with Fable. Felix switches the session to `claude-fable-5-2`. No worker on another model scores films. The scoring runs are separate Fable runs that see only the film names and the scales.
 
 | # | Task | Who |
 |---|---|---|

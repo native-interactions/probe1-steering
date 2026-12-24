@@ -35,6 +35,20 @@
 ## Known weak points
 
 - **Seven films have new names from TMDB,** not four: also "The School of Rock", "The Legend of Drunken Master" and "Birdman or (The Unexpected Virtue of Ignorance)". Short names are still found.
-- **Maps still hold 60 films from 317.** The larger catalogue is F9.
+- **The live relay still knows only the 317 films** until it is deployed again. See "The larger catalogue" below.
 - **The four links to papers on the About page** refuse automatic checks. Please click each once.
 - **Still yours before launch:** the Sherlock line and the imprint. The deploy refuses to run without the imprint.
+
+## The larger catalogue (F9, done with Fable)
+
+The lists to look at are in `docs/scale-sheets.md`: how the runs agreed, the 27 films whose scores do not fit TMDB's genres, and the ten highest and lowest films of every scale.
+
+15. **744 films, maps of 90.** The 317 are kept. 433 came from TMDB: the most voted films of every decade from the 1930s on and every genre, taken in turns, none with fewer than 800 votes, no documentaries. You have not struck or added anything yet. To change: edit `data/film-list.txt`, then the film needs scores (see `data/scales.md`).
+16. **Six films struck**, because a scoring run said it does not know them well enough: Return (1985), After We Collided (2020), Eddington (2025), The Gorge (2025), Michael (2026), Obsession (2026). I would rather have no film than a guessed one.
+17. **All films are scored anew, the 317 too.** Two Fable runs that saw only the names and the scales, in different order. Of 6,696 scores, 101 were more than 15 points apart, 55 of them on "grand". Those sit in 91 films, which a third run scored. On average the two runs are 3 to 6 points apart. Where they agree, the stored score is the middle of the two. Where not, the middle of the three.
+18. **The genre short list has 27 films, and I think 26 are fine.** They are funny or full of action without TMDB using the genre word (Aladdin, Saving Private Ryan, Dune: Part Two). The one to look at: Harakiri, action 25, which TMDB calls Action. I left all scores as the runs gave them.
+19. **One reading now costs 82.5 Neurons, before 40.7.** Measured with the same prompt on both lists. The free allowance of 10,000 a day covers 121 readings. **The daily limit is set to 115** (`DAILY_LIMIT` in `worker/wrangler.jsonc`), before 250. Above that the page says the search is resting and plain search goes on.
+20. **The 30 test prompts on the 744 films: 29 of 32 as expected**, as before. Missed: Parasite from its description (no film found), Ocean's Eleven found but not marked sure, and one answer failed with the model not available.
+21. **The new films pull the Home map.** Around Baby Driver are now also Die Hard, Raiders of the Lost Ark and Police Story. Please look whether Home still looks like your reference.
+
+**Your step:** the live relay still has the 317 films baked in. Until it is deployed again, prompts on the live page cannot find the new films. Say the word and I deploy it (`npx wrangler deploy -c worker/wrangler.jsonc`).
