@@ -317,3 +317,437 @@ Nomadland (2020)
 Marriage Story (2019)
 The Holdovers (2023)
 Sideways (2004)
+# Drawn from TMDB: the most voted films per decade and genre.
+Avatar (2009) #19995
+Harry Potter and the Philosopher's Stone (2001) #671
+Doctor Strange (2016) #284052
+Spider-Man: No Way Home (2021) #634649
+IT (2017) #346364
+The Imitation Game (2014) #205596
+The Batman (2022) #414906
+Back to the Future Part III (1990) #196
+Soul (2020) #508442
+Top Gun (1986) #744
+365 Days (2020) #664413
+Snow White and the Seven Dwarfs (1938) #408
+8 Mile (2002) #65
+The Boy in the Striped Pyjamas (2008) #14574
+Grease (1978) #621
+A Quiet Place Part II (2021) #520763
+Cinderella (1950) #11224
+The Jungle Book (1967) #9325
+One Hundred and One Dalmatians (1961) #12230
+Alice in Wonderland (1951) #12092
+The Untouchables (1987) #117
+Pinocchio (1940) #10895
+The Wizard of Oz (1939) #630
+Citizen Kane (1941) #15
+Lady and the Tramp (1955) #10340
+The Aristocats (1970) #10112
+Mary Poppins (1964) #433
+Gone with the Wind (1939) #770
+Chinatown (1974) #829
+Dr. No (1962) #646
+Modern Times (1936) #3082
+The Great Dictator (1940) #914
+The Sound of Music (1965) #15121
+Sister Act (1992) #2005
+Paths of Glory (1957) #975
+Barry Lyndon (1975) #3175
+Ben-Hur (1959) #665
+Rope (1948) #1580
+The Power of the Dog (2021) #600583
+M (1931) #832
+Frankenstein (1931) #3035
+High Noon (1952) #288
+The Treasure of the Sierra Madre (1948) #3090
+The Day the Earth Stood Still (1951) #828
+Stagecoach (1939) #995
+Pale Rider (1985) #8879
+Invasion of the Body Snatchers (1956) #11549
+The 39 Steps (1935) #260
+Cabaret (1972) #10784
+The Adventures of Robin Hood (1938) #10907
+Grand Illusion (1937) #777
+The Three Caballeros (1944) #15947
+Batman Begins (2005) #272
+Thor (2011) #10195
+Monsters, Inc. (2001) #585
+Bohemian Rhapsody (2018) #424694
+Return of the Jedi (1983) #1892
+Léon: The Professional (1994) #101
+Dune (2021) #438631
+Beauty and the Beast (2017) #321612
+Avatar: The Way of Water (2022) #76600
+Twilight (2008) #8966
+Back to the Future Part II (1989) #165
+Tenet (2020) #577922
+The Super Mario Bros. Movie (2023) #502356
+Birds of Prey (and the Fantabulous Emancipation of One Harley Quinn) (2020) #495764
+Saw (2004) #176
+Batman (1989) #268
+The Little Mermaid (1989) #10144
+Sleepy Hollow (1999) #2668
+Gangs of New York (2002) #3131
+Glass Onion: A Knives Out Mystery (2022) #661374
+Obsession (2026) #1339713
+Bambi (1942) #3170
+Peter Pan (1953) #10693
+Mad Max (1979) #9659
+All Quiet on the Western Front (2022) #49046
+Spirit: Stallion of the Cimarron (2002) #9023
+Amadeus (1984) #279
+Sing 2 (2021) #438695
+Robin Hood (1973) #11886
+The Birds (1963) #571
+Killers of the Flower Moon (2023) #466420
+The Deer Hunter (1978) #11778
+The Sword in the Stone (1963) #9078
+Planet of the Apes (1968) #871
+Willy Wonka & the Chocolate Factory (1971) #252
+Blue Velvet (1986) #793
+The Graduate (1967) #37247
+Suspiria (1977) #11906
+Dial M for Murder (1954) #521
+City Lights (1931) #901
+Wayne's World (1992) #8872
+The Bridge on the River Kwai (1957) #826
+The Third Man (1949) #1092
+Double Indemnity (1944) #996
+West Side Story (1961) #1725
+Rebecca (1940) #223
+News of the World (2020) #581032
+King Kong (1933) #244
+The Searchers (1956) #3114
+Westworld (1973) #2362
+My Fair Lady (1964) #11113
+Aguirre, the Wrath of God (1972) #2000
+¡Three Amigos! (1986) #8388
+Godzilla (1954) #1678
+Bride of Frankenstein (1935) #229
+Arsenic and Old Lace (1944) #212
+The Lady Vanishes (1938) #940
+Rome, Open City (1945) #307
+All Quiet on the Western Front (1930) #143
+Phantom of the Paradise (1974) #27327
+The Dark Knight Rises (2012) #49026
+Harry Potter and the Deathly Hallows: Part 2 (2011) #12445
+Spider-Man (2002) #557
+Split (2017) #381288
+I Am Legend (2007) #6479
+Star Wars: Episode I - The Phantom Menace (1999) #1893
+The Hateful Eight (2015) #273248
+Toy Story 2 (1999) #863
+Hacksaw Ridge (2016) #324786
+The Curious Case of Benjamin Button (2008) #4922
+Sonic the Hedgehog (2020) #454626
+Encanto (2021) #568124
+Cruella (2021) #337404
+Twelve Monkeys (1995) #63
+Nobody (2021) #615457
+Uncharted (2022) #335787
+Gremlins (1984) #927
+The Devil's Advocate (1997) #1813
+The Menu (2022) #593643
+Apocalypto (2006) #1579
+Elemental (2023) #976573
+Dumbo (1941) #11360
+Raging Bull (1980) #1578
+Moulin Rouge! (2001) #824
+A Fistful of Dollars (1964) #391
+Dances with Wolves (1990) #581
+Michael (2026) #936075
+Civil War (2024) #929590
+The Blues Brothers (1980) #525
+Rosemary's Baby (1968) #805
+Superman (1978) #1924
+3:10 to Yuma (2007) #5176
+Elvis (2022) #614934
+Singin' in the Rain (1952) #872
+The Name of the Rose (1986) #192
+Fantasia (1940) #756
+The Great Escape (1963) #5925
+Night of the Living Dead (1968) #10331
+The Rescuers (1977) #11319
+Rashomon (1950) #548
+Manhattan (1979) #696
+The Legend of 1900 (1998) #10376
+All the President's Men (1976) #891
+Breathless (1960) #269
+The Maltese Falcon (1941) #963
+The Ten Commandments (1956) #6844
+Notorious (1946) #303
+Charade (1963) #4808
+They Call Me Trinity (1970) #9394
+It Happened One Night (1934) #3078
+Dracula (1931) #138
+Harakiri (1962) #14537
+Rio Bravo (1959) #301
+Patton (1970) #11202
+The Harder They Fall (2021) #618162
+The African Queen (1952) #488
+Young Guns (1988) #11967
+The Philadelphia Story (1940) #981
+The Invisible Man (1933) #10787
+The Time Machine (1960) #2134
+Creature from the Black Lagoon (1954) #10973
+Duck Soup (1933) #3063
+To Be or Not to Be (1942) #198
+Avengers: Infinity War (2018) #299536
+The Lord of the Rings: The Two Towers (2002) #121
+The Hunger Games (2012) #70160
+Suicide Squad (2016) #297761
+World War Z (2013) #72190
+Passengers (2016) #274870
+Shrek 2 (2004) #809
+A Star Is Born (2018) #332562
+One Flew Over the Cuckoo's Nest (1975) #510
+Black Widow (2021) #497698
+Zack Snyder's Justice League (2021) #791373
+The Pianist (2002) #423
+Don't Look Up (2021) #646380
+Coraline (2009) #14836
+Spider-Man: Across the Spider-Verse (2023) #569094
+Rango (2011) #44896
+Blade (1998) #36647
+Enola Holmes (2020) #497582
+The Substance (2024) #933260
+Black Hawk Down (2001) #855
+The Goonies (1985) #9340
+Apollo 13 (1995) #568
+A Nightmare on Elm Street (1984) #377
+Sleeping Beauty (1959) #10882
+After We Collided (2020) #613504
+High School Musical (2006) #10947
+For a Few Dollars More (1965) #938
+Carrie (1976) #7340
+Rambo: First Blood Part II (1985) #1369
+The Elephant Man (1980) #1955
+The Last Duel (2021) #617653
+Wild Wild West (1999) #8487
+The Last of the Mohicans (1992) #9361
+Greyhound (2020) #516486
+From Russia with Love (1963) #657
+The Seventh Seal (1957) #490
+The Legend of Zorro (2005) #1656
+Dirty Harry (1971) #984
+The Apartment (1960) #284
+Videodrome (1983) #837
+The Conversation (1974) #592
+Sister Act 2: Back in the Habit (1993) #6279
+Strangers on a Train (1951) #845
+Bonnie and Clyde (1967) #475
+Witness for the Prosecution (1957) #37257
+This Is Spinal Tap (1984) #11031
+Don't Look Now... We're Being Shot At! (1966) #8290
+Blow-Up (1966) #1052
+Badlands (1973) #3133
+High Plains Drifter (1973) #11901
+The Twelve Tasks of Asterix (1976) #9385
+Freaks (1932) #136
+Mr. Smith Goes to Washington (1939) #3083
+The Big Sleep (1946) #910
+M*A*S*H (1970) #651
+How the Grinch Stole Christmas! (1966) #13377
+Cry Macho (2021) #749274
+Mirror (1975) #1396
+Forbidden Planet (1956) #830
+Fahrenheit 451 (1966) #1714
+The Lord of the Rings (1978) #123
+The Longest Day (1962) #9289
+Throne of Blood (1957) #3777
+His Girl Friday (1940) #3085
+Silverado (1985) #11509
+Giant (1956) #1712
+Harry Potter and the Chamber of Secrets (2002) #672
+Jurassic World (2015) #135397
+Wonder Woman (2017) #297762
+The Maze Runner (2014) #198663
+Big Hero 6 (2014) #177572
+American Sniper (2014) #190859
+Maleficent (2014) #102651
+Green Book (2018) #490132
+The Fifth Element (1997) #18
+Jumanji (1995) #8844
+Doctor Strange in the Multiverse of Madness (2022) #453395
+Beauty and the Beast (1991) #10020
+Puss in Boots: The Last Wish (2022) #315162
+28 Days Later (2002) #170
+Sing (2016) #335797
+The Game (1997) #2649
+From Dusk Till Dawn (1996) #755
+The Conjuring: The Devil Made Me Do It (2021) #423108
+The Magnificent Seven (2016) #333484
+Once Upon a Time in America (1984) #311
+The Fly (1986) #9426
+The Kissing Booth 2 (2020) #583083
+The Karate Kid (1984) #1885
+Coming to America (1988) #9602
+Close Encounters of the Third Kind (1977) #840
+Billy Elliot (2000) #71
+Society of the Snow (2023) #906126
+Rambo III (1988) #1370
+Guy Ritchie's The Covenant (2023) #882569
+The Thin Red Line (1998) #8741
+KPop Demon Hunters (2025) #803796
+Legends of the Fall (1994) #4476
+The Assassination of Jesse James by the Coward Robert Ford (2007) #4512
+Thunderball (1965) #660
+The Warriors (1979) #11474
+Lolita (1962) #802
+Clue (1985) #15196
+Star Trek: The Motion Picture (1979) #152
+The Night of the Hunter (1955) #3112
+To Catch a Thief (1955) #381
+Pink Floyd: The Wall (1982) #12104
+Cool Hand Luke (1967) #903
+The Doors (1991) #10537
+Sabrina (1954) #6620
+The Dirty Dozen (1967) #1654
+Last Tango in Paris (1972) #1643
+The Outlaw Josey Wales (1976) #10747
+In the Heat of the Night (1967) #10633
+What Ever Happened to Baby Jane? (1962) #10242
+Shadow of a Doubt (1943) #21734
+The Many Adventures of Winnie the Pooh (1977) #250480
+Bringing Up Baby (1938) #900
+Asterix and Cleopatra (1968) #9929
+Bedknobs and Broomsticks (1971) #12335
+Caligula (1979) #9453
+20,000 Leagues Under the Sea (1954) #173
+Eddington (2025) #648878
+Judgment at Nuremberg (1961) #821
+A Bridge Too Far (1977) #5902
+Hiroshima Mon Amour (1959) #5544
+The Shop Around the Corner (1940) #20334
+Avengers: Endgame (2019) #299534
+The Martian (2015) #286217
+Harry Potter and the Deathly Hallows: Part 1 (2010) #12444
+Deadpool 2 (2018) #383498
+Charlie and the Chocolate Factory (2005) #118
+Despicable Me (2010) #20352
+V for Vendetta (2006) #752
+Kill Bill: Vol. 2 (2004) #393
+Me Before You (2016) #296096
+Fury (2014) #228150
+12 Years a Slave (2013) #76203
+Venom: Let There Be Carnage (2021) #580489
+Shang-Chi and the Legend of the Ten Rings (2021) #566525
+Free Guy (2021) #550988
+Luca (2021) #508943
+Rocky (1976) #1366
+Constantine (2005) #561
+Pitch Perfect (2012) #114150
+Interview with the Vampire (1994) #628
+The Invisible Man (2020) #570670
+The Lone Ranger (2013) #57201
+Old (2021) #631843
+Public Enemies (2009) #11322
+Castle in the Sky (1986) #10515
+The Evil Dead (1983) #764
+The Gorge (2025) #950396
+The Texas Chain Saw Massacre (1974) #30497
+Step Up (2006) #9762
+Dog Day Afternoon (1975) #968
+House of Gucci (2021) #644495
+Napoleon (2023) #753342
+Good Morning, Vietnam (1987) #801
+Sound of Metal (2020) #502033
+Shanghai Noon (2000) #8584
+Bicycle Thieves (1948) #5156
+You Only Live Twice (1967) #667
+Gandhi (1982) #783
+Tombstone (1993) #11969
+Diamonds Are Forever (1971) #681
+The Magnificent Seven (1960) #966
+Mississippi Burning (1988) #1632
+Solaris (1972) #593
+On the Waterfront (1954) #654
+The Man Who Knew Too Much (1956) #574
+Bullitt (1968) #916
+Selena (1997) #16052
+Doctor Zhivago (1965) #907
+Marnie (1964) #506
+Harold and Maude (1971) #343
+Duck, You Sucker (1971) #336
+The Castle of Cagliostro (1979) #15371
+Repulsion (1965) #11481
+The Wages of Fear (1953) #204
+Gentlemen Prefer Blondes (1953) #759
+Andrei Rublev (1966) #895
+The Discreet Charm of the Bourgeoisie (1972) #4593
+Suspicion (1941) #11462
+Barbarella (1968) #8069
+Miracle on 34th Street (1947) #11881
+Kelly's Heroes (1970) #11589
+Let Him Go (2020) #596161
+La Bamba (1987) #16620
+Asterix the Gaul (1967) #11047
+Avengers: Age of Ultron (2015) #99861
+The Hobbit: An Unexpected Journey (2012) #49051
+Toy Story 3 (2010) #10193
+Cars (2006) #920
+Prometheus (2012) #70981
+The Great Gatsby (2013) #64682
+Home Alone 2: Lost in New York (1992) #772
+Godzilla vs. Kong (2021) #399566
+Jojo Rabbit (2019) #515001
+Mulan (1998) #10674
+Hidden Figures (2016) #381284
+The Suicide Squad (2021) #436969
+Prey (2022) #766507
+F9 (2021) #385128
+The Others (2001) #1933
+Eyes Wide Shut (1999) #345
+Raya and the Last Dragon (2021) #527774
+Rain Man (1988) #380
+First Blood (1982) #1368
+Alien³ (1992) #8077
+Wrath of Man (2021) #637649
+The Black Phone (2022) #756999
+True Grit (2010) #44264
+Pitch Perfect 2 (2015) #254470
+Rocky II (1979) #1367
+Kiki's Delivery Service (1989) #16859
+The Patriot (2000) #2024
+Death on the Nile (2022) #505026
+The Fall Guy (2024) #746036
+Evil Dead II (1987) #765
+The Trial of the Chicago 7 (2020) #556984
+Escape from Alcatraz (1979) #10734
+The Rocky Horror Picture Show (1975) #36685
+Shakespeare in Love (1998) #1934
+Almost Famous (2000) #786
+The Sting (1973) #9277
+Sunset Boulevard (1950) #599
+Sisu (2022) #840326
+To Kill a Mockingbird (1962) #595
+CODA (2021) #776503
+Return (1985) #403587
+Hot Shots! (1991) #9595
+Shanghai Knights (2003) #6038
+Live and Let Die (1973) #253
+On Her Majesty's Secret Service (1969) #668
+Empire of the Sun (1987) #10110
+The Quick and the Dead (1995) #12106
+The Great Mouse Detective (1986) #9994
+The Killing (1956) #247
+Deep Red (1975) #20126
+The Wild Bunch (1969) #576
+Le Samouraï (1967) #5511
+The Muppet Christmas Carol (1992) #10437
+High and Low (1963) #12493
+Anatomy of a Murder (1959) #93
+Days of Heaven (1978) #16642
+Fantastic Planet (1973) #16306
+My Name Is Nobody (1973) #9474
+Spellbound (1945) #4174
+The Seven Year Itch (1955) #10653
+The Battle of Algiers (1966) #17295
+Peeping Tom (1960) #11167
+House (1977) #25623
+Heavy Metal (1981) #11827
+Old Henry (2021) #785663
+Harry Potter and the Goblet of Fire (2005) #674
+Logan (2017) #263115
+Fantastic Beasts and Where to Find Them (2016) #259316
