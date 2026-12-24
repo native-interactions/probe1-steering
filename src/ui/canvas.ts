@@ -359,7 +359,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     'wheel',
     (e) => {
       if (e.ctrlKey || !root.checkVisibility()) return; // pinch and ctrl-wheel stay the browser's zoom
-      if ((e.target as Element).closest('dialog, .trail, .saved-list, .reading')) return; // these scroll themselves
+      if ((e.target as Element).closest('dialog, .trail, .maps, .saved-list, .reading')) return; // these scroll themselves
       e.preventDefault();
       stop();
       const k = e.deltaMode === 1 ? 16 : 1;

@@ -27,8 +27,6 @@ export async function startApp(body: HTMLElement) {
 
   const state: CanvasState = { map: buildMap(startSpec, films), pan: { x: 0, y: 0 } };
   const steps = createHistory(startSpec, () => state.pan);
-  /** Where the view was before each move on this map that a prompt or a chip made, for "One step back". */
-  let before: Pos[] = [];
   const saved = new Set<string>();
 
   const around = (film: Film) => carryOut({ do: 'map', spec: { anchor: { kind: 'film', id: film.id }, nudges: [], guesses: [] } });
@@ -89,15 +87,13 @@ export async function startApp(body: HTMLElement) {
         visit({ anchor: { kind: 'film', id: film.id }, nudges: [], guesses: [] });
       },
       step: (i) => {
-        steps.to(i);
-        show();
+        goTo(steps.chain[i]);
         canvas.focusAt(state.pan);
       },
-      middle: () => canvas.moveTo({ x: 0, y: 0 }),
+      middle,
       clear: () => {
         prompt.clear();
-        steps.reset();
-        show();
+        goTo(0);
         canvas.focusAt(state.pan);
       },
       open: (film) => card.open(film),
@@ -105,39 +101,31 @@ export async function startApp(body: HTMLElement) {
     prompt.el,
   );
 
-  const bar = createBar({
-    back: () => {
-      const pan = before.pop();
-      if (pan) {
-        canvas.moveTo(pan);
-        bar.setHome(steps.steps.length === 1 && !before.length);
-        return;
-      }
-      steps.to(steps.steps.length - 2);
-      show();
-    },
-  });
+  const bar = createBar(films, (i) => (i === steps.at ? middle() : goTo(i)));
 
   /** Draws the current step. */
   function show() {
     const { spec, pan } = steps.current;
     state.map = buildMap(spec, films);
     state.pan = pan;
-    before = [];
     canvas.build();
-    panel.show(steps.steps.map((s) => stepLabel(s.spec, films)));
-    bar.setHome(steps.steps.length === 1);
+    panel.show(steps.chain.map((i) => stepLabel(steps.places[i].spec, films)));
+    bar.show(steps.places, steps.at, state.map);
+  }
+  function middle() {
+    canvas.moveTo({ x: 0, y: 0 });
+  }
+  function goTo(i: number) {
+    steps.go(i);
+    show();
   }
   function visit(spec: MapSpec, pan?: Pos) {
     steps.push(spec, pan);
     show();
   }
   function carryOut(move: Move) {
-    if (move.do === 'pan') {
-      before.push(state.pan);
-      bar.setHome(false);
-      canvas.moveTo(move.to);
-    } else visit(move.spec, move.pan);
+    if (move.do === 'pan') canvas.moveTo(move.to);
+    else visit(move.spec, move.pan);
     canvas.focusAt(move.do === 'pan' ? move.to : state.pan);
   }
 

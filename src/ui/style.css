@@ -504,31 +504,81 @@ button {
 .bar {
   left: 20px;
   bottom: 18px;
-  border-radius: 28px;
+  /* About 45% of the window, and clear of the "Less action" label in the middle. */
+  max-width: min(45vw, 50vw - 80px);
+  border-radius: 24px;
 }
 
-.bar button {
+.maps {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  height: 52px;
-  padding: 0 18px 0 20px;
-  border-radius: inherit;
+  align-items: flex-end;
+  gap: 8px;
+  /* Room for the focus ring, which the scrolling would cut off. */
+  padding: 12px;
+  overflow: auto hidden;
+  scroll-padding: 12px;
+  scrollbar-width: none;
+}
+
+.maps button {
+  flex: none;
+  width: 72px;
+  padding: 0;
+  border-radius: 10px;
   background: none;
   color: #bbb;
-  font-size: 13px;
+  font-size: 11.5px;
 }
 
-.bar button:disabled {
-  opacity: 0.35;
-  cursor: default;
+.maps button[aria-current] {
+  width: 96px;
+  color: #fff;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Over the picture, which would hide a border of the box itself. */
+[aria-current] .thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: inherit;
+}
+
+.maps .name {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.maps .sep {
+  flex: none;
+  align-self: center;
+  margin-bottom: 18px;
+  color: #a8a8a8;
 }
 
 /* reading block */
 
 .reading {
   position: relative;
-  max-height: calc(100vh - 243px);
+  max-height: calc(100vh - 340px);
   overflow-y: auto;
   margin-top: 9px;
   padding: 10px 30px 4px 8px;

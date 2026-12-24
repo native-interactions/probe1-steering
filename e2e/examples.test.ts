@@ -81,7 +81,7 @@ test('Surprise me builds another map, and Home does not bring them back', async 
   await field(page).click();
   await row(page, 'Surprise me').click();
   await expect(page.locator('#canvas')).not.toHaveAttribute('data-anchor', 'baby-driver-2017');
-  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await page.locator('.head .home').click();
   await field(page).click();
   await expect(examples(page)).toBeHidden();
 });

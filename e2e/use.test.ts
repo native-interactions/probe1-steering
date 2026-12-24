@@ -76,7 +76,7 @@ test('the other choice keeps the current map, and Escape dismisses', async ({ pa
   await expect(reading(page)).toHaveCount(0);
 });
 
-test('the second button says where it leads, and one step back undoes a move on the same map', async ({ page }) => {
+test('the second button says where it leads, and the breadcrumb returns to the middle', async ({ page }) => {
   await ask(page, 'Ridley Scott');
   await expect(reading(page)).toContainText(/Or stay on this map, at “.+”\./);
   await page.keyboard.press('Enter');
@@ -86,9 +86,8 @@ test('the second button says where it leads, and one step back undoes a move on 
   await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect.poll(() => at(page)).toBe('2.000,0.000');
-  await page.getByRole('button', { name: 'One step back' }).click();
-  expect(await at(page)).toBe('0.000,0.000');
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
+  await page.locator('.trail .here').click();
+  await expect.poll(() => at(page)).toBe('0.000,0.000');
   await page.keyboard.press('ArrowRight');
   await page.locator('.trail .here').click();
   expect(await at(page)).toBe('0.000,0.000');
@@ -123,7 +122,7 @@ test('with the relay down a title is still found and the page says so', async ({
   await expect(reading(page)).toHaveText('The model that reads longer prompts is not available right now. Titles and names still work, and so does the map.');
 });
 
-test('card chips make maps, and step back and the breadcrumb return to the earlier place', async ({ page }) => {
+test('card chips make maps, and the trail and the breadcrumb return to the earlier place', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   const before = await at(page);
   await page.locator('[data-film="baby-driver-2017"]').click();
@@ -133,10 +132,9 @@ test('card chips make maps, and step back and the breadcrumb return to the earli
   await card.getByRole('button', { name: 'Films with or by Edgar Wright' }).click();
   await expect(card).toBeHidden();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'Edgar Wright');
-  await page.getByRole('button', { name: 'One step back' }).click();
+  await page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'Home', exact: true }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   expect(await at(page)).toBe(before);
-  await expect(page.getByRole('button', { name: 'One step back' })).toBeDisabled();
 
   await page.locator('[data-film="baby-driver-2017"]').click();
   await card.getByRole('button', { name: 'More of this: faster' }).click();
@@ -156,7 +154,7 @@ test('the × after the name goes back to Home and is not there on Home', async (
   await clear.click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(clear).toBeHidden();
-  await expect(page.getByRole('button', { name: 'One step back' })).toBeDisabled();
+  await expect(page.locator('.maps button')).toHaveCount(2);
 });
 
 test('a runner-up on the map is tagged before Go and keeps the tag after a pan', async ({ page }) => {
