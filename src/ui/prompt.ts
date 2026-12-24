@@ -1,0 +1,148 @@
+import { nudgeWord, plan } from '../core/plan';
+import { tileAt } from '../core/map';
+import { plainSearch } from '../core/search';
+import { isScale, type Film, type FilmMap, type Move, type Pos, type Reading } from '../core/types';
+import { h } from './dom';
+import { stepLabel } from './history';
+import { icon } from './icons';
+
+const RELAY: string = import.meta.env.VITE_RELAY_URL || (import.meta.env.DEV ? 'http://localhost:8787' : '');
+const TIMEOUT_MS = 20_000;
+const UNAVAILABLE = 'The model that reads longer prompts is not available right now. Titles and names still work, and so does the map.';
+const UNREADABLE = 'That could not be read as a film, a person or a wish. Try a title, a plot you half remember, or a mood.';
+const KINDS = ['film', 'person', 'category', 'mood', 'nudge', 'none'];
+
+/** The relay's answer, or an error when it does not have the shape of a reading. */
+function toReading(answer: unknown): Reading {
+  const r = answer as Reading;
+  const ok =
+    r !== null &&
+    typeof r === 'object' &&
+    KINDS.includes(r.kind) &&
+    typeof r.sure === 'boolean' &&
+    typeof r.label === 'string' &&
+    Array.isArray(r.films) &&
+    r.films.every((f) => typeof f === 'string') &&
+    Array.isArray(r.nudges) &&
+    r.nudges.every((n) => isScale(n?.scale) && (n.dir === 1 || n.dir === -1));
+  if (!ok) throw new Error('Not a reading');
+  return r;
+}
+
+export interface PromptHooks {
+  films: Film[];
+  state: { map: FilmMap; pan: Pos };
+  act: (move: Move) => void;
+  dismissed: () => void;
+}
+
+/** The reading block: what was understood and what will happen. Nothing moves until a button is pressed. */
+export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
+  // Always in the page, so that what appears in it is read out.
+  const el = h('div', { class: 'reading-slot', 'aria-live': 'polite' });
+  let request: AbortController | null = null;
+
+  const titleOf = (id: string | undefined) => films.find((f) => f.id === id)?.title;
+
+  /** The two sentences and the other button's text, or null when nothing can be done. */
+  function say(reading: Reading, prompt: string) {
+    const moves = plan(reading, state.map, state.pan, films);
+    if (!moves) return null;
+    const { kind, nudges } = reading;
+    const known = reading.films.filter((id) => titleOf(id) !== undefined);
+    const title = titleOf(known[0]);
+    const label = reading.label || prompt.slice(0, 60);
+    const words = nudges.map(nudgeWord).join(', ');
+    const one = {
+      film: reading.sure ? `You mean “${title}”.` : `This sounds like “${title}”. It is a guess.`,
+      person: `Films with or by ${label}.`,
+      category: `A kind of film: ${label}.`,
+      mood: `A wish: ${label}.`,
+      nudge: `From here: ${words}.`,
+      none: `“${label}” is not in this probe. The closest here is “${title}”.`,
+    }[kind];
+    const { first, other } = moves;
+    let two: string;
+    if (first.do === 'pan') {
+      if (kind === 'nudge') two = 'The view moves on this map.';
+      else if (kind === 'film' || kind === 'none') two = 'It is on this map, and the view moves there.';
+      else two = `The view moves to “${first.toward}” on this map.`;
+    } else if (kind === 'nudge') {
+      // Only the nudges the new map really carries.
+      const added = first.spec.nudges.slice(state.map.spec.nudges.length).map(nudgeWord).join(', ');
+      two = `The map is built again around ${stepLabel({ ...first.spec, nudges: [] }, films)}, ${added}.`;
+    } else {
+      two = `A new map is built around ${kind === 'film' || kind === 'none' ? `“${title}”` : label}.`;
+    }
+    return { moves, one, two, flip: other.do === 'pan' ? 'Stay on this map' : 'Build a new map' };
+  }
+
+  const clear = () => {
+    request?.abort();
+    request = null;
+    el.replaceChildren();
+  };
+  const dismiss = () => {
+    clear();
+    dismissed();
+  };
+
+  function block(...content: Node[]) {
+    const close = h('button', { type: 'button', class: 'dismiss', 'aria-label': 'Dismiss' }, icon('close', 12));
+    close.addEventListener('click', dismiss);
+    el.replaceChildren(h('div', { class: 'reading' }, ...content, close));
+  }
+
+  /** `reading` as it will be acted on; `note` says that the model could not be asked. */
+  function show(reading: Reading | null, prompt: string, note = '') {
+    // A group needs a name for its tile, the breadcrumb and the link.
+    const named = reading && { ...reading, label: reading.label || prompt.slice(0, 60) };
+    const said = named && say(named, prompt);
+    const aside = note ? [h('p', { class: 'aside' }, note)] : [];
+    if (!named || !said) return block(...(note ? aside : [h('p', {}, UNREADABLE)]));
+
+    const press = (which: 'first' | 'other') => () => {
+      // The visitor may have panned or moved on since the text was written.
+      const now = say(named, prompt);
+      if (!now || now.one !== said.one || now.two !== said.two || now.flip !== said.flip) return show(reading, prompt, note);
+      clear();
+      act(now.moves[which]);
+    };
+    const go = h('button', { type: 'button', class: 'do' }, 'Go');
+    go.addEventListener('click', press('first'));
+    const flip = h('button', { type: 'button', class: 'flip' }, said.flip);
+    flip.addEventListener('click', press('other'));
+    block(h('p', {}, said.one), h('p', {}, said.two), ...aside, h('div', { class: 'choices' }, go, flip));
+    go.focus({ preventScroll: true });
+  }
+
+  async function submit(prompt: string) {
+    clear();
+    const plain = plainSearch(prompt, films);
+    if (plain?.sure) return show(plain, prompt);
+    if (!RELAY) return show(plain, prompt, UNAVAILABLE);
+
+    const mine = (request = new AbortController());
+    block(h('p', {}, 'Reading…'));
+    try {
+      const middle = tileAt(state.map, state.pan)?.film.title ?? '';
+      const response = await fetch(`${RELAY}/read`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, anchor: stepLabel(state.map.spec, films), middle }),
+        signal: AbortSignal.any([mine.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      });
+      if (!response.ok) throw new Error(`relay: ${response.status}`);
+      const reading = toReading(await response.json());
+      if (!mine.signal.aborted) show(reading, prompt);
+    } catch {
+      if (!mine.signal.aborted) show(plain, prompt, UNAVAILABLE);
+    }
+  }
+
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && el.firstChild && !document.querySelector('dialog[open]')) dismiss();
+  });
+
+  return { el, submit, clear };
+}

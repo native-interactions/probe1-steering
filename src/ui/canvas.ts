@@ -23,7 +23,7 @@ export interface CanvasHooks {
   removeNudge: (index: number) => void;
 }
 
-function colourOf(id: string) {
+export function colourOf(id: string) {
   let n = 0;
   for (const c of id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   return COLOURS[n % COLOURS.length];
@@ -237,6 +237,7 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
     'wheel',
     (e) => {
       if (e.ctrlKey || !root.checkVisibility()) return; // pinch and ctrl-wheel stay the browser's zoom
+      if ((e.target as Element).closest('dialog, .trail, .saved-list, .reading')) return; // these scroll themselves
       e.preventDefault();
       stop();
       const k = e.deltaMode === 1 ? 16 : 1;
@@ -250,7 +251,7 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
   let aim: Pos | null = null;
   addEventListener('keydown', (e) => {
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input') || !root.checkVisibility()) return;
+    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input, dialog') || !root.checkVisibility()) return;
     e.preventDefault();
     const at = e.repeat && aim ? aim : state.pan;
     const [dx, dy] = dir;
@@ -269,5 +270,12 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
 
   addEventListener('resize', render);
 
-  return { el, build, moveTo };
+  /** Puts the keyboard on the film at a place, after a button that is gone has moved the map. */
+  function focusAt(p: Pos) {
+    const far = (at: Pos) => radius({ x: at.x - p.x, y: at.y - p.y });
+    const films = items.filter((i) => i.node.matches('button'));
+    films.sort((a, b) => far(a.at) - far(b.at))[0]?.node.focus({ preventScroll: true });
+  }
+
+  return { el, build, moveTo, focusAt };
 }

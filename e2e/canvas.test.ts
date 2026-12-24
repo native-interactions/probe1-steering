@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './stubs';
 
 const canvas = (page: Page) => page.locator('#canvas');
 const pan = async (page: Page) => [

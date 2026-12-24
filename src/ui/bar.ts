@@ -1,29 +1,50 @@
 import { h } from './dom';
+import { icon } from './icons';
 
 export interface BarHooks {
   exit: () => void;
   back: () => void;
-  share: () => void;
+  /** The link to the current place. */
+  link: () => string;
 }
 
-// Static markup of our own, never data.
-const BACK = '<path d="M6 5v14M18 5.5 9 12l9 6.5z"/>';
-const SHARE = '<path d="M12 15V3.5M8 7l4-4 4 4M8 10H6v10h12V10h-2"/>';
-
 export function createBar(hooks: BarHooks) {
-  const button = (cls: string, label: string, act: () => void, icon?: string) => {
-    const node = h('button', { type: 'button', class: cls, 'aria-label': label });
-    if (icon)
-      node.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
-    else node.textContent = label;
+  const button = (cls: string, label: string, act: () => void, child: Node | string) => {
+    const node = h('button', { type: 'button', class: cls, 'aria-label': label }, child);
     node.addEventListener('click', act);
     return node;
   };
-  return h(
+  const note = h('div', { class: 'share-note', role: 'status' });
+  let timer = 0;
+
+  async function share() {
+    const url = hooks.link();
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(url);
+      note.replaceChildren(h('span', {}, 'Link copied'));
+      timer = window.setTimeout(() => note.replaceChildren(), 2000);
+    } catch {
+      const field = h('input', { type: 'text', readonly: '', 'aria-label': 'Share', value: url });
+      field.addEventListener('blur', () => field.remove());
+      field.addEventListener('keydown', (e) => e.key === 'Escape' && field.blur());
+      note.replaceChildren(field);
+      field.select();
+      field.focus();
+    }
+  }
+
+  const back = button('icon', 'One step back', hooks.back, icon('back'));
+  const el = h(
     'nav',
     { class: 'glass bar', 'aria-label': 'History' },
-    button('exit', 'Exit', hooks.exit),
-    button('icon', 'One step back', hooks.back, BACK),
-    button('icon share', 'Share', hooks.share, SHARE),
+    button('exit', 'Exit', hooks.exit, 'Exit'),
+    back,
+    button('icon share', 'Share', share, icon('share')),
+    note,
   );
+  const setHome = (home: boolean) => {
+    back.disabled = home;
+  };
+  return { el, setHome };
 }

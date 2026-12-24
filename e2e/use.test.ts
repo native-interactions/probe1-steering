@@ -1,0 +1,146 @@
+import { expect, test, type Page } from './stubs';
+
+const canvas = (page: Page) => page.locator('#canvas');
+const at = async (page: Page) => `${await canvas(page).getAttribute('data-x')},${await canvas(page).getAttribute('data-y')}`;
+const field = (page: Page) => page.getByRole('textbox', { name: 'I am looking for' });
+const reading = (page: Page) => page.locator('.reading');
+const ask = async (page: Page, text: string) => {
+  await field(page).fill(text);
+  await field(page).press('Enter');
+};
+
+/** The relay, answering with one reading or a status. Returns the bodies it got. */
+async function relay(page: Page, answer: object | number) {
+  const asked: unknown[] = [];
+  await page.route('http://relay.test/read', (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    asked.push(route.request().postDataJSON());
+    return route.fulfill(typeof answer === 'number' ? { status: answer, headers } : { json: answer, headers });
+  });
+  return asked;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+});
+
+test('an exact title needs no relay, nothing moves before Go, and Enter carries it out', async ({ page }) => {
+  const asked = await relay(page, 503);
+  await ask(page, 'Gladiator');
+  await expect(reading(page)).toContainText('You mean “Gladiator”.');
+  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeFocused();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  expect(await at(page)).toBe('0.000,0.000');
+  const before = await at(page);
+  const there = (await reading(page).textContent())!.includes('It is on this map');
+  await page.keyboard.press('Enter');
+  await expect(reading(page)).toHaveCount(0);
+  await expect(field(page)).toHaveValue('');
+  if (there) await expect.poll(() => at(page)).not.toBe(before);
+  else await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  expect(asked).toEqual([]);
+});
+
+test('a guess from the relay: the other choice acts, and a new map shows the runner-ups', async ({ page }) => {
+  const asked = await relay(page, {
+    kind: 'film',
+    sure: false,
+    label: 'The Devil Wears Prada',
+    films: ['the-devil-wears-prada-2006', 'gladiator-2000'],
+    nudges: [],
+  });
+  await ask(page, 'assistant with a terrifying boss');
+  await expect(reading(page)).toContainText('This sounds like “The Devil Wears Prada”. It is a guess.');
+  expect(asked).toEqual([{ prompt: 'assistant with a terrifying boss', anchor: 'Baby Driver', middle: 'Baby Driver' }]);
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  // Whichever of the two choices builds a map.
+  const stays = await reading(page).getByRole('button', { name: 'Stay on this map' }).count();
+  await reading(page).getByRole('button', { name: stays ? 'Go' : 'Build a new map', exact: true }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'the-devil-wears-prada-2006');
+  await expect(page.getByText('Or this?')).toBeVisible();
+});
+
+test('the other choice keeps the current map, and Escape dismisses', async ({ page }) => {
+  await relay(page, { kind: 'person', sure: true, label: 'Ridley Scott', films: ['gladiator-2000'], nudges: [] });
+  await ask(page, 'something by that director');
+  await expect(reading(page)).toContainText('A new map is built around Ridley Scott.');
+  await reading(page).getByRole('button', { name: 'Stay on this map' }).click();
+  await expect(reading(page)).toHaveCount(0);
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  await ask(page, 'something by that director');
+  await expect(reading(page)).toContainText('Ridley Scott');
+  await page.keyboard.press('Escape');
+  await expect(reading(page)).toHaveCount(0);
+});
+
+test('with the relay down a title is still found and the page says so', async ({ page }) => {
+  await relay(page, 429);
+  await ask(page, 'devil wears');
+  await expect(reading(page)).toContainText('This sounds like “The Devil Wears Prada”.');
+  await expect(reading(page)).toContainText('The model that reads longer prompts is not available right now.');
+  await ask(page, 'qqqq zzzz');
+  await expect(reading(page)).toHaveText('The model that reads longer prompts is not available right now. Titles and names still work, and so does the map.');
+});
+
+test('card chips make maps, and step back and the breadcrumb return to the earlier place', async ({ page }) => {
+  await page.keyboard.press('ArrowRight');
+  const before = await at(page);
+  await page.locator('[data-film="baby-driver-2017"]').click();
+  const card = page.getByRole('dialog');
+  await expect(card.getByRole('heading', { name: 'Baby Driver' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'See more like this' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Films with or by Edgar Wright' }).click();
+  await expect(card).toBeHidden();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Edgar Wright');
+  await page.getByRole('button', { name: 'One step back' }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  expect(await at(page)).toBe(before);
+  await expect(page.getByRole('button', { name: 'One step back' })).toBeDisabled();
+
+  await page.locator('[data-film="baby-driver-2017"]').click();
+  await card.getByRole('button', { name: 'More of this: faster' }).click();
+  await expect(page.locator('.chips')).toContainText('faster');
+  await expect(page.locator('.trail .here')).toHaveText('Baby Driver · faster');
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('button', { name: 'Home' }).click();
+  await expect(page.locator('.chips')).toHaveCount(0);
+  expect(await at(page)).toBe(before);
+});
+
+test('a shared link opens the same place', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await ask(page, 'Ridley Scott');
+  await page.keyboard.press('Enter');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
+  await page.keyboard.press('ArrowRight');
+  const place = await at(page);
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByText('Link copied')).toBeVisible();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+
+  await page.getByRole('button', { name: 'Exit' }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  await page.goto(url);
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
+  expect(await at(page)).toBe(place);
+  expect(new URL(page.url()).hash).toBe('');
+});
+
+test('YouTube is asked only after the click, and a saved film is listed', async ({ page }) => {
+  const youtube: string[] = [];
+  page.on('request', (r) => /youtube|ytimg/.test(r.url()) && youtube.push(r.url()));
+  await page.locator('[data-film="baby-driver-2017"]').click();
+  const card = page.getByRole('dialog');
+  await card.getByRole('button', { name: 'Bookmark' }).click();
+  await expect(card.getByRole('button', { name: 'Bookmark' })).toHaveAttribute('aria-pressed', 'true');
+  expect(youtube).toEqual([]);
+  await card.getByRole('button', { name: 'Play trailer' }).click();
+  await expect.poll(() => youtube[0]).toBe('https://www.youtube-nocookie.com/embed/jGGptGEAo2U?autoplay=1');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Saved (1)' }).click();
+  await page.getByRole('button', { name: 'Baby Driver', exact: true }).click();
+  await expect(card.getByRole('heading', { name: 'Baby Driver' })).toBeVisible();
+});

@@ -1,4 +1,6 @@
+import type { Film } from '../core/types';
 import { h } from './dom';
+import { icon } from './icons';
 
 // A half-remembered plot, a title, a mood.
 const PRESETS = ['assistant with a terrifying boss', 'Gladiator', 'a tired evening'];
@@ -6,10 +8,13 @@ const PRESETS = ['assistant with a terrifying boss', 'Gladiator', 'a tired eveni
 export interface PanelHooks {
   submit: (prompt: string) => void;
   random: () => void;
+  /** Back to step i of the breadcrumb. */
+  step: (i: number) => void;
+  open: (film: Film) => void;
 }
 
-export function createPanel(hooks: PanelHooks) {
-  const crumb = h('p', { class: 'crumb' });
+export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
+  const trail = h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' });
   const field = h('input', { id: 'prompt', type: 'text', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
   const go = h('button', { type: 'submit', class: 'go' }, 'Search');
   const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, go);
@@ -22,19 +27,77 @@ export function createPanel(hooks: PanelHooks) {
     button.addEventListener('click', act);
     return button;
   };
+  const preset = (p: string) =>
+    chip(p, () => {
+      field.value = p;
+      hooks.submit(p);
+    });
+
+  const list = h('ul', { class: 'saved-list', hidden: '' });
+  const toggle = chip('', () => {
+    list.hidden = !list.hidden;
+    toggle.setAttribute('aria-expanded', String(!list.hidden));
+  });
+  toggle.setAttribute('aria-expanded', 'false');
+  const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
+
   const el = h(
     'header',
     { class: 'glass panel' },
-    h('div', { class: 'head' }, h('span', { class: 'mark' }, h('img', { src: 'mark-white.svg', alt: 'Native Interactions' })), crumb),
+    h(
+      'div',
+      { class: 'head' },
+      h('span', { class: 'mark' }, h('img', { src: 'mark-white.svg', alt: 'Native Interactions' })),
+      trail,
+      h('a', { class: 'about', href: 'about/' }, 'About'),
+    ),
     form,
-    h('div', { class: 'presets' }, ...PRESETS.map((p) => chip(p, () => hooks.submit(p))), chip('Random', hooks.random)),
+    reading,
+    h('div', { class: 'presets' }, ...PRESETS.map(preset), chip('Random', hooks.random)),
+    saved,
   );
 
-  /** `trail` is empty on the opening state. */
-  const show = (trail: string) => {
-    crumb.textContent = trail ? `Home › ${trail}` : 'Home';
-    crumb.title = crumb.textContent;
-    go.textContent = trail ? 'Refine' : 'Search';
+  /** One label per step; the first is Home. */
+  function show(labels: string[]) {
+    const last = labels.length - 1;
+    go.textContent = last ? 'Refine' : 'Search';
+    const crumb = (i: number, child: Node | string, label: string) => {
+      if (i === last) return h('span', { class: 'here', 'aria-current': 'page', title: label }, child);
+      const button = h('button', { type: 'button', 'aria-label': label, title: label }, child);
+      button.addEventListener('click', () => hooks.step(i));
+      return button;
+    };
+    trail.replaceChildren(
+      ...(last
+        ? labels.flatMap((label, i) => [
+            ...(i ? [h('span', { class: 'sep', 'aria-hidden': 'true' }, '›')] : []),
+            crumb(i, i ? label : icon('home'), i ? label : 'Home'),
+          ])
+        : [crumb(0, 'Home', 'Home')]),
+    );
+    trail.scrollLeft = trail.scrollWidth;
+    trail.classList.toggle('faded', trail.scrollLeft > 0);
+  }
+
+  function showSaved(films: Film[]) {
+    saved.hidden = !films.length;
+    if (!films.length) {
+      list.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+    toggle.textContent = `Saved (${films.length})`;
+    list.replaceChildren(
+      ...films.map((film) => {
+        const button = h('button', { type: 'button' }, film.title);
+        button.addEventListener('click', () => hooks.open(film));
+        return h('li', {}, button);
+      }),
+    );
+  }
+
+  const clear = () => {
+    field.value = '';
   };
-  return { el, show };
+  const focus = () => field.focus();
+  return { el, show, showSaved, clear, focus };
 }

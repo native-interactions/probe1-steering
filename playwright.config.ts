@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
+  fullyParallel: true,
   use: { baseURL: 'http://localhost:4173' },
   projects: [
     {
@@ -10,7 +11,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+    // Built apart from dist/, so that the mocked relay address never ends up in a real build.
+    command: 'npx vite build --outDir node_modules/.e2e-dist && npx vite preview --outDir node_modules/.e2e-dist --port 4173 --strictPort',
+    env: { VITE_RELAY_URL: 'http://relay.test' },
     url: 'http://localhost:4173',
   },
 });
