@@ -8,22 +8,23 @@ Everything here is [proposal]: Claude chose it so the build could go on. Nothing
 2. **Not exactly "the 60 closest films".** Each place is given, from the middle outward, to the closest film (on the seven hidden scales) that is truthful there. Films that are close but have no truthful place are left out, and the outer tiles can be less related. Most maps hold close to 60 films.
 3. **Some maps end early on one side.** Nothing is funnier than Airplane!, so there is almost nothing to its right. That is honest, and it can look empty. The message at the edge says that the map ends.
 4. **The address.** The plan says `probe-1`. The folder you made is linked to `native-interactions/probe1-steering` on GitHub, so the page would be at `native-interactions.github.io/probe1-steering/`. The build works under either name. To get the shorter address, rename the repository on GitHub before launch.
+5. **The relay's public address holds your account name.** The relay is live at `probe-1-relay.colorlight4.workers.dev` (deployed on your yes, 2026-12-24). Anyone who looks into the page's code can read that name. To change it: Cloudflare dashboard, Workers, the `workers.dev` subdomain. Tell me the new name before launch, it stands in `.github/workflows/deploy.yml`.
 
 ## Choices
 
 | # | Choice | Why | How to change it |
 |---|---|---|---|
-| 5 | Start film: Baby Driver | It is in your frames and sits well inside both axes, so the opening map is full on all sides | Tell me a title |
-| 6 | Presets: "Gladiator", "assistant with a terrifying boss", "a tired evening" | A title, a half-remembered plot, a mood, as the plan asks. Short, so that they fit your panel | Tell me the words |
-| 7 | 317 films | About 300 were planned. Mostly American and British films, few from before 1970 | Strike or add lines in `data/film-list.txt`; new films need nine scores |
-| 8 | Seven hidden scales: dark, romantic, tense, strange, warm, fast, grand | The plan's working set. What 0, 50 and 99 mean is in `data/scales.md` | Read `docs/scale-sheets.md` and tell me what is plainly wrong |
-| 9 | One nudge ("darker") shifts the anchor by 40 of 99 points | Smaller steps hardly changed the map | One number in `src/core/map.ts` |
-| 10 | "Funnier" and "more action" move the view by two tiles, read from the middle of the window | Far enough to see that something happened | One number in `src/core/plan.ts` |
-| 11 | The other choice in the reading block always exists: move here in place of a new map, or the reverse | You asked for a way to flip | Tell me |
-| 12 | A mood moves on the current map when more than half of its films are already there. A person or a kind of film always gets a new map | Your rule: the current map is the default, narrowing is always new | Tell me |
-| 13 | The sentence in the reading block is put together by the page, not written by the model | The model then cannot promise anything or invent a film | Tell me |
-| 14 | The first version already shows all 317 real titles in place of 60 stand-ins | You see the real map sooner | Nothing to do |
-| 15 | The relay counts readings per day as one number, for a daily limit. It holds nothing about prompts or visitors | Without a count there is no daily limit | `DAILY_LIMIT` in `worker/wrangler.jsonc` |
+| 6 | Start film: Baby Driver | It is in your frames and sits well inside both axes, so the opening map is full on all sides | Tell me a title |
+| 7 | Presets: "Gladiator", "assistant with a terrifying boss", "a tired evening" | A title, a half-remembered plot, a mood, as the plan asks. Short, so that they fit your panel | Tell me the words |
+| 8 | 317 films | About 300 were planned. Mostly American and British films, few from before 1970 | Strike or add lines in `data/film-list.txt`; new films need nine scores |
+| 9 | Seven hidden scales: dark, romantic, tense, strange, warm, fast, grand | The plan's working set. What 0, 50 and 99 mean is in `data/scales.md` | Read `docs/scale-sheets.md` and tell me what is plainly wrong |
+| 10 | One nudge ("darker") shifts the anchor by 40 of 99 points | Smaller steps hardly changed the map | One number in `src/core/map.ts` |
+| 11 | "Funnier" and "more action" move the view by two tiles, read from the middle of the window | Far enough to see that something happened | One number in `src/core/plan.ts` |
+| 12 | The other choice in the reading block always exists: move here in place of a new map, or the reverse | You asked for a way to flip | Tell me |
+| 13 | A mood moves on the current map when more than half of its films are already there. A person or a kind of film always gets a new map | Your rule: the current map is the default, narrowing is always new | Tell me |
+| 14 | The sentence in the reading block is put together by the page, not written by the model | The model then cannot promise anything or invent a film | Tell me |
+| 15 | The first version already shows all 317 real titles in place of 60 stand-ins | You see the real map sooner | Nothing to do |
+| 16 | The relay counts readings per day as one number, for a daily limit. It holds nothing about prompts or visitors | Without a count there is no daily limit | `DAILY_LIMIT` in `worker/wrangler.jsonc` |
 
 ## Please try
 

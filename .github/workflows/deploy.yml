@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          VITE_RELAY_URL: ${{ vars.VITE_RELAY_URL }}
+          VITE_RELAY_URL: https://probe-1-relay.colorlight4.workers.dev
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
