@@ -15,16 +15,35 @@ Everything here is [proposal]: Claude chose it so the build could go on. Nothing
 | # | Choice | Why | How to change it |
 |---|---|---|---|
 | 6 | Start film: Baby Driver | It is in your frames and sits well inside both axes, so the opening map is full on all sides | Tell me a title |
-| 7 | Presets: "Gladiator", "assistant with a terrifying boss", "a tired evening" | A title, a half-remembered plot, a mood, as the plan asks. Short, so that they fit your panel | Tell me the words |
+| 7 | Presets: "Gladiator", "assistant to a terrifying fashion boss", "a tired evening" | A title, a half-remembered plot, a mood, as the plan asks. Short, so that they fit your panel | Tell me the words |
 | 8 | 317 films | About 300 were planned. Mostly American and British films, few from before 1970 | Strike or add lines in `data/film-list.txt`; new films need nine scores |
 | 9 | Seven hidden scales: dark, romantic, tense, strange, warm, fast, grand | The plan's working set. What 0, 50 and 99 mean is in `data/scales.md` | Read `docs/scale-sheets.md` and tell me what is plainly wrong |
 | 10 | One nudge ("darker") shifts the anchor by 40 of 99 points | Smaller steps hardly changed the map | One number in `src/core/map.ts` |
 | 11 | "Funnier" and "more action" move the view by two tiles, read from the middle of the window | Far enough to see that something happened | One number in `src/core/plan.ts` |
-| 12 | The other choice in the reading block always exists: move here in place of a new map, or the reverse | You asked for a way to flip | Tell me |
+| 12 | The other choice in the reading block is there whenever it would change something, and a sentence says where it leads: move here in place of a new map, or the reverse | You asked for a way to flip | Tell me |
 | 13 | A mood moves on the current map when more than half of its films are already there. A person or a kind of film always gets a new map | Your rule: the current map is the default, narrowing is always new | Tell me |
 | 14 | The sentence in the reading block is put together by the page, not written by the model | The model then cannot promise anything or invent a film | Tell me |
 | 15 | The first version already shows all 317 real titles in place of 60 stand-ins | You see the real map sooner | Nothing to do |
 | 16 | The relay counts readings per day as one number, for a daily limit. It holds nothing about prompts or visitors | Without a count there is no daily limit | `DAILY_LIMIT` in `worker/wrangler.jsonc` |
+
+## After the Fable critique (task 6.2)
+
+One fault blocked the launch and seven should have been fixed. All eight are fixed. What changed that you can see [proposal]:
+
+- **The first preset** now reads "assistant to a terrifying fashion boss". The live model could not read the shorter text.
+- **A person's, a kind's or a wish's own films carry a dark tag** with its name. Without it, Baby Driver looked like a Mel Gibson film. To remove it: the class `own` in `src/ui/canvas.ts`.
+- **The reading block has a third sentence** that says where the second button leads.
+- **The page says when a nudge cannot go further**, and names what it did not find.
+- **"One step back" first undoes the last move on the same map.** Pressing the map's name in the breadcrumb goes back to its middle.
+- **A quality chip on a card** builds the map around that card's film.
+- **The About page** says more exactly what leaves the browser, and credits Bellotti and Edwards, Kay and Kummerfeld, and Mankoff and colleagues, as your essay does.
+
+Yours to decide:
+
+- **Runner-ups are not shown when the best guess is already on the map.** The view only moves there. The third sentence now says that a new map would show them.
+- **"Why it sits here"** shows the film's strongest qualities, not a reason for its place. "Strongest qualities" would be exact, but the heading is from your frame.
+- **A shared link can carry any text of up to 60 characters** as the name of a map. It cannot run code. Somebody could still make your page show a rude word.
+- **Left as they are:** "Exit" does nothing on Home. A shared link to Home shows Baby Driver twice in a row in the breadcrumb. After "funnier but slower" the "slower" chip is out of view, but still in the breadcrumb.
 
 ## Please try
 

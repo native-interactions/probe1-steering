@@ -8,7 +8,8 @@ export interface CardHooks {
   isSaved: (film: Film) => boolean;
   toggleSaved: (film: Film) => void;
   person: (name: string) => void;
-  scale: (scale: Scale, film: Film) => void;
+  /** What "more of this" does from this film, or null when there is no more of it. */
+  scale: (scale: Scale, film: Film) => (() => void) | null;
   moreLike: (film: Film) => void;
   /** Whether "See more like this" would lead anywhere new. */
   canRecentre: (film: Film) => boolean;
@@ -104,7 +105,10 @@ export function createCard(hooks: CardHooks) {
       'div',
       { class: 'card-info' },
       h('p', { class: 'overview' }, film.overview),
-      row('Why it sits here', why(film).map((s) => chip(capital(s), `More of this: ${nudgeWord({ scale: s, dir: 1 })}`, () => hooks.scale(s, film)))),
+      row('Why it sits here', why(film).map((s) => {
+        const act = hooks.scale(s, film);
+        return act ? chip(capital(s), `More of this: ${nudgeWord({ scale: s, dir: 1 })}`, act) : h('span', { class: 'tag' }, capital(s));
+      })),
       row('Cast and crew', people.map((p) => chip(p, `Films with or by ${p}`, () => hooks.person(p)))),
     );
     if (hooks.canRecentre(film)) {

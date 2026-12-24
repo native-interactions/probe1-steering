@@ -52,9 +52,9 @@ test('a guess from the relay: the other choice acts, and a new map shows the run
     films: ['the-devil-wears-prada-2006', 'gladiator-2000'],
     nudges: [],
   });
-  await ask(page, 'assistant with a terrifying boss');
+  await ask(page, 'assistant to a terrifying fashion boss');
   await expect(reading(page)).toContainText('This sounds like “The Devil Wears Prada”. It is a guess.');
-  expect(asked).toEqual([{ prompt: 'assistant with a terrifying boss', anchor: 'Baby Driver', middle: 'Baby Driver' }]);
+  expect(asked).toEqual([{ prompt: 'assistant to a terrifying fashion boss', anchor: 'Baby Driver', middle: 'Baby Driver' }]);
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   // Whichever of the two choices builds a map.
   const stays = await reading(page).getByRole('button', { name: 'Stay on this map' }).count();
@@ -66,7 +66,7 @@ test('a guess from the relay: the other choice acts, and a new map shows the run
 test('the other choice keeps the current map, and Escape dismisses', async ({ page }) => {
   await relay(page, { kind: 'person', sure: true, label: 'Ridley Scott', films: ['gladiator-2000'], nudges: [] });
   await ask(page, 'something by that director');
-  await expect(reading(page)).toContainText('A new map is built around Ridley Scott.');
+  await expect(reading(page)).toContainText('A new map is built around Ridley Scott. The films with or by them are marked.');
   await reading(page).getByRole('button', { name: 'Stay on this map' }).click();
   await expect(reading(page)).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
@@ -74,6 +74,44 @@ test('the other choice keeps the current map, and Escape dismisses', async ({ pa
   await expect(reading(page)).toContainText('Ridley Scott');
   await page.keyboard.press('Escape');
   await expect(reading(page)).toHaveCount(0);
+});
+
+test('the second button says where it leads, and one step back undoes a move on the same map', async ({ page }) => {
+  await ask(page, 'Ridley Scott');
+  await expect(reading(page)).toContainText(/Or stay on this map, at “.+”\./);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-film="gladiator-2000"] .own')).toHaveText('Ridley Scott');
+  await relay(page, { kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale: 'comedy', dir: 1 }] });
+  await ask(page, 'funnier');
+  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => at(page)).toBe('2.000,0.000');
+  await page.getByRole('button', { name: 'One step back' }).click();
+  expect(await at(page)).toBe('0.000,0.000');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
+  await page.keyboard.press('ArrowRight');
+  await page.locator('.trail .here').click();
+  expect(await at(page)).toBe('0.000,0.000');
+});
+
+test('the page says so when a nudge cannot go further, and names what was not found', async ({ page }) => {
+  await relay(page, { kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale: 'comedy', dir: 1 }] });
+  for (let i = 0; i < 6; i++) {
+    await ask(page, 'funnier');
+    await expect(reading(page)).toContainText('From here: funnier.');
+    if (!(await page.getByRole('button', { name: 'Go', exact: true }).count())) break;
+    await page.keyboard.press('Enter');
+  }
+  await expect(reading(page)).toContainText('The map ends here in that direction.');
+  await relay(page, { kind: 'none', sure: false, label: 'Greta Garbo', films: [], nudges: [] });
+  await ask(page, 'films with Greta Garbo');
+  await expect(reading(page)).toContainText('Nothing here was found for “Greta Garbo”.');
+});
+
+test('a quality chip on another film builds the map around that film', async ({ page }) => {
+  await page.locator('[data-film="lethal-weapon-2-1989"]').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'More of this: faster' }).click();
+  await expect(page.locator('.trail .here')).toHaveText('Lethal Weapon 2 · faster');
 });
 
 test('with the relay down a title is still found and the page says so', async ({ page }) => {

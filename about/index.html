@@ -13,17 +13,18 @@
       <h1>About this probe</h1>
       <p class="lead">
         This is a proof of concept: a map of films that you pan, and a search field that shows how it understood you before
-        anything moves. It tries out one idea from the essay <cite>Who Does the Translating?</cite>: when a system guesses what
+        anything moves. It tries out an idea that the essay
+        <cite>Who Does the Translating?</cite> takes from earlier work by others: when a system guesses what
         you meant, you should be able to see the guess and correct it in your own terms. It is an experiment and not a product,
         and it does not measure or prove anything.
       </p>
 
       <h2>How to read the map</h2>
       <p>
-        Every map is built around one film, a person or a wish. The films on it are ones that are close to it in seven qualities you
+        Every map is built around one film, a person, a kind of film or a wish. The films on it tend to be close to it in seven qualities you
         do not see: dark, romantic, tense, strange, warm, fast and grand. Films further right are funnier, films further up have
         more action. The distance between two tiles says nothing, only the direction does. Neighbours that overlap by half a tile
-        can be slightly out of order from left to right.
+        can be out of order from left to right.
       </p>
       <p>
         The numbers behind this are estimates. A language model scored each film once, from what it knows about the film. Nobody
@@ -42,14 +43,20 @@
           qualities. Described in <a href="https://doi.org/10.1145/2362394.2362395">The Tag Genome</a>, ACM Transactions on
           Interactive Intelligent Systems 2(3), 2012.
         </li>
-        <li><cite>Who Does the Translating?</cite>, the first essay of Native Interactions, by Felix Kalkuhl.</li>
+        <li>
+          <cite>Who Does the Translating?</cite>, the first essay of Native Interactions, by Felix Kalkuhl. That a system should
+          show what it knows about you comes from <a href="https://doi.org/10.1207/S15327051HCI16234_05">Victoria Bellotti and
+          Keith Edwards</a> (2001). That you should be able to correct it comes from
+          <a href="https://doi.org/10.1145/2395123.2395129">Judy Kay and Bob Kummerfeld</a> (2012) and, for a system's guesses,
+          from <a href="https://doi.org/10.1145/354401.354407">Jennifer Mankoff and colleagues</a> (2000).
+        </li>
       </ul>
 
       <h2>Data and pictures</h2>
       <p><img src="../tmdb.svg" alt="TMDB" width="123" height="16" /></p>
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <p>
-        Titles, cast, descriptions and pictures come from <a href="https://www.themoviedb.org/">TMDB</a>. The pictures belong to
+        Titles, years, running times, directors, cast, descriptions, pictures and the links to trailers come from <a href="https://www.themoviedb.org/">TMDB</a>. The pictures belong to
         their owners, usually the film studios. They are loaded from TMDB and no copy is kept here. If you own a picture and want it
         removed, write to the address in the imprint and it will be taken out.
       </p>
@@ -57,8 +64,9 @@
       <h2>What leaves your browser</h2>
       <ul>
         <li>
-          <strong>What you type.</strong> Titles and names are looked up in your browser. Anything else goes to a small relay at
-          Cloudflare, together with the names of the film or person the map is built around and the film in the middle of the screen.
+          <strong>What you type.</strong> Exact titles and full names from this probe are looked up in your browser. Everything else you
+          type goes to a small relay at Cloudflare, together with the name of what the map is built around, which can be your
+          earlier wish, and the film in the middle of the screen.
           A language model that runs at Cloudflare reads it. The relay does not store what you type. It uses your IP address for a
           moment to limit how often one visitor can ask, and it counts how many readings were made that day.
         </li>

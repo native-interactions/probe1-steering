@@ -2,9 +2,9 @@ import { expect, test } from 'vitest';
 import catalogue from '../../public/data/films.json';
 import { decode, encode } from './link';
 import { anchorScores, buildMap, tileAt } from './map';
-import { plan } from './plan';
+import { leadsNowhere, plan, spent } from './plan';
 import { filmsWith, plainSearch } from './search';
-import type { Anchor, Film, MapSpec, Reading } from './types';
+import type { Anchor, Film, MapSpec, Reading, Scale } from './types';
 
 const films = catalogue as Film[];
 const id = (title: string) => films.find((f) => f.title === title)!.id;
@@ -18,15 +18,17 @@ const ledger: Anchor = { kind: 'group', label: 'Heath Ledger', ids: [id('The Dar
 const film = (title: string, sure = true, others: string[] = []): Reading => ({ kind: 'film', sure, label: title, films: [title, ...others].map(id), nudges: [] });
 
 test('direction is truthful on every map: right is never less funny, up never has less action', () => {
+  const wrong: string[] = [];
   for (const anchor of films) {
     const { tiles } = buildMap({ anchor: { kind: 'film', id: anchor.id }, nudges: [], guesses: [] }, films);
     for (const a of tiles)
       for (const b of tiles) {
-        if (a.x - b.x >= 1) expect(a.film.scores[0]).toBeGreaterThanOrEqual(b.film.scores[0]);
-        if (a.y > b.y) expect(a.film.scores[1]).toBeGreaterThanOrEqual(b.film.scores[1]);
-        if (b.film.id === anchor.id && a.x > 0) expect(a.film.scores[0]).toBeGreaterThanOrEqual(anchor.scores[0]);
+        const right = a.x - b.x >= 1 || (b.film.id === anchor.id && a.x > 0);
+        if ((right && a.film.scores[0] < b.film.scores[0]) || (a.y > b.y && a.film.scores[1] < b.film.scores[1]))
+          wrong.push(`${anchor.id}: ${a.film.id} and ${b.film.id}`);
       }
   }
+  expect(wrong).toEqual([]);
 });
 
 test('no map holds a film twice or puts two films in one place', () => {
@@ -131,6 +133,20 @@ test('funnier is read from the middle of the window, darker from the anchor', ()
     do: 'map',
     spec: around('Baby Driver', { nudges: [{ scale: 'dark', dir: 1 }] }),
   });
+});
+
+test('a nudge that cannot go further is recognised', () => {
+  const nudge = (scale: Scale): Reading => ({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] });
+  const dark: MapSpec = { ...around('Baby Driver'), nudges: Array(3).fill({ scale: 'dark', dir: 1 }) };
+  const map = buildMap(dark, films);
+  const darker = plan(nudge('dark'), map, { x: 0, y: 0 }, films)!.first;
+  expect(spent([{ scale: 'dark', dir: 1 }], map, films)).toHaveLength(1);
+  expect(leadsNowhere(darker, map, { x: 0, y: 0 })).toBe(true);
+  // Past the last tile, "funnier" stays there and does not pull the view back.
+  const end = { x: Math.max(...map.tiles.map((t) => t.x)) + 0.6, y: 0 };
+  const funnier = plan(nudge('comedy'), map, end, films)!.first;
+  expect(leadsNowhere(funnier, map, end)).toBe(true);
+  expect(leadsNowhere(funnier, map, { x: 0, y: 0 })).toBe(false);
 });
 
 test('funnier but slower does both', () => {

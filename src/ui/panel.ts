@@ -3,13 +3,15 @@ import { h } from './dom';
 import { icon } from './icons';
 
 // A half-remembered plot, a title, a mood.
-const PRESETS = ['assistant with a terrifying boss', 'Gladiator', 'a tired evening'];
+const PRESETS = ['assistant to a terrifying fashion boss', 'Gladiator', 'a tired evening'];
 
 export interface PanelHooks {
   submit: (prompt: string) => void;
   random: () => void;
   /** Back to step i of the breadcrumb. */
   step: (i: number) => void;
+  /** Back to the middle of the current map. */
+  middle: () => void;
   open: (film: Film) => void;
 }
 
@@ -64,9 +66,12 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
     const last = labels.length - 1;
     go.textContent = last ? 'Refine' : 'Search';
     const crumb = (i: number, child: Node | string, label: string) => {
-      if (i === last) return h('span', { class: 'here', 'aria-current': 'page', title: label }, child);
-      const button = h('button', { type: 'button', 'aria-label': label, title: label }, child);
-      button.addEventListener('click', () => hooks.step(i));
+      const button = h('button', { type: 'button', title: i === last ? 'Back to the middle of this map' : label }, child);
+      if (i === last) {
+        button.className = 'here';
+        button.setAttribute('aria-current', 'page');
+      }
+      button.addEventListener('click', () => (i === last ? hooks.middle() : hooks.step(i)));
       return button;
     };
     home.hidden = !last;

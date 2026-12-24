@@ -29,11 +29,21 @@ const closestTo = (scores: number[], tiles: Tile[]) => {
 const pan = (t: Tile): Move => ({ do: 'pan', to: { x: t.x, y: t.y }, toward: t.film.title });
 
 /** The last tile of the map in a direction, so that a nudge never leads into the empty. */
-function within(map: FilmMap, to: Pos): Pos {
+function within(map: FilmMap, from: Pos, to: Pos): Pos {
   const xs = map.tiles.map((t) => t.x);
   const ys = map.tiles.map((t) => t.y);
-  const cap = (v: number, all: number[]) => Math.min(Math.max(...all, 0), Math.max(Math.min(...all, 0), v));
-  return { x: cap(to.x, xs), y: cap(to.y, ys) };
+  const cap = (v: number, all: number[], at: number) => Math.min(Math.max(...all, 0, at), Math.max(Math.min(...all, 0, at), v));
+  return { x: cap(to.x, xs, from.x), y: cap(to.y, ys, from.y) };
+}
+
+/** True when a move would change nothing the visitor can see. The page then says so in place of announcing it. */
+export const leadsNowhere = (move: Move, map: FilmMap, at: Pos) =>
+  move.do === 'pan' ? Math.hypot(move.to.x - at.x, move.to.y - at.y) < 0.25 : JSON.stringify(move.spec) === JSON.stringify(map.spec);
+
+/** The nudges that cannot go further, because the map's middle is already at the end of that scale. */
+export function spent(nudges: Nudge[], map: FilmMap, films: Film[]): Nudge[] {
+  const now = anchorScores(map.spec, films);
+  return nudges.filter((n) => !VISIBLE.includes(n.scale) && now[SCALES.indexOf(n.scale)] === (n.dir === 1 ? 99 : 0));
 }
 
 /**
@@ -44,15 +54,17 @@ function within(map: FilmMap, to: Pos): Pos {
 export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): { first: Move; other: Move } | null {
   if (reading.kind === 'nudge') {
     if (!reading.nudges.length) return null;
-    const hidden = reading.nudges.filter((n) => !VISIBLE.includes(n.scale));
+    const over = spent(reading.nudges, map, films);
+    const hidden = reading.nudges.filter((n) => !VISIBLE.includes(n.scale) && !over.includes(n));
+    const visible = reading.nudges.filter((n) => VISIBLE.includes(n.scale));
     const shift = (scale: string) =>
       reading.nudges.filter((n) => n.scale === scale).reduce((sum, n) => sum + n.dir * NUDGE_TILES, 0);
     if (!hidden.length) {
       const middle = tileAt(map, at);
       const first: Move = {
         do: 'pan',
-        to: within(map, { x: at.x + shift('comedy'), y: at.y + shift('action') }),
-        toward: reading.nudges.map(nudgeWord).join(', '),
+        to: within(map, at, { x: at.x + shift('comedy'), y: at.y + shift('action') }),
+        toward: visible.map(nudgeWord).join(', '),
       };
       return middle ? { first, other: { do: 'map', spec: { anchor: { kind: 'film', id: middle.film.id }, nudges: [], guesses: [] } } } : null;
     }
@@ -60,7 +72,7 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): { 
     const i = SCALES.indexOf(hidden[0].scale);
     const most = map.tiles.reduce((a, b) => (hidden[0].dir * (b.film.scores[i] - a.film.scores[i]) > 0 ? b : a));
     // "Funnier but slower" does both: a slower map, seen from its funnier side.
-    const both = reading.nudges.length > hidden.length;
+    const both = visible.length > 0;
     const first: Move = both ? { do: 'map', spec, pan: { x: shift('comedy'), y: shift('action') } } : { do: 'map', spec };
     return { first, other: pan(most) };
   }

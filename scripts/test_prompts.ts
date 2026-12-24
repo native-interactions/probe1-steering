@@ -1,5 +1,5 @@
 /**
- * Sends the 30 test prompts to the relay on this Mac and counts the readings a person would expect.
+ * Sends the test prompts, the page's own presets among them, to the relay on this Mac and counts the readings a person would expect.
  * Start the relay first: npm run relay
  */
 import { readFileSync } from 'node:fs';

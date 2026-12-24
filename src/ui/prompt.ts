@@ -1,4 +1,4 @@
-import { nudgeWord, plan } from '../core/plan';
+import { leadsNowhere, nudgeWord, plan, spent } from '../core/plan';
 import { tileAt } from '../core/map';
 import { plainSearch } from '../core/search';
 import { isScale, type Film, type FilmMap, type Move, type Pos, type Reading } from '../core/types';
@@ -62,8 +62,13 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
       none: `“${label}” is not in this probe. The closest here is “${title}”.`,
     }[kind];
     const { first, other } = moves;
+    const stuck = leadsNowhere(first, state.map, state.pan);
     let two: string;
-    if (first.do === 'pan') {
+    if (stuck) {
+      if (kind === 'nudge') two = nudges.some((n) => n.scale === 'comedy' || n.scale === 'action') ? 'The map ends here in that direction.' : '';
+      else if (first.do === 'pan') two = `“${first.toward}” is already in the middle.`;
+      else two = `This map is already built around ${stepLabel(first.spec, films)}.`;
+    } else if (first.do === 'pan') {
       if (kind === 'nudge') two = 'The view moves on this map.';
       else if (kind === 'film' || kind === 'none') two = 'It is on this map, and the view moves there.';
       else two = `The view moves to “${first.toward}” on this map.`;
@@ -74,9 +79,21 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
       const visible = nudges.filter((n) => n.scale === 'comedy' || n.scale === 'action').map(nudgeWord).join(', ');
       if (visible) two += ` Then the view moves: ${visible}.`;
     } else {
-      two = `A new map is built around ${kind === 'film' || kind === 'none' ? `“${title}”` : label}.`;
+      two = `A new map is built around ${kind === 'film' || kind === 'none' ? `“${title}”` : `${label}. The films ${kind === 'person' ? 'with or by them' : 'that fit it'} are marked`}.`;
     }
-    return { moves, one, two, flip: other.do === 'pan' ? 'Stay on this map' : 'Build a new map' };
+    const over = kind === 'nudge' ? spent(nudges, state.map, films) : [];
+    if (over.length) two = `This map cannot get ${over.map(nudgeWord).join(' or ')}. ${two}`.trim();
+    // What the second button does is said as well, or left out when it would do nothing.
+    let or = '';
+    if (!leadsNowhere(other, state.map, state.pan)) {
+      if (other.do === 'pan') or = `Or stay on this map, at “${other.toward}”.`;
+      else {
+        const { anchor, guesses } = other.spec;
+        const name = stepLabel(other.spec, films);
+        or = `Or build a new map around ${anchor.kind === 'film' ? `“${name}”` : name}${guesses.length ? ', with the other guesses beside it' : ''}.`;
+      }
+    }
+    return { moves, one, two, or, go: !stuck, flip: other.do === 'pan' ? 'Stay on this map' : 'Build a new map' };
   }
 
   const clear = () => {
@@ -101,12 +118,12 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
     const named = reading && { ...reading, label: reading.label || prompt.slice(0, 60) };
     const said = named && say(named, prompt);
     const aside = note ? [h('p', { class: 'aside' }, note)] : [];
-    if (!named || !said) return block(...(note ? aside : [h('p', {}, UNREADABLE)]));
+    if (!named || !said) return block(...(note ? aside : [h('p', {}, reading?.label ? `Nothing here was found for “${reading.label}”. Try a title, a plot you half remember, or a mood.` : UNREADABLE)]));
 
     const press = (which: 'first' | 'other') => () => {
       // The visitor may have panned or moved on since the text was written.
       const now = say(named, prompt);
-      if (!now || now.one !== said.one || now.two !== said.two || now.flip !== said.flip) return show(reading, prompt, note);
+      if (!now || now.one !== said.one || now.two !== said.two || now.or !== said.or) return show(reading, prompt, note);
       clear();
       act(now.moves[which]);
     };
@@ -114,8 +131,10 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
     go.addEventListener('click', press('first'));
     const flip = h('button', { type: 'button', class: 'flip' }, said.flip);
     flip.addEventListener('click', press('other'));
-    block(h('p', {}, said.one), h('p', {}, said.two), ...aside, h('div', { class: 'choices' }, go, flip));
-    go.focus({ preventScroll: true });
+    const choices = [...(said.go ? [go] : []), ...(said.or ? [flip] : [])];
+    const lines = [said.one, said.two, said.or].filter(Boolean).map((line) => h('p', {}, line));
+    block(...lines, ...aside, h('div', { class: 'choices' }, ...choices));
+    choices[0]?.focus({ preventScroll: true });
   }
 
   async function submit(prompt: string) {

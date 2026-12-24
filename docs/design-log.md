@@ -71,4 +71,6 @@ Felix pitched his own concept by voice and showed his designs: a dark canvas of 
 
 **What the build already says about the idea [Claude's observation, not a finding]:** direction can be kept truthful, but only by letting some close films go. Anchors at the end of a scale make lopsided maps. Whether that helps a visitor or confuses them is open.
 
+**Critique, 2026-12-24 (Fable, on Felix's word).** It used the probe like a visitor and compared every sentence with the code. Nothing moved before Go on any of 15 paths, and the direction rule held on 677 maps. What broke: the first preset failed on the live model, because the tested prompt was a longer one and the page test used a stand-in answer. The presets are now part of the prompt test. The second button acted without saying where it led, three sentences announced moves that did not happen, and a move on the same map could not be undone. All eight faults are fixed. The open points are in the review list.
+
 Choices and doubts: `docs/REVIEW.md`.

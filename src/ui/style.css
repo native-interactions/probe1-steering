@@ -145,7 +145,18 @@ button {
   white-space: nowrap;
 }
 
+/* A person's, a kind's or a wish's own films carry its name. */
+.own {
+  max-width: 80%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #333;
+  color: #fff;
+}
+
 .group {
+  overflow-wrap: anywhere;
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -333,6 +344,7 @@ button {
 }
 
 .trail .here {
+  color: #fff;
   font-weight: 600;
 }
 

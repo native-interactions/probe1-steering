@@ -1,6 +1,6 @@
 import { decode, encode } from '../core/link';
 import { buildMap } from '../core/map';
-import { plan } from '../core/plan';
+import { leadsNowhere, plan } from '../core/plan';
 import { filmsWith } from '../core/search';
 import type { Film, MapSpec, Move, Pos } from '../core/types';
 import { createBar } from './bar';
@@ -28,6 +28,8 @@ export async function startApp(body: HTMLElement) {
 
   const state: CanvasState = { map: buildMap(startSpec, films), pan: { x: 0, y: 0 } };
   const steps = createHistory(startSpec, () => state.pan);
+  /** Where the view was before each move on this map that a prompt or a chip made, for "One step back". */
+  let before: Pos[] = [];
   const saved = new Set<string>();
 
   const canvas = createCanvas(state, {
@@ -64,10 +66,14 @@ export async function startApp(body: HTMLElement) {
       carryOut({ do: 'map', spec: { anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] } });
     },
     scale: (scale, film) => {
+      const { anchor } = state.map.spec;
+      const isAnchor = anchor.kind === 'film' && anchor.id === film.id;
+      // "More of this" is about this film: a hidden quality builds the map around it.
+      if (scale !== 'comedy' && scale !== 'action' && !isAnchor)
+        return () => visit({ anchor: { kind: 'film', id: film.id }, nudges: [{ scale, dir: 1 }], guesses: [] });
       const at = state.map.tiles.find((t) => t.film.id === film.id) ?? state.pan;
       const move = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] }, state.map, at, films)?.first;
-      if (!move) return;
-      carryOut(move);
+      return move && !leadsNowhere(move, state.map, at) ? () => carryOut(move) : null;
     },
   });
 
@@ -83,6 +89,7 @@ export async function startApp(body: HTMLElement) {
         show();
         canvas.focusAt(state.pan);
       },
+      middle: () => canvas.moveTo({ x: 0, y: 0 }),
       open: (film) => card.open(film),
     },
     prompt.el,
@@ -95,6 +102,12 @@ export async function startApp(body: HTMLElement) {
       show();
     },
     back: () => {
+      const pan = before.pop();
+      if (pan) {
+        canvas.moveTo(pan);
+        bar.setHome(steps.steps.length === 1 && !before.length);
+        return;
+      }
       steps.to(steps.steps.length - 2);
       show();
     },
@@ -106,6 +119,7 @@ export async function startApp(body: HTMLElement) {
     const { spec, pan } = steps.current;
     state.map = buildMap(spec, films);
     state.pan = pan;
+    before = [];
     canvas.build();
     panel.show(steps.steps.map((s) => stepLabel(s.spec, films)));
     bar.setHome(steps.steps.length === 1);
@@ -115,8 +129,11 @@ export async function startApp(body: HTMLElement) {
     show();
   }
   function carryOut(move: Move) {
-    if (move.do === 'pan') canvas.moveTo(move.to);
-    else visit(move.spec, move.pan);
+    if (move.do === 'pan') {
+      before.push(state.pan);
+      bar.setHome(false);
+      canvas.moveTo(move.to);
+    } else visit(move.spec, move.pan);
     canvas.focusAt(move.do === 'pan' ? move.to : state.pan);
   }
 
@@ -132,7 +149,7 @@ export async function startApp(body: HTMLElement) {
   }
   addEventListener('hashchange', openLink);
 
-  body.append(panel.el, canvas.el, bar.el, card.el);
+  body.append(panel.el, bar.el, canvas.el, card.el);
   show();
   openLink();
 }

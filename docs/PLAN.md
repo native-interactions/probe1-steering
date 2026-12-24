@@ -4,7 +4,7 @@
 **Goal:** a working proof of concept of Felix's pattern, a film canvas you pan and a prompt that is read in the open, live on GitHub Pages at as little running cost as possible.
 **How to use it:** Claude Code runs through the phases on its own (Felix, 2026-12-23). The rules for that are in Part 0. Lines marked **Felix** in Part 4 are handled as Part 0 says: most become notes for his review, a few are real stops.
 
-> **Pointer: Stop 3 (launch), 2026-12-24. Phases 0 to 5 are built, 6.1 is checked. Stop 1 is done (key, Cloudflare), Stop 2 was not needed. Next: Felix reads `docs/REVIEW.md`, tries the probe and answers; then 6.2 if he wants it, 6.3, 6.4 and Phase 7.**
+> **Pointer: Stop 3 (launch), 2026-12-24. Phases 0 to 5 are built, 6.1 and 6.2 are done. Stop 1 is done (key, Cloudflare), Stop 2 was not needed. Next: Felix reads `docs/REVIEW.md`, tries the probe and answers; then 6.3, 6.4 and Phase 7.**
 
 Marks: ◇ = checked by Claude at the source named in Part 6, waiting for Felix. ○ = not checked.
 

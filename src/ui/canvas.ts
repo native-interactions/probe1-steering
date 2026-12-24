@@ -110,7 +110,12 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
     state.pan = p;
     render();
   };
-  const stop = () => cancelAnimationFrame(frame);
+  /** Where the view is heading, so that quick arrow presses add up. */
+  let aim: Pos | null = null;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    aim = null;
+  };
 
   function moveTo(to: Pos) {
     stop();
@@ -130,6 +135,8 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
   function filmTile({ film, guess, x, y }: Tile) {
     const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, face(film));
     if (guess) button.append(h('span', { class: 'guess' }, 'Or this?'));
+    const { anchor } = state.map.spec;
+    if (anchor.kind === 'group' && anchor.ids.includes(film.id)) button.append(h('span', { class: 'guess own' }, anchor.label));
     button.addEventListener('click', () => hooks.openFilm(film));
     button.addEventListener('focus', () => {
       if (!button.matches(':focus-visible')) return;
@@ -247,13 +254,11 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
     { passive: false },
   );
 
-  /** Where the arrow keys are heading, so that quick presses add up. */
-  let aim: Pos | null = null;
   addEventListener('keydown', (e) => {
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input, dialog') || !root.checkVisibility()) return;
     e.preventDefault();
-    const at = e.repeat && aim ? aim : state.pan;
+    const at = aim ?? state.pan;
     const [dx, dy] = dir;
     // Left and right stay in the row; up and down take the next row, then the nearest tile in it.
     const rowOf = Math.round(at.y);
@@ -262,8 +267,8 @@ export function createCanvas(state: CanvasState, hooks: CanvasHooks) {
       dx ? (a.x - b.x) * dx : (a.y - b.y) * dy || Math.abs(a.x - at.x) - Math.abs(b.x - at.x),
     )[0];
     if (!next) return;
-    aim = next;
     moveTo(next);
+    aim = next;
     if (document.activeElement?.matches('button.tile'))
       items.find((i) => i.at === next && i.node.matches('button'))?.node.focus({ preventScroll: true });
   });
