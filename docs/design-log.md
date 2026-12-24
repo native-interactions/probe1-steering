@@ -56,3 +56,19 @@ One entry per iteration: what changed, why, what broke. Written as it happens, n
 ## Concept turn, 2026-12-23
 
 Felix pitched his own concept by voice and showed his designs: a dark canvas of film tiles to pan, two fixed axes, a prompt whose reading is shown first. The chart with dots, the recorded chat and the counter are gone. Concept spec v0.1, three rounds on a design canvas (the third built from sizes measured on his Home frame), plan v0.6. What broke on the way: two design rounds that reinterpreted his frames and did not match them.
+
+## Build of v1, 2026-12-24 (Claude [O] lead, [S] builds, [H] checks)
+
+**Phase 1, the canvas.** Tile sizes and places were measured on the Home frame and turned into a curve, so that tiles grow and shrink while the map moves. Every tile sits within 9 px of the drawing at 1280 px, and tiles stay at least 14 px apart at any point of a pan. What broke: the first curve matched the frame at rest, but tiles touched halfway through a pan. The curve was then fitted for both.
+
+**Phase 2, the catalogue.** 317 films, nine scores each from one model run, data and pictures from TMDB. What broke: a search by title and year found wrong films ("300", "The Raid", "Birdman"). The script now accepts a year of difference, checks the director and says when something looks wrong.
+
+**Phase 3, maps, card, rewind.** The first rule, the 60 closest films sorted into rows, gave either holes or untrue directions. The rule now fills places from the middle outward with the closest film that is truthful there. What broke: a person's own films ended far outside, so "only Heath Ledger movies" showed none of them at first sight. They now come first, beside the middle.
+
+**Phase 4, the prompt.** The relay runs on a free open model at Cloudflare. First run: 22 of 30 test prompts, 10 to 30 seconds each, because the model thought at length and ran out of room. With thinking off and clearer instructions: 29 of 30, mostly 1 to 3 seconds. The instructions were improved with the same 30 prompts, so the number flatters the model.
+
+**Phase 5, About.** Draft with credits, data, pictures and what leaves the browser. The Sherlock line and the imprint are Felix's. The deploy refuses to run while the imprint is missing.
+
+**What the build already says about the idea [Claude's observation, not a finding]:** direction can be kept truthful, but only by letting some close films go. Anchors at the end of a scale make lopsided maps. Whether that helps a visitor or confuses them is open.
+
+Choices and doubts: `docs/REVIEW.md`.
