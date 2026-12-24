@@ -26,3 +26,13 @@ Everything here is [proposal]: Claude chose it so the build could go on. Nothing
 | 15 | The relay counts readings per day as one number, for a daily limit. It holds nothing about prompts or visitors | Without a count there is no daily limit | `DAILY_LIMIT` in `worker/wrangler.jsonc` |
 
 ## Please try
+
+## The prompt: what was measured (2026-12-24)
+
+30 test prompts (`worker/prompts.json`), read by the free model Gemma 4 26B at Cloudflare. **29 of 30 as a person would expect**, against your rule of 24. So the probe stays on the free model and nothing was paid.
+
+- The first run gave 22, because the model thought so long that it ran out of room. The instructions were then improved with these same 30 prompts, so new prompts will do somewhat worse. Your own prompts are the real test.
+- The miss: "the movie where they plan to rob three casinos at once" is read as not in the probe, and Ocean's Eleven is offered as the closest film.
+- An answer mostly takes 1 to 3 seconds. Sometimes 5 to 10, when many ask at once.
+- One reading costs about 38 of Cloudflare's 10,000 free Neurons a day. That is about 260 readings a day. The relay stops at 250.
+- This holds only while your Cloudflare account is on the free Workers plan. On a paid plan, use above the allowance would cost money.

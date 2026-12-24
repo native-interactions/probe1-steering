@@ -18,7 +18,8 @@ export function toReading(answer: unknown, films: Film[]): Reading {
   });
   const known = [...new Set(ids)];
   const nudges = (Array.isArray(raw.nudges) ? raw.nudges : []).filter(
-    (n): n is Nudge => isScale(n?.scale) && (n.dir === 1 || n.dir === -1),
+    (n, i, all): n is Nudge =>
+      isScale(n?.scale) && (n.dir === 1 || n.dir === -1) && all.findIndex((o) => o?.scale === n.scale) === i,
   );
 
   if (kind === 'nudge') return nudges.length ? { kind, sure: true, label, films: [], nudges: nudges.slice(0, 3) } : nothing(label);

@@ -11,11 +11,13 @@ const cases: Case[] = read('worker/prompts.json');
 const films: { id: string; title: string }[] = read('public/data/films.json');
 
 let right = 0;
-for (const c of cases) {
+async function ask(c: Case, i: number) {
   const start = Date.now();
   const r = await fetch('http://localhost:8787/read', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+    signal: AbortSignal.timeout(20000),
+    // Each prompt comes from its own made-up visitor, or the limit per visitor would stop the test. Online, Cloudflare sets this header itself.
+    headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173', 'CF-Connecting-IP': `10.0.0.${i}` },
     body: JSON.stringify({ prompt: c.prompt, anchor: 'Baby Driver', middle: 'Baby Driver' }),
   });
   const reading = (await r.json()) as Reading;
@@ -28,8 +30,12 @@ for (const c of cases) {
     (!c.nudge || nudges.includes(c.nudge)) &&
     (!c.label || reading.label === c.label);
   if (ok) right++;
-  console.log(`${ok ? 'ok  ' : 'MISS'} ${((Date.now() - start) / 1000).toFixed(1)}s  ${c.prompt}\n        ${r.status} ${reading.kind} | ${reading.label} | ${titles.join(', ')} ${nudges.join(' ')}`);
-  // The relay lets one visitor ask 10 times a minute.
-  if (!process.argv.includes('--fast')) await new Promise((done) => setTimeout(done, 6200));
+  console.log(`${ok ? 'ok  ' : 'MISS'} ${((Date.now() - start) / 1000).toFixed(1)}s  ${c.prompt}\n        ${r.status} ${reading.kind} ${reading.sure ? 'sure' : 'guess'} | ${reading.label} | ${titles.join(', ')} ${nudges.join(' ')}`);
 }
+
+// Five at a time. With ten the free service starts to refuse.
+const queue = cases.map((c, i) => [c, i] as const);
+await Promise.all(Array.from({ length: 5 }, async () => {
+  for (let job = queue.shift(); job; job = queue.shift()) await ask(...job).catch((e) => console.log(`MISS ${job![0].prompt}: ${e.name}`));
+}));
 console.log(`\n${right} of ${cases.length} as expected (24 or more: stay on this model)`);

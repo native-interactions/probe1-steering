@@ -1,6 +1,6 @@
 import catalogue from '../public/data/films.json';
 import type { Film } from '../src/core/types';
-import { instructions, question, schema } from './instructions';
+import { instructions, question } from './instructions';
 import { toReading } from './reading';
 
 interface Env {
@@ -52,14 +52,15 @@ export default {
           { role: 'system', content: system },
           { role: 'user', content: question(prompt, field('anchor', 80), field('middle', 80)) },
         ],
-        response_format: { type: 'json_schema', json_schema: env.MODEL.includes('llama') ? schema : { name: 'reading', strict: true, schema } },
-        max_tokens: 1500,
+        // Thinking first made answers take 10 to 30 seconds and run out of room.
+        chat_template_kwargs: { enable_thinking: false },
+        max_tokens: 600,
         temperature: 0,
       });
       return say(200, toReading(text(result), films));
     } catch (error) {
-      // The message names the failure only, never the prompt.
-      console.error(error instanceof Error ? error.name : 'failed');
+      // Only the kind of failure and Cloudflare's error number, never the prompt.
+      console.error(error instanceof Error ? `${error.name} ${/^\d{4}:/.exec(error.message)?.[0] ?? ''}` : 'failed');
       return say(503, { error: 'model not available' });
     }
   },
