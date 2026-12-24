@@ -8,7 +8,7 @@ Everything here is [proposal]: Claude chose it so the build could go on. Nothing
 2. **Not exactly "the 60 closest films".** Each place is given, from the middle outward, to the closest film (on the seven hidden scales) that is truthful there. Films that are close but have no truthful place are left out, and the outer tiles can be less related. Most maps hold close to 60 films.
 3. **Some maps end early on one side.** Nothing is funnier than Airplane!, so there is almost nothing to its right. That is honest, and it can look empty. The message at the edge says that the map ends.
 4. **The address.** The plan says `probe-1`. The folder you made is linked to `native-interactions/probe1-steering` on GitHub, so the page would be at `native-interactions.github.io/probe1-steering/`. The build works under either name. To get the shorter address, rename the repository on GitHub before launch.
-5. **The relay's public address holds your account name.** The relay is live at `probe-1-relay.colorlight4.workers.dev` (deployed on your yes, 2026-12-24). Anyone who looks into the page's code can read that name. To change it: Cloudflare dashboard, Workers, the `workers.dev` subdomain. Tell me the new name before launch, it stands in `.github/workflows/deploy.yml`.
+5. **The relay's address is changed.** Since 2026-12-24 the relay is at `probe-1-relay.native-interactions.workers.dev`, without your account name. It was checked with a real prompt and it answers. The address stands in `.github/workflows/deploy.yml`.
 
 ## Choices
 
