@@ -1,0 +1,21 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "probe-1-relay",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-24",
+  // No request logs: prompts must not end up anywhere.
+  "observability": { "enabled": false },
+  "ai": { "binding": "AI" },
+  "vars": {
+    // The model is this one setting.
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    // Only pages from here may ask. "npm run relay" adds the local addresses.
+    "ORIGINS": "https://native-interactions.github.io",
+    // Readings per day for everyone together.
+    "DAILY_LIMIT": "250"
+  },
+  // Per visitor: 10 readings a minute.
+  "ratelimits": [{ "name": "VISITOR", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  // Holds one number per day, how many readings were made. Nothing about prompts or visitors.
+  "kv_namespaces": [{ "binding": "COUNT" }]
+}
