@@ -59,7 +59,10 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): { 
     const spec: MapSpec = { anchor: map.spec.anchor, nudges: [...map.spec.nudges, ...hidden], guesses: [] };
     const i = SCALES.indexOf(hidden[0].scale);
     const most = map.tiles.reduce((a, b) => (hidden[0].dir * (b.film.scores[i] - a.film.scores[i]) > 0 ? b : a));
-    return { first: { do: 'map', spec }, other: pan(most) };
+    // "Funnier but slower" does both: a slower map, seen from its funnier side.
+    const both = reading.nudges.length > hidden.length;
+    const first: Move = both ? { do: 'map', spec, pan: { x: shift('comedy'), y: shift('action') } } : { do: 'map', spec };
+    return { first, other: pan(most) };
   }
 
   const known = reading.films.filter((id) => films.some((f) => f.id === id));

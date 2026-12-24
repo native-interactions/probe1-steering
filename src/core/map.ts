@@ -99,21 +99,26 @@ export function buildMap(spec: MapSpec, films: Film[]): FilmMap {
     const place = PLACES.find((p) => free(p) && fits(film, p, tiles, origin));
     if (place) put(film, place, true);
   }
-  // A person's or a mood's own films always get a place, as near as possible to where they belong.
+  // A person's or a mood's own films always get a place, as close to the middle as is truthful.
   const reach = (c: Pos) => Math.hypot(c.x, c.y);
   for (const c of candidates.filter((c) => isMember(c.film) && !taken.has(c.film.id)).sort((a, b) => reach(a) - reach(b))) {
-    const near = (p: Pos) => Math.hypot(p.x - c.x, p.y - c.y);
-    const place = PLACES.filter((p) => free(p) && fits(c.film, p, tiles, origin)).sort((a, b) => near(a) - near(b))[0];
+    const place = PLACES.find((p) => free(p) && fits(c.film, p, tiles, origin));
     if (place) put(c.film, place, false);
   }
-  for (const p of PLACES) {
-    if (tiles.length >= MAP_SIZE) break;
-    if (!free(p)) continue;
-    const next = candidates.find(
-      (c) =>
-        !taken.has(c.film.id) && Math.abs(c.x - p.x) <= 1 && Math.abs(c.y - p.y) <= 1 && fits(c.film, p, tiles, origin),
-    );
-    if (next) put(next.film, p, false);
+  // First the films that belong at a place by their rank, then any that is truthful there, so that no gaps stay near the middle.
+  for (const reachable of [1, Infinity]) {
+    for (const p of PLACES) {
+      if (tiles.length >= MAP_SIZE) break;
+      if (!free(p)) continue;
+      const next = candidates.find(
+        (c) =>
+          !taken.has(c.film.id) &&
+          Math.abs(c.x - p.x) <= reachable &&
+          Math.abs(c.y - p.y) <= reachable &&
+          fits(c.film, p, tiles, origin),
+      );
+      if (next) put(next.film, p, false);
+    }
   }
   return { spec, tiles };
 }

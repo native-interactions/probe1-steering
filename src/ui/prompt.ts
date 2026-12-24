@@ -71,6 +71,8 @@ export function createPrompt({ films, state, act, dismissed }: PromptHooks) {
       // Only the nudges the new map really carries.
       const added = first.spec.nudges.slice(state.map.spec.nudges.length).map(nudgeWord).join(', ');
       two = `The map is built again around ${stepLabel({ ...first.spec, nudges: [] }, films)}, ${added}.`;
+      const visible = nudges.filter((n) => n.scale === 'comedy' || n.scale === 'action').map(nudgeWord).join(', ');
+      if (visible) two += ` Then the view moves: ${visible}.`;
     } else {
       two = `A new map is built around ${kind === 'film' || kind === 'none' ? `“${title}”` : label}.`;
     }

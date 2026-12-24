@@ -14,7 +14,10 @@ export interface PanelHooks {
 }
 
 export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
-  const trail = h('nav', { class: 'trail', 'aria-label': 'Breadcrumb' });
+  const trail = h('div', { class: 'trail' });
+  // Stays in place while the steps scroll.
+  const home = h('button', { type: 'button', class: 'home', 'aria-label': 'Home', title: 'Home' }, icon('home'));
+  home.addEventListener('click', () => hooks.step(0));
   const field = h('input', { id: 'prompt', type: 'text', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
   const go = h('button', { type: 'submit', class: 'go' }, 'Search');
   const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, go);
@@ -48,8 +51,7 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
       'div',
       { class: 'head' },
       h('span', { class: 'mark' }, h('img', { src: 'mark-white.svg', alt: 'Native Interactions' })),
-      trail,
-      h('a', { class: 'about', href: 'about/' }, 'About'),
+      h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, home, trail),
     ),
     form,
     reading,
@@ -67,12 +69,10 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
       button.addEventListener('click', () => hooks.step(i));
       return button;
     };
+    home.hidden = !last;
     trail.replaceChildren(
       ...(last
-        ? labels.flatMap((label, i) => [
-            ...(i ? [h('span', { class: 'sep', 'aria-hidden': 'true' }, '›')] : []),
-            crumb(i, i ? label : icon('home'), i ? label : 'Home'),
-          ])
+        ? labels.slice(1).flatMap((label, i) => [h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'), crumb(i + 1, label, label)])
         : [crumb(0, 'Home', 'Home')]),
     );
     trail.scrollLeft = trail.scrollWidth;

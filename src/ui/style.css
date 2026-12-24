@@ -132,14 +132,16 @@ button {
 
 .guess {
   position: absolute;
-  top: 1em;
+  top: 0;
   left: 50%;
-  translate: -50%;
-  padding: 0.2em 0.8em;
+  /* On the tile's upper edge, clear of the title in the picture. */
+  translate: -50% -50%;
+  padding: 0.3em 0.9em;
   border-radius: 2em;
-  background: rgb(0 0 0 / 0.65);
+  background: #fff;
+  color: #141414;
   font-size: 1em;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -279,6 +281,14 @@ button {
   height: 20px;
 }
 
+.crumbs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .trail {
   display: flex;
   flex: 1;
@@ -299,6 +309,7 @@ button {
   flex: none;
 }
 
+.head .home,
 .trail button {
   display: grid;
   place-items: center;
@@ -307,6 +318,14 @@ button {
   background: none;
   border-radius: 6px;
   color: #c4c4c4;
+}
+
+.head .home {
+  flex: none;
+}
+
+.head .home[hidden] {
+  display: none;
 }
 
 .trail :focus-visible {
@@ -323,9 +342,10 @@ button {
 
 .about {
   flex: none;
-  margin-right: 4px;
+  padding: 10px 12px;
+  border-left: 1px solid rgb(255 255 255 / 0.12);
   color: #c4c4c4;
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: none;
 }
 
@@ -383,7 +403,7 @@ button {
   bottom: 10px;
   display: flex;
   align-items: center;
-  width: 171px;
+  width: 232px;
   height: 56px;
   padding: 0 9px;
   border-radius: 28px;
@@ -411,7 +431,7 @@ button {
 
 .bar .share {
   border-left: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 0 18px 18px 0;
+  border-radius: 0;
 }
 
 .bar button:disabled {

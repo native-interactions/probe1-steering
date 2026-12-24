@@ -65,6 +65,8 @@ test('every person in the catalogue gets a truthful map that holds their films',
     const { tiles } = buildMap({ anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] }, films);
     const shown = ids.filter((i) => tiles.some((t) => t.film.id === i));
     expect(shown.length, name).toBe(ids.length);
+    // Up to four films: at least one of them right beside the middle.
+    if (ids.length <= 4) expect(tiles.some((t) => ids.includes(t.film.id) && Math.hypot(t.x, t.y * 0.866) < 1.1), name).toBe(true);
     expect(tiles.length, name).toBeGreaterThan(30);
     for (const a of tiles) for (const b of tiles) if (a.x - b.x >= 1) expect(a.film.scores[0]).toBeGreaterThanOrEqual(b.film.scores[0]);
   }
@@ -129,6 +131,13 @@ test('funnier is read from the middle of the window, darker from the anchor', ()
     do: 'map',
     spec: around('Baby Driver', { nudges: [{ scale: 'dark', dir: 1 }] }),
   });
+});
+
+test('funnier but slower does both', () => {
+  const map = buildMap(around('Baby Driver'), films);
+  const nudges = [{ scale: 'comedy', dir: 1 }, { scale: 'fast', dir: -1 }] as const;
+  const first = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [...nudges] }, map, { x: 0, y: 0 }, films)!.first;
+  expect(first).toMatchObject({ do: 'map', spec: { nudges: [nudges[1]] }, pan: { x: 2, y: 0 } });
 });
 
 test('a person always gets a new map, and a reading without films does nothing', () => {

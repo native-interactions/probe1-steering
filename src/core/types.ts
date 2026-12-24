@@ -66,4 +66,4 @@ export interface Reading {
 }
 
 /** One of the two things that can happen after a prompt. */
-export type Move = { do: 'pan'; to: Pos; toward: string } | { do: 'map'; spec: MapSpec };
+export type Move = { do: 'pan'; to: Pos; toward: string } | { do: 'map'; spec: MapSpec; pan?: Pos };

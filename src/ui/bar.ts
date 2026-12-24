@@ -41,6 +41,7 @@ export function createBar(hooks: BarHooks) {
     button('exit', 'Exit', hooks.exit, 'Exit'),
     back,
     button('icon share', 'Share', share, icon('share')),
+    h('a', { class: 'about', href: 'about/' }, 'About'),
     note,
   );
   const setHome = (home: boolean) => {

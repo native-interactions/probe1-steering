@@ -67,11 +67,6 @@ export async function startApp(body: HTMLElement) {
       const at = state.map.tiles.find((t) => t.film.id === film.id) ?? state.pan;
       const move = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] }, state.map, at, films)?.first;
       if (!move) return;
-      // A card chip always counts as a step, also when it only moves the view.
-      if (move.do === 'pan') {
-        steps.push(state.map.spec, move.to);
-        frame();
-      }
       carryOut(move);
     },
   });
@@ -106,18 +101,14 @@ export async function startApp(body: HTMLElement) {
     link: () => `${location.origin}${location.pathname}#${encode({ spec: state.map.spec, pan: state.pan })}`,
   });
 
-  /** Breadcrumb and bar as the steps are now. */
-  function frame() {
-    panel.show(steps.steps.map((s) => stepLabel(s.spec, films)));
-    bar.setHome(steps.steps.length === 1);
-  }
   /** Draws the current step. */
   function show() {
     const { spec, pan } = steps.current;
     state.map = buildMap(spec, films);
     state.pan = pan;
     canvas.build();
-    frame();
+    panel.show(steps.steps.map((s) => stepLabel(s.spec, films)));
+    bar.setHome(steps.steps.length === 1);
   }
   function visit(spec: MapSpec, pan?: Pos) {
     steps.push(spec, pan);
@@ -125,7 +116,7 @@ export async function startApp(body: HTMLElement) {
   }
   function carryOut(move: Move) {
     if (move.do === 'pan') canvas.moveTo(move.to);
-    else visit(move.spec);
+    else visit(move.spec, move.pan);
     canvas.focusAt(move.do === 'pan' ? move.to : state.pan);
   }
 
