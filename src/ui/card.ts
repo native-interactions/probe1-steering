@@ -1,6 +1,6 @@
 import { nudgeWord } from '../core/plan';
 import { SCALES, type Film, type Scale } from '../core/types';
-import { colourOf } from './canvas';
+import { colourOf, still } from './canvas';
 import { h } from './dom';
 import { icon } from './icons';
 
@@ -13,7 +13,12 @@ export interface CardHooks {
   moreLike: (film: Film) => void;
   /** Whether "See more like this" would lead anywhere new. */
   canRecentre: (film: Film) => boolean;
+  /** The film's tile when it is in the window: the card grows out of it and goes back into it. */
+  tileOf: (film: Film) => HTMLElement | null;
 }
+
+const GROW_MS = 250;
+const FADE_MS = 150;
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -25,10 +30,79 @@ function why(film: Film) {
 
 export function createCard(hooks: CardHooks) {
   const el = h('dialog', { class: 'card', 'aria-labelledby': 'card-title' });
-  // Emptying the card also stops the trailer.
-  el.addEventListener('close', () => el.replaceChildren());
+  let film: Film;
+  /** The tile that is out of sight while its film is on the card. */
+  let hidden: HTMLElement | null = null;
+  let motions: Animation[] = [];
+
+  /** The card's way in, out of the tile if there is one to grow from. Played backwards it is the way out. */
+  function motion(tile: HTMLElement | null): Animation[] {
+    const fill = 'both' as const;
+    if (!tile || still()) return [el.animate({ opacity: [0, 1] }, { duration: FADE_MS, easing: 'ease-out', fill })];
+    const from = tile.getBoundingClientRect();
+    const to = el.getBoundingClientRect();
+    // At the start the card is as large as the tile and shows only the picture. Its corners scale with it.
+    const scale = from.width / to.width;
+    const x = from.x + from.width / 2 - to.x - to.width / 2;
+    const y = from.y + from.height / 2 - to.y - to.height / 2;
+    const height = `${from.height / scale}px`;
+    const top = el.querySelector<HTMLElement>('.card-top')!;
+    const grow = { duration: GROW_MS, easing: 'ease-out', fill };
+    return [
+      el.animate([{ transform: `translate(${x}px, ${y}px) scale(${scale})`, height }, { transform: 'none', height: `${to.height}px` }], grow),
+      top.animate([{ height }, { height: `${top.offsetHeight}px` }], grow),
+      el.querySelector('.card-art')!.animate({ opacity: [0, 1] }, { ...grow, pseudoElement: '::after' }),
+      // The words and buttons come in the second half.
+      ...[...el.querySelectorAll('.card-head, .close, .card-info')].map((n) => n.animate({ opacity: [0, 0, 1] }, { duration: GROW_MS, fill })),
+    ];
+  }
+
+  const unmove = () => {
+    for (const m of motions) m.cancel();
+    motions = [];
+  };
+
+  /** Closes at once. */
+  function reset() {
+    unmove();
+    el.classList.remove('closing');
+    // Seen again before the dialog closes, so that it can take the focus back.
+    hidden?.style.removeProperty('visibility');
+    hidden = null;
+    if (el.open) el.close();
+    // Emptying the card also stops the trailer.
+    el.replaceChildren();
+  }
+
+  /** Closes the way it opened, from wherever the opening has got to. */
+  function shut() {
+    if (!el.open || el.classList.contains('closing')) return;
+    el.classList.add('closing');
+    const opening = motions[0];
+    const reached = opening?.playState === 'running' ? Number(opening.currentTime) : Infinity;
+    unmove();
+    motions = motion(el.querySelector('iframe') ? null : hooks.tileOf(film));
+    for (const m of motions) {
+      m.currentTime = Math.min(reached, Number(m.effect!.getTiming().duration));
+      m.reverse();
+    }
+    motions[0].onfinish = reset;
+  }
+
+  // The browser may close the dialog on its own. A late event must not empty a card opened since.
+  el.addEventListener('close', () => !el.open && reset());
+  // Kept from the dialog, which would close without the way back.
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    shut();
+  });
+  el.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    shut();
+  });
   // The content fills the dialog, so only the backdrop has the dialog itself as target.
-  el.addEventListener('click', (e) => e.target === el && el.close());
+  el.addEventListener('click', (e) => e.target === el && shut());
 
   const button = (attrs: Record<string, string>, act: () => void, ...kids: (Node | string)[]) => {
     const node = h('button', { type: 'button', ...attrs }, ...kids);
@@ -39,7 +113,7 @@ export function createCard(hooks: CardHooks) {
     button(
       { class: 'tag', title, 'aria-label': title },
       () => {
-        el.close();
+        reset();
         act();
       },
       text,
@@ -47,17 +121,21 @@ export function createCard(hooks: CardHooks) {
   const row = (heading: string, chips: Node[]) =>
     h('div', { class: 'row' }, h('h3', {}, heading), h('div', { class: 'tags' }, ...chips));
 
-  function open(film: Film) {
+  function open(of: Film) {
+    reset();
+    film = of;
     const art = h('div', { class: 'card-art' });
     art.style.backgroundColor = colourOf(film.id);
     if (film.picture) {
+      // The size the tile has loaded stands in until the large one is there.
+      art.style.backgroundImage = `url(https://image.tmdb.org/t/p/w780${film.picture})`;
       const img = h('img', { alt: '' });
       img.addEventListener('error', () => img.remove());
       img.src = `https://image.tmdb.org/t/p/w1280${film.picture}`;
       art.append(img);
     }
 
-    const close = button({ class: 'close', 'aria-label': 'Close', autofocus: '' }, () => el.close(), icon('close', 14));
+    const close = button({ class: 'close', 'aria-label': 'Close', autofocus: '' }, shut, icon('close', 14));
     const time = film.runtime ? ` ${Math.floor(film.runtime / 60)}h ${film.runtime % 60}m` : '';
     const mark = button({ class: 'mark-button', 'aria-label': 'Bookmark', 'aria-pressed': String(hooks.isSaved(film)) }, () => {
       hooks.toggleSaved(film);
@@ -77,6 +155,7 @@ export function createCard(hooks: CardHooks) {
             referrerpolicy: 'strict-origin-when-cross-origin',
           });
           frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1`;
+          unmove();
           art.replaceWith(frame);
           top.classList.add('playing');
           // Not the player: Escape pressed inside it would not close the card.
@@ -114,14 +193,19 @@ export function createCard(hooks: CardHooks) {
     if (hooks.canRecentre(film)) {
       info.append(
         button({ class: 'more' }, () => {
-          el.close();
+          reset();
           hooks.moreLike(film);
         }, 'See more like this'),
       );
     }
 
     el.replaceChildren(top, close, info);
-    if (!el.open) el.showModal();
+    el.showModal();
+    hidden = hooks.tileOf(film);
+    motions = motion(hidden);
+    if (hidden) hidden.style.visibility = 'hidden';
+    // Nothing is held once it is open, so that the card is free to change.
+    motions[0].onfinish = unmove;
   }
 
   return { el, open };

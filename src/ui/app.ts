@@ -54,6 +54,7 @@ export async function startApp(body: HTMLElement) {
   });
 
   const card = createCard({
+    tileOf: (film) => canvas.tileOf(film.id),
     isSaved: (film) => saved.has(film.id),
     toggleSaved: (film) => {
       if (!saved.delete(film.id)) saved.add(film.id);

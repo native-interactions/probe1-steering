@@ -627,7 +627,11 @@ main {
   inset: 43px 0 0;
 }
 
-body:has(dialog[open]) main {
+main {
+  transition: filter 250ms ease-out;
+}
+
+body:has(dialog[open]:not(.closing)) main {
   filter: blur(14px) brightness(0.3);
 }
 
@@ -665,6 +669,11 @@ body:has(dialog[open]) main {
   height: min(320px, 50vh);
   background: #000;
   color: #fff;
+}
+
+.card-art {
+  background-position: center;
+  background-size: cover;
 }
 
 .card-art,
@@ -881,5 +890,9 @@ body:has(dialog[open]) main {
 
   .loading::before {
     content: none;
+  }
+
+  main {
+    transition-duration: 150ms;
   }
 }

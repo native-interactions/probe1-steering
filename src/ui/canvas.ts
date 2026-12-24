@@ -22,7 +22,7 @@ const END_NEAR = 1.7;
 const END_HOLD = 0.35;
 const EMPTY_OPACITY = [0.9, 0.45, 0.18];
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export interface CanvasState {
   map: FilmMap;
@@ -201,7 +201,11 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     if (guess) button.append(h('span', { class: 'guess' }, 'Or this?'));
     const { anchor } = state.map.spec;
     if (anchor.kind === 'group' && anchor.ids.includes(film.id)) button.append(h('span', { class: 'guess own' }, anchor.label));
-    button.addEventListener('click', () => hooks.openFilm(film));
+    button.addEventListener('click', () => {
+      // Not every browser focuses a clicked button, and the card gives the focus back to where it was.
+      button.focus({ preventScroll: true });
+      hooks.openFilm(film);
+    });
     button.addEventListener('focus', () => {
       if (!button.matches(':focus-visible')) return;
       const box = offsetBox({ x, y });
@@ -404,5 +408,12 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
         node.append(h('span', { class: 'guess asked' }, 'Or this?'));
   }
 
-  return { el, build, moveTo, focusAt, mark };
+  /** The film's tile, when it is to be seen in the window. */
+  function tileOf(id: string) {
+    const node = items.find((i) => i.node.dataset.film === id)?.node;
+    const box = node?.getBoundingClientRect();
+    return node && box && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight ? node : null;
+  }
+
+  return { el, build, moveTo, focusAt, mark, tileOf };
 }
