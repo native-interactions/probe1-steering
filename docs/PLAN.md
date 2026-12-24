@@ -4,7 +4,7 @@
 **Goal:** a working proof of concept of Felix's pattern, a film canvas you pan and a prompt that is read in the open, live on GitHub Pages at as little running cost as possible.
 **How to use it:** Claude Code runs through the phases on its own (Felix, 2026-12-23). The rules for that are in Part 0. Lines marked **Felix** in Part 4 are handled as Part 0 says: most become notes for his review, a few are real stops.
 
-> **Pointer: Stop 3 (launch), 2026-12-24, Felix's feedback round 1 is built, F9 (Phase 8, the larger catalogue) included: 744 films, maps of 90. Open on Felix's word: deploy the relay again, so that it knows the 744 films (`DAILY_LIMIT` 115). Then Felix reads `docs/REVIEW.md`, and 6.3, 6.4 and Phase 7 follow.**
+> **Pointer: Stop 3 (launch), 2026-12-24, Felix's feedback round 1 is built, F9 (Phase 8, the larger catalogue) included: 744 films, maps of 90. The relay is deployed with the 744 films (`DAILY_LIMIT` 115). Open on Felix's word: push, so that the live page gets the 744 films too. Then Felix reads `docs/REVIEW.md`, and 6.3, 6.4 and Phase 7 follow.**
 
 Marks: ◇ = checked by Claude at the source named in Part 6, waiting for Felix. ○ = not checked.
 

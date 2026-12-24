@@ -51,4 +51,4 @@ The lists to look at are in `docs/scale-sheets.md`: how the runs agreed, the 27 
 20. **The 30 test prompts on the 744 films: 29 of 32 as expected**, as before. Missed: Parasite from its description (no film found), Ocean's Eleven found but not marked sure, and one answer failed with the model not available.
 21. **The new films pull the Home map.** Around Baby Driver are now also Die Hard, Raiders of the Lost Ark and Police Story. Please look whether Home still looks like your reference.
 
-**Your step:** the live relay still has the 317 films baked in. Until it is deployed again, prompts on the live page cannot find the new films. Say the word and I deploy it (`npx wrangler deploy -c worker/wrangler.jsonc`).
+**Your step:** the relay is deployed with the 744 films (2026-12-24). The live page still shows the 317 until this is pushed. Until then a prompt on the live page can name a film the page does not have.
