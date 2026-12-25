@@ -599,23 +599,32 @@ button.tile:hover .title,
 }
 
 .exit[hidden],
-.panel:not(.active) .smaller {
+.chat-row[hidden] {
   display: none;
 }
 
-/* Larger than its row, into the free space around it, so that the row keeps its height. */
-.smaller {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  margin: -4px -4px -4px auto;
+/* Quiet words under the head: the conversation as a whole. */
+.chat-row {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  margin: -4px 0 6px;
 }
 
-/* The area that can be pressed: 44 px. */
-.smaller::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
+.chat-row button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 18px;
+  background: none;
+  color: #d4d4d4;
+  font-size: max(0.93em, 12px);
+}
+
+.chat-row .size {
+  margin-left: auto;
 }
 
 .active .head {

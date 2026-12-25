@@ -86,7 +86,7 @@ test('an end under the panel stays silent until the panel makes room', async ({ 
   await page.mouse.move(700, 600, { steps: 3 });
   await page.mouse.up();
   await expect(end).toBeHidden();
-  await page.getByRole('button', { name: 'Make the conversation small' }).click();
+  await page.getByRole('button', { name: 'Hide chat' }).click();
   await expect(end).toBeVisible();
 });
 
@@ -143,7 +143,7 @@ test('a typed direction makes its label grow, a new view does not, and beside th
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   await page.waitForTimeout(100);
   expect(await sizes(page)).toEqual([12, 12, 12, 12]);
-  await page.getByRole('button', { name: 'Make the conversation small' }).click();
+  await page.getByRole('button', { name: 'Hide chat' }).click();
   await expect.poll(async () => (await left.boundingBox())!.x).toBe(8);
 });
 

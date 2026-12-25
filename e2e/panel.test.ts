@@ -88,9 +88,12 @@ test('a button makes it small, a click on it makes it large again at the latest 
   for (const title of ['Gladiator', 'Jaws', 'Alien', 'Heat', 'Up', 'Shrek']) await ask(page, title);
   const atEnd = () => talk(page).evaluate((t) => t.scrollHeight - t.clientHeight - t.scrollTop < 2 && t.scrollHeight > t.clientHeight);
   await talk(page).evaluate((t) => (t.scrollTop = 0));
-  await page.getByRole('button', { name: 'Make the conversation small' }).click();
+  await page.getByRole('button', { name: 'Hide chat' }).click();
   await expect(page.locator(panel)).not.toHaveClass(/active/);
-  await expect(page.getByRole('button', { name: 'Make the conversation small' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Hide chat' })).toBeHidden();
+  await page.getByRole('button', { name: 'Show chat' }).click();
+  await expect(page.locator(panel)).toHaveClass(/active/);
+  await page.getByRole('button', { name: 'Hide chat' }).click();
   await field(page).click();
   await expect(page.locator(panel)).toHaveClass(/active/);
   expect(await atEnd()).toBe(true);
@@ -100,22 +103,20 @@ test('a button makes it small, a click on it makes it large again at the latest 
   expect(await atEnd()).toBe(true);
 });
 
-test('the buttons in the head row are large enough to hit, and its free part makes the conversation small', async ({ page }) => {
+test('Hide chat stands under the head after the first exchange, and the free part of the head does the same', async ({ page }) => {
+  await expect(page.locator('.chat-row')).toBeHidden();
   await ask(page, 'Gladiator');
-  const smaller = page.getByRole('button', { name: 'Make the conversation small' });
+  const hide = page.getByRole('button', { name: 'Hide chat' });
   const size = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!;
-  expect(await size('Make the conversation small')).toMatchObject({ width: 40, height: 40 });
+  expect((await size('Hide chat')).height).toBe(36);
+  await expect(hide).toHaveCSS('font-size', await page.locator('.suggest button').first().evaluate((b) => getComputedStyle(b).fontSize));
   expect(await size('Close and go back')).toMatchObject({ width: 32, height: 32 });
-  // One pixel outside the circle still counts.
-  const box = (await smaller.boundingBox())!;
-  await page.mouse.click(box.x + 20, box.y - 1);
-  await expect(page.locator(panel)).not.toHaveClass(/active/);
-  await page.locator('.try').click();
-  await expect(page.locator(panel)).toHaveClass(/active/);
-  await page.mouse.click(box.x - 20, box.y + 20);
+  const head = (await page.locator('.head').boundingBox())!;
+  const free = [head.x + head.width - 5, head.y + head.height / 2] as const;
+  await page.mouse.click(...free);
   await expect(page.locator(panel)).not.toHaveClass(/active/);
   // On the small panel the same place opens it, as any other does.
-  await page.mouse.click(box.x - 20, box.y + 20);
+  await page.mouse.click(...free);
   await expect(page.locator(panel)).toHaveClass(/active/);
 });
 

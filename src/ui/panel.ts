@@ -26,15 +26,18 @@ export function createPanel(hooks: PanelHooks) {
   const exit = h('button', { type: 'button', class: 'exit', 'aria-label': 'Close and go back', title: 'Close and go back' }, icon('close', 16));
   exit.addEventListener('click', () => hooks.close());
 
-  const smaller = h('button', { type: 'button', class: 'exit smaller', 'aria-label': 'Make the conversation small', title: 'Make the conversation small' }, icon('minus', 20));
-  const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit, smaller);
-  head.addEventListener('click', (e) => {
-    // The button, or the free part of its row.
-    if (!el.classList.contains('active') || !(e.target === head || smaller.contains(e.target as Node))) return;
+  const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit);
+  const size = h('button', { type: 'button', class: 'size' });
+  /** From the first exchange on. */
+  const chat = h('div', { class: 'chat-row', hidden: '' }, size);
+  const small = (e: Event) => {
+    if (!el.classList.contains('active')) return;
     e.stopPropagation(); // any other click on the panel makes it large
     active(false);
-    here.focus({ preventScroll: true });
-  });
+  };
+  size.addEventListener('click', small);
+  // The free part of the head row does the same.
+  head.addEventListener('click', (e) => e.target === head && small(e));
 
   // One line that grows with what is typed.
   const field = h('textarea', { id: 'prompt', rows: '1', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
@@ -83,13 +86,15 @@ export function createPanel(hooks: PanelHooks) {
   toggle.setAttribute('aria-expanded', 'false');
   const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
 
-  const el = h('header', { class: 'glass panel' }, head, form, words, chips, saved);
+  const el = h('header', { class: 'glass panel' }, head, chat, form, words, chips, saved);
 
   let talked = false;
   let rests = false;
   const active = (on: boolean) => {
     const was = el.classList.contains('active');
     const large = el.classList.toggle('active', on && talked);
+    chat.hidden = !talked;
+    size.replaceChildren(large ? 'Hide chat' : 'Show chat', icon(large ? 'up' : 'down', 16));
     // It always opens at the latest line.
     const talk = el.querySelector('.talk');
     if (large && !was && talk) talk.scrollTop = talk.scrollHeight;

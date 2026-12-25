@@ -115,7 +115,7 @@ for (const view of ['Home', 'Bill Murray'].filter((v) => !onlyView || v === only
     if (view !== 'Home') await ask(view);
     if (chat === 'open') await ask('something with a fish');
     await page.waitForTimeout(1000);
-    if (chat === 'closed' && view !== 'Home') await page.getByRole('button', { name: 'Make the conversation small' }).click();
+    if (chat === 'closed' && view !== 'Home') await page.getByRole('button', { name: 'Hide chat' }).click();
     await note(page, `${view}, first scroll`, await scroll(page));
     // The pictures are there from here on.
     await page.waitForTimeout(1000);
