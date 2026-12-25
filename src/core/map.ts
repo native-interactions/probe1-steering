@@ -4,7 +4,6 @@ const MAP_SIZE = 90;
 /** How far one nudge shifts the anchor on a hidden scale. */
 export const NUDGE_STEP = 40;
 
-const HIDDEN = SCALES.map((_, i) => i).slice(2);
 const clamp = (v: number) => Math.min(99, Math.max(0, v));
 
 /** What a film is about, against the seven moods: tuned on ten well-known films, so that both weigh about the same (docs/REVIEW.md). */
@@ -32,12 +31,14 @@ function about(films: Film[]): About {
 export function unlike(spec: MapSpec, films: Film[]): (film: Film) => number {
   const origin = anchorScores(spec, films);
   const asked = new Set(spec.nudges.map((n) => SCALES.indexOf(n.scale)));
+  // Comedy and action are for the places. They choose films only when the visitor has asked for more or less of them.
+  const measured = SCALES.map((_, i) => i).filter((i) => i > 1 || asked.has(i));
   const { rarity, weight } = about(films);
   const members = anchorFilms(spec.anchor, films);
   const said = new Map<string, number>();
   for (const m of members) for (const k of m.keywords) said.set(k, (said.get(k) ?? 0) + rarity.get(k)! / Math.sqrt(weight.get(m.id)!));
   return (f) => {
-    const mood = Math.hypot(...HIDDEN.map((i) => (f.scores[i] - origin[i]) * (asked.has(i) ? ASKED : 1)));
+    const mood = Math.hypot(...measured.map((i) => (f.scores[i] - origin[i]) * (asked.has(i) ? ASKED : 1)));
     let genres = 0;
     for (const m of members) {
       const same = f.genres.filter((g) => m.genres.includes(g)).length;
@@ -76,10 +77,10 @@ function cut<T>(list: T[], size: number): T[][] {
  */
 export function buildMap(spec: MapSpec, films: Film[]): FilmMap {
   const { anchor } = spec;
-  const origin = anchorScores(spec, films);
-  const [comedy, action] = origin;
-  // Runner-ups and a person's or a wish's own films are always among the films of the map.
-  const first = (f: Film) => spec.guesses.includes(f.id) || (anchor.kind === 'group' && anchor.ids.includes(f.id));
+  // Places are measured from the anchor as it is, also when funnier films were asked for.
+  const [comedy, action] = anchorScores({ ...spec, nudges: [] }, films);
+  // A person's or a mood's own films are always among the films of the map.
+  const first = (f: Film) => anchor.kind === 'group' && anchor.ids.includes(f.id);
   const far = unlike(spec, films);
   const near = films
     .filter((f) => anchor.kind !== 'film' || f.id !== anchor.id)
@@ -113,22 +114,59 @@ export function buildMap(spec: MapSpec, films: Film[]): FilmMap {
         // The middle column goes to the film closest to the anchor in comedy.
         const off = (f: Film | undefined) => (f ? Math.abs(f.scores[0] - comedy) : Infinity);
         const film = (off(right[0]) < off(left[0]) ? right : left).shift()!;
-        tiles.push({ film, x: 0, y, guess: false });
+        tiles.push({ film, x: 0, y });
       }
     }
-    right.forEach((film, i) => tiles.push({ film, x: start + i, y, guess: false }));
-    left.forEach((film, i) => tiles.push({ film, x: -start - i, y, guess: false }));
+    right.forEach((film, i) => tiles.push({ film, x: start + i, y }));
+    left.forEach((film, i) => tiles.push({ film, x: -start - i, y }));
   };
-  if (anchor.kind === 'film') tiles.push({ film: films.find((f) => f.id === anchor.id)!, x: 0, y: 0, guess: false });
+  if (anchor.kind === 'film') tiles.push({ film: films.find((f) => f.id === anchor.id)!, x: 0, y: 0 });
   row(middle, 0);
   cut(more, size).forEach((list, i) => row(list, i + 1));
   cut(less, size).forEach((list, i) => row(list, -i - 1));
-  for (const t of tiles) t.guess = spec.guesses.includes(t.film.id) && !(t.x === 0 && t.y === 0);
   return { spec, tiles };
 }
 
 /** How far apart two places on the grid are, in tiles. */
 export const radius = (p: Pos) => Math.hypot(p.x, p.y * 0.866);
+
+/** The films a view is about: a person's, a kind's or a mood's own. None around a film. */
+export const marked = ({ spec: { anchor }, tiles }: FilmMap) => (anchor.kind === 'group' ? tiles.filter((t) => anchor.ids.includes(t.film.id)) : []);
+
+/**
+ * Where the view may go: anywhere between the outermost places, across free ones too, and one tile beyond.
+ * Returns the function that keeps a position inside.
+ */
+export function limits(places: Pos[]): (p: Pos) => Pos {
+  // Rows are nearer to each other than columns, see radius().
+  const flat = (p: Pos) => ({ x: p.x, y: p.y * 0.866 });
+  const side = (a: Pos, b: Pos, c: Pos) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const sorted = places.map(flat).sort((a, b) => a.x - b.x || a.y - b.y);
+  const half = (points: Pos[]) => {
+    const line: Pos[] = [];
+    for (const p of points) {
+      while (line.length > 1 && side(line.at(-2)!, line.at(-1)!, p) <= 0) line.pop();
+      line.push(p);
+    }
+    return line.slice(0, -1);
+  };
+  const rim = [...half(sorted), ...half([...sorted].reverse())];
+  if (!rim.length) rim.push(sorted[0]);
+  return (at) => {
+    const p = flat(at);
+    if (rim.length > 2 && rim.every((a, i) => side(a, rim[(i + 1) % rim.length], p) >= 0)) return at;
+    const near = rim
+      .map((a, i) => {
+        const b = rim[(i + 1) % rim.length];
+        const long = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1;
+        const t = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / long));
+        return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+      })
+      .reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a));
+    const d = Math.hypot(p.x - near.x, p.y - near.y);
+    return d <= 1 ? at : { x: near.x + (p.x - near.x) / d, y: (near.y + (p.y - near.y) / d) / 0.866 };
+  };
+}
 
 /** The free places of the grid within three rings of a film, with the ring of the nearest film. */
 export function freePlaces(map: FilmMap): (Pos & { ring: number })[] {

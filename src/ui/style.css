@@ -6,7 +6,7 @@ body {
 }
 
 button,
-input {
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -140,12 +140,15 @@ button {
   margin-bottom: 0.4em;
 }
 
-.guess {
+/* A person's, a kind's or a mood's own films carry its name, on the tile's upper edge, clear of the title in the picture. */
+.own {
   position: absolute;
   top: 0;
   left: 50%;
-  /* On the tile's upper edge, clear of the title in the picture. */
   translate: -50% -50%;
+  max-width: 80%;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 0.3em 0.9em;
   border-radius: 2em;
   background: #fff;
@@ -153,30 +156,54 @@ button {
   font-size: 1em;
   font-weight: 600;
   white-space: nowrap;
-}
-
-/* Above the film's own name, not on it. */
-.own ~ .asked {
-  translate: -50% -170%;
-}
-
-/* A person's, a kind's or a wish's own films carry its name. */
-.own {
-  max-width: 80%;
-  box-sizing: border-box;
-  overflow: hidden;
   text-overflow: ellipsis;
-  background: #333;
-  color: #fff;
+}
+
+/* The films around them step back. */
+.dim .art {
+  filter: brightness(0.35) saturate(0.6);
+  transition: filter 150ms;
+}
+
+.dim:hover .art,
+.dim:focus-visible .art {
+  filter: none;
 }
 
 .group {
   overflow-wrap: anywhere;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
   box-sizing: border-box;
+  padding: 1em 1.4em;
   background: rgb(255 255 255 / 0.04);
   border: 1px solid rgb(255 255 255 / 0.16);
+}
+
+.group .count {
+  color: #c4c4c4;
+  font-size: 0.9em;
+}
+
+.to-films {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em;
+  max-height: 6.6em;
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* Room for the focus ring. */
+  padding: 0.3em;
+}
+
+.to-films .pill {
+  min-height: 0;
+  padding: 0.3em 0.7em;
+  font-size: max(0.78em, 12px);
 }
 
 .tile.chips {
@@ -332,173 +359,323 @@ button {
   left: 10px;
   z-index: 1;
   box-sizing: border-box;
-  background: rgb(48 48 48 / 0.72);
+  background: rgb(36 36 36 / 0.85);
   border: 1px solid rgb(255 255 255 / 0.1);
   backdrop-filter: blur(24px) saturate(1.4);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
 }
 
 .panel {
-  top: 53px;
-  width: 254px;
-  padding: 9px;
-  border-radius: 26px;
+  --base: clamp(14px, 0.35vw + 9.5px, 17px);
+  top: 55px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  width: clamp(290px, 23.4vw, 380px);
+  padding: 12px;
+  border-radius: 22px;
+  font-size: var(--base);
+  transition:
+    width 200ms ease-out,
+    height 200ms ease-out;
+}
+
+/* It ends where the middle tile begins, and is about half as high as the window. */
+.panel.active {
+  width: clamp(330px, 35.2vw - 12px, 560px);
+  height: max(60vh, 380px);
+}
+
+.round {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.12);
 }
 
 .head {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.mark {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 0.1);
-}
-
-.mark img {
-  width: 20px;
-  height: 20px;
-}
-
-.crumbs {
-  display: flex;
-  flex: 1;
   align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.trail {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: auto hidden;
-  scrollbar-width: none;
-  white-space: nowrap;
-  font-size: 14px;
-}
-
-.trail.faded:not(:focus-within) {
-  mask-image: linear-gradient(to right, transparent, #000 28px);
-}
-
-.trail > * {
-  flex: none;
-}
-
-.head .home,
-.trail button {
-  display: grid;
-  place-items: center;
-  min-height: 28px;
-  padding: 0 2px;
-  background: none;
-  border-radius: 6px;
-  color: #c4c4c4;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .head .home {
-  flex: none;
+  width: 32px;
+  height: 32px;
+  background: none;
 }
 
-.head .home[hidden],
-.head .clear[hidden] {
-  display: none;
+.here {
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px;
+  border-radius: 6px;
+  background: none;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/* Outside the scrolling steps, so that it is always in view. */
-.head .clear {
+.exit {
   flex: none;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.14);
   color: #d4d4d4;
 }
 
-.trail :focus-visible {
-  outline-offset: -3px;
-}
-
-.trail .here {
-  color: #fff;
-  font-weight: 600;
-}
-
-.trail .sep {
-  color: #a8a8a8;
-}
-
-.panel form {
-  display: flex;
-  gap: 8px;
-}
-
-.panel input,
-.go {
-  height: 36px;
-  box-sizing: border-box;
-  border-radius: 18px;
-}
-
-.panel input {
-  width: 150px;
-  padding: 0 15px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.05);
-  font-size: 12.5px;
-}
-
-.panel input::placeholder {
-  color: #a8a8a8;
-}
-
-.go {
-  width: 76px;
-  background: rgb(255 255 255 / 0.28);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.examples {
-  margin-top: 9px;
-  padding-top: 5px;
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-  animation: appear 150ms;
-}
-
-.examples[hidden] {
+.exit[hidden] {
   display: none;
 }
 
-.examples button {
-  display: block;
-  width: 100%;
-  padding: 6px 16px;
-  border-radius: 10px;
-  background: none;
+/* What was said */
+
+.talk {
+  display: none;
+}
+
+.active .talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin: 0 -12px;
+  padding: 4px 14px 14px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.16);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+  line-height: 1.45;
+}
+
+/* The latest line stands right above the prompt line. */
+.turn:first-child {
+  margin-top: auto;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.turn p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.said {
+  align-self: flex-end;
+  max-width: 85%;
+  box-sizing: border-box;
+  padding: 7px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.turn:not(:last-child) {
+  color: #b0b0b0;
+}
+
+.guess-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: fit-content;
+  padding: 11px 13px;
+  border: 1px dashed rgb(255 255 255 / 0.55);
+  border-radius: 14px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aside {
+  color: #c4c4c4;
+  font-size: max(0.86em, 12px);
+}
+
+.pill {
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 5px 12px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.04);
+  font-size: max(0.93em, 12px);
   text-align: left;
-  font-size: 12.5px;
 }
 
-.examples button:hover {
+.pill.yes {
+  border-color: #fff;
+  background: #fff;
+  color: #141414;
+  font-weight: 600;
+}
+
+.pill.undo {
+  min-height: 28px;
+  margin-left: 6px;
+  padding: 2px 11px;
+}
+
+.undo svg {
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Three pixels, like the mark. */
+.dots {
+  display: flex;
+  gap: 4px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  background: #fff;
+  animation: dot 1.2s steps(2, jump-none) infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 400ms;
+}
+
+@keyframes dot {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* The prompt line */
+
+.panel form {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.active form {
+  padding-top: 10px;
+}
+
+.panel textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 132px;
+  box-sizing: border-box;
+  padding: 11px 15px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 22px;
   background: rgb(255 255 255 / 0.08);
+  font: inherit;
+  color: inherit;
+  line-height: 20px;
+  resize: none;
+  scrollbar-width: none;
 }
 
-.examples button:focus-visible {
-  outline-offset: -3px;
+.panel textarea::placeholder {
+  color: #c4c4c4;
+  white-space: nowrap;
+}
+
+.round.send {
+  border-color: #fff;
+  background: #fff;
+  color: #141414;
+}
+
+.die svg {
+  transition: rotate 150ms;
+}
+
+.die:hover svg,
+.die:focus-visible svg {
+  rotate: 16deg;
+}
+
+.die.rolled svg {
+  animation: roll 450ms ease-out;
+}
+
+@keyframes roll {
+  to {
+    rotate: 376deg;
+  }
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 1;
+  translate: -50%;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #000;
+  font-size: 13px;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.die:hover .tip,
+.die:focus-visible .tip {
+  visibility: visible;
+}
+
+.try {
+  margin: 10px 4px 6px;
+  color: #c4c4c4;
+  font-size: max(0.86em, 12px);
+}
+
+.active .try {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.suggest {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.active .suggest {
+  margin-top: 10px;
+}
+
+.suggest .pill {
+  max-width: 100%;
 }
 
 .bar {
@@ -522,17 +699,31 @@ button {
 
 .maps button {
   flex: none;
-  width: 72px;
   padding: 0;
   border-radius: 10px;
   background: none;
-  color: #bbb;
-  font-size: 11.5px;
+  color: #c4c4c4;
+  font-size: 12px;
 }
 
-.maps button[aria-current] {
+.maps [hidden] {
+  display: none;
+}
+
+.view {
+  width: 72px;
+}
+
+.maps .view[aria-current] {
   width: 96px;
   color: #fff;
+}
+
+.maps .more-views {
+  align-self: center;
+  min-width: 32px;
+  height: 32px;
+  background: rgb(255 255 255 / 0.12);
 }
 
 .thumb {
@@ -567,95 +758,39 @@ button {
   text-overflow: ellipsis;
 }
 
-.maps .sep {
-  flex: none;
-  align-self: center;
-  margin-bottom: 18px;
-  color: #a8a8a8;
-}
-
-/* reading block */
-
-.reading {
-  position: relative;
-  max-height: calc(100vh - 340px);
-  overflow-y: auto;
-  margin-top: 9px;
-  padding: 10px 30px 4px 8px;
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.reading p {
-  margin: 0 0 6px;
-  overflow-wrap: anywhere;
-}
-
-.reading .aside {
-  color: #c4c4c4;
-  font-size: 12px;
-}
-
-.reading .others {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-
-.others .chip {
-  background: rgb(255 255 255 / 0.05);
-  border-color: rgb(255 255 255 / 0.1);
-  font-size: 11.5px;
-}
-
-.choices {
-  display: flex;
-  gap: 6px;
-  margin: 10px -22px 2px 0;
-}
-
-.choices button {
-  height: 32px;
-  border-radius: 16px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.do {
-  width: 66px;
-  background: #fff;
-  color: #141414;
-}
-
-.flip {
-  padding: 0 14px;
-  background: rgb(255 255 255 / 0.12);
-}
-
-.dismiss {
+/* A nudged view shows the same film, so its picture says what is different. */
+.word {
   position: absolute;
-  top: 8px;
-  right: 2px;
+  inset: auto 0 0;
+  overflow: hidden;
+  padding: 1px 4px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card-name {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: none;
-  color: #c4c4c4;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 2px 4px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .saved {
   margin-top: 6px;
-}
-
-.saved .chip {
-  background: none;
-  border-color: rgb(255 255 255 / 0.1);
-  color: #d4d4d4;
-  font-size: 11.5px;
 }
 
 .saved-list {
@@ -945,8 +1080,19 @@ body:has(dialog[open]:not(.closing)) main {
 @media (prefers-reduced-motion: reduce) {
   .tile,
   .art,
-  .examples {
+  .dots i,
+  .die.rolled svg {
     animation: none;
+  }
+
+  .panel,
+  .die svg {
+    transition: none;
+  }
+
+  .die:hover svg,
+  .die:focus-visible svg {
+    rotate: none;
   }
 
   .loading::before {

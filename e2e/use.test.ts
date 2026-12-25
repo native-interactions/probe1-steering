@@ -1,231 +1,177 @@
-import { expect, test, type Page } from './stubs';
+import { answer, ask, at, canvas, expect, field, home, relay, suggestion, test } from './stubs';
 
-const canvas = (page: Page) => page.locator('#canvas');
-const at = async (page: Page) => `${await canvas(page).getAttribute('data-x')},${await canvas(page).getAttribute('data-y')}`;
-const field = (page: Page) => page.getByRole('textbox', { name: 'I am looking for' });
-const reading = (page: Page) => page.locator('.reading');
-const ask = async (page: Page, text: string) => {
-  await field(page).fill(text);
-  await field(page).press('Enter');
-};
+test.beforeEach(({ page }) => home(page));
+const undo = 'Undo';
 
-/** The relay, answering with one reading or a status. Returns the bodies it got. */
-async function relay(page: Page, answer: object | number) {
-  const asked: unknown[] = [];
-  await page.route('http://relay.test/read', (route) => {
-    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' };
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    asked.push(route.request().postDataJSON());
-    return route.fulfill(typeof answer === 'number' ? { status: answer, headers } : { json: answer, headers });
-  });
-  return asked;
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-});
-
-test('an exact title needs no relay, nothing moves before Go, and Enter carries it out', async ({ page }) => {
-  const asked = await relay(page, 503);
-  await ask(page, 'Gladiator');
-  await expect(reading(page)).toContainText('You mean “Gladiator”.');
-  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeFocused();
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  expect(await at(page)).toBe('0.000,0.000');
+test('an exact title needs no relay, acts at once, and Undo goes back to exactly where the visitor was', async ({ page }) => {
+  const asked = await relay(page, { status: 503, error: '' });
+  await page.keyboard.press('ArrowRight');
   const before = await at(page);
-  const there = (await reading(page).textContent())!.includes('It is on this map');
-  await page.keyboard.press('Enter');
-  await expect(reading(page)).toHaveCount(0);
+  await ask(page, 'Gladiator');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await expect(answer(page)).toContainText('Films like ‘Gladiator’.');
   await expect(field(page)).toHaveValue('');
-  if (there) await expect.poll(() => at(page)).not.toBe(before);
-  else await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await expect(page.locator('[data-film="gladiator-2000"]')).toBeFocused();
+  // Dragging does not change where Undo leads.
+  await page.keyboard.press('ArrowLeft');
+  await page.getByRole('button', { name: undo }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  expect(await at(page)).toBe(before);
+  await expect(page.getByRole('navigation', { name: 'History' })).toBeHidden();
+  await expect(page.getByRole('button', { name: undo })).toHaveCount(0);
   expect(asked).toEqual([]);
 });
 
-test('a guess from the relay: the other choice acts, and a new map shows the runner-ups', async ({ page }) => {
-  const asked = await relay(page, {
-    kind: 'film',
-    sure: false,
-    label: 'The Devil Wears Prada',
-    films: ['the-devil-wears-prada-2006', 'gladiator-2000'],
-    nudges: [],
-  });
-  await ask(page, 'assistant to a terrifying fashion boss');
-  await expect(reading(page)).toContainText('This sounds like “The Devil Wears Prada”. It is a guess.');
-  expect(asked).toEqual([{ prompt: 'assistant to a terrifying fashion boss', anchor: 'Baby Driver', middle: 'Baby Driver' }]);
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  // Whichever of the two choices builds a map.
-  const stays = await reading(page).getByRole('button', { name: 'Stay on this map' }).count();
-  await reading(page).getByRole('button', { name: stays ? 'Go' : 'Build a new map', exact: true }).click();
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'the-devil-wears-prada-2006');
-  await expect(page.locator('.tile .guess', { hasText: 'Or this?' })).toBeVisible();
+test('a film that is in view becomes the new middle too', async ({ page }) => {
+  await ask(page, 'Point Break');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'point-break-1991');
 });
 
-test('the other choice keeps the current map, and Escape dismisses', async ({ page }) => {
-  await relay(page, { kind: 'person', sure: true, label: 'Ridley Scott', films: ['gladiator-2000'], nudges: [] });
-  await ask(page, 'something by that director');
-  await expect(reading(page)).toContainText('A new map is built around Ridley Scott. The films with or by them are marked.');
-  await reading(page).getByRole('button', { name: 'Stay on this map' }).click();
-  await expect(reading(page)).toHaveCount(0);
+test('an unsure guess waits, a button confirms it, and the other film is one click away', async ({ page }) => {
+  const asked = await relay(page, { kind: 'film', sure: false, label: 'Before Sunrise', films: ['before-sunrise-1995', 'lost-in-translation-2003'], nudges: [] });
+  await ask(page, 'two people talk all night in a city');
+  await expect(answer(page)).toContainText('This could be ‘Before Sunrise’. It is a guess.');
+  expect(asked).toEqual([{ prompt: 'two people talk all night in a city', anchor: 'Baby Driver', middle: 'Baby Driver', last: '' }]);
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  await ask(page, 'something by that director');
-  await expect(reading(page)).toContainText('Ridley Scott');
-  await page.keyboard.press('Escape');
-  await expect(reading(page)).toHaveCount(0);
-});
-
-test('the second button says where it leads, and the breadcrumb returns to the middle', async ({ page }) => {
-  await ask(page, 'Ridley Scott');
-  await expect(reading(page)).toContainText(/Or stay on this map, at “.+”\./);
+  await expect(page.getByRole('button', { name: 'Yes, that one' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator('[data-film="gladiator-2000"] .own')).toHaveText('Ridley Scott');
-  await relay(page, { kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale: 'comedy', dir: 1 }] });
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'before-sunrise-1995');
+  await expect(answer(page)).toContainText('Films like ‘Before Sunrise’.');
+
+  await ask(page, 'two people talk all night in a city');
+  await page.getByRole('button', { name: 'Or ‘Lost in Translation’' }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'lost-in-translation-2003');
+});
+
+test('a guess can be confirmed or refused by typing, and a correction is sent with the last reading', async ({ page }) => {
+  const asked = await relay(page, { kind: 'film', sure: false, label: 'Before Sunrise', films: ['before-sunrise-1995'], nudges: [] });
+  await ask(page, 'two people talk all night');
+  await expect(answer(page)).toContainText('It is a guess.');
+  await ask(page, 'no');
+  await expect(answer(page)).toContainText('Then tell me what you meant.');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  await ask(page, 'no, the one in Tokyo');
+  await expect(answer(page)).toContainText('It is a guess.');
+  expect(asked[1].last).toBe('"two people talk all night" was read as a guess: film Before Sunrise');
+  await ask(page, 'yes');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'before-sunrise-1995');
+  expect(asked).toHaveLength(2);
+});
+
+test('a sure plot acts at once and says what it was taken for', async ({ page }) => {
+  await relay(page, { kind: 'film', sure: true, label: 'Groundhog Day', films: ['groundhog-day-1993'], nudges: [] });
+  await ask(page, 'a man relives the same day');
+  await expect(answer(page)).toContainText('This sounds like ‘Groundhog Day’.');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'groundhog-day-1993');
+});
+
+test('a person: the name tile has the focus, lists the films and leads to each, and the others are dimmed', async ({ page }) => {
+  await ask(page, 'only Bill Murray');
+  await expect(answer(page)).toContainText('Bill Murray: 5 films here, marked.');
+  const name = page.getByRole('group', { name: 'Bill Murray: 5 films here, marked' });
+  await expect(name).toBeFocused();
+  await expect(page.locator('button.tile:not(.dim)')).toHaveCount(5);
+  await expect(page.locator('button.tile.dim')).toHaveCount(85);
+  await name.getByRole('button', { name: 'Isle of Dogs' }).click();
+  await expect(page.locator('[data-film="isle-of-dogs-2018"]')).toBeFocused();
+  await expect.poll(async () => Math.round((await page.locator('[data-film="isle-of-dogs-2018"]').boundingBox())!.width)).toBe(380);
+});
+
+test('a kind says how many examples it has, and a mood goes without a label', async ({ page }) => {
+  await relay(page, { kind: 'category', sure: false, label: 'heist films', films: ['snatch-2000', 'heat-1995', 'baby-driver-2017'], nudges: [] });
+  await ask(page, 'heist films');
+  await expect(answer(page)).toContainText('Heist films: 3 examples here, plus films with a similar feel.');
+  await expect(page.locator('.tile.group')).toContainText('3 films here, marked');
+  await expect(page.locator('button.tile.dim')).toHaveCount(87);
+});
+
+test('a direction moves the view without the model, Undo brings it back, and the cursor stays', async ({ page }) => {
+  const asked = await relay(page, { status: 503, error: '' });
   await ask(page, 'funnier');
-  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeFocused();
-  await page.keyboard.press('Enter');
+  await expect(answer(page)).toContainText('Moved toward funnier.');
   await expect.poll(() => at(page)).toBe('2.000,0.000');
-  await page.locator('.trail .here').click();
+  await expect(field(page)).toBeFocused();
+  await page.getByRole('button', { name: undo }).click();
   await expect.poll(() => at(page)).toBe('0.000,0.000');
-  await page.keyboard.press('ArrowRight');
-  await page.locator('.trail .here').click();
-  expect(await at(page)).toBe('0.000,0.000');
+  expect(asked).toEqual([]);
 });
 
-test('the page says so when a nudge cannot go further, and names what was not found', async ({ page }) => {
-  await relay(page, { kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale: 'comedy', dir: 1 }] });
-  for (let i = 0; i < 6; i++) {
+test('when nothing is left that way the page looks again at once and says so', async ({ page }) => {
+  for (let i = 0; i < 8; i++) {
     await ask(page, 'funnier');
-    await expect(reading(page)).toContainText('From here: funnier.');
-    if (!(await page.getByRole('button', { name: 'Go', exact: true }).count())) break;
-    await page.keyboard.press('Enter');
+    if ((await answer(page).textContent())!.includes('Nothing is left')) break;
   }
-  await expect(reading(page)).toContainText('The map ends here in that direction.');
-  await relay(page, { kind: 'none', sure: false, label: 'Greta Garbo', films: [], nudges: [] });
-  await ask(page, 'films with Greta Garbo');
-  await expect(reading(page)).toContainText('Nothing here was found for “Greta Garbo”.');
+  await expect(answer(page)).toContainText('Nothing is left toward funnier here, so I looked again: films like ‘Baby Driver’, but funnier.');
+  await expect(page.locator('.chips')).toContainText('funnier');
+  await expect(page.locator('.here')).toHaveText('Baby Driver, funnier');
 });
 
-test('a quality chip on another film builds the map around that film', async ({ page }) => {
-  await page.locator('[data-film="lethal-weapon-2-1989"]').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'More of this: more tense' }).click();
-  await expect(page.locator('.trail .here')).toHaveText('Lethal Weapon 2 · more tense');
-});
-
-test('with the relay down a title is still found and the page says so', async ({ page }) => {
-  await relay(page, 429);
-  await ask(page, 'devil wears');
-  await expect(reading(page)).toContainText('This sounds like “The Devil Wears Prada”.');
-  await expect(reading(page)).toContainText('The model that reads longer prompts is not available right now.');
+test('an unknown film and an unreadable prompt get different answers', async ({ page }) => {
+  await relay(page, { kind: 'none', sure: false, label: 'Sharknado', films: ['jaws-1975'], nudges: [] });
+  await ask(page, 'Sharknado');
+  await expect(answer(page)).toHaveText('I don’t know ‘Sharknado’. It isn’t among the 744 films here.');
+  await expect(suggestion(page, 'Jaws')).toBeVisible();
+  await relay(page, { kind: 'none', sure: false, label: '', films: [], nudges: [] });
   await ask(page, 'qqqq zzzz');
-  await expect(reading(page)).toHaveText('The model that reads longer prompts is not available right now. Titles and names still work, and so does the map.');
-});
-
-test('card chips make maps, and the trail and the breadcrumb return to the earlier place', async ({ page }) => {
-  await page.keyboard.press('ArrowRight');
-  const before = await at(page);
-  await page.locator('[data-film="baby-driver-2017"]').click();
-  const card = page.getByRole('dialog');
-  await expect(card.getByRole('heading', { name: 'Baby Driver' })).toBeVisible();
-  await expect(card.getByRole('button', { name: 'See more like this' })).toHaveCount(0);
-  await card.getByRole('button', { name: 'Films with or by Edgar Wright' }).click();
-  await expect(card).toBeHidden();
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Edgar Wright');
-  await page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(answer(page)).toHaveText('I couldn’t make sense of that. Try a title, a person, a mood, or a direction like ‘darker’.');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  expect(await at(page)).toBe(before);
-
-  await page.locator('[data-film="baby-driver-2017"]').click();
-  await card.getByRole('button', { name: 'More of this: more tense' }).click();
-  await expect(page.locator('.chips')).toContainText('more tense');
-  await expect(page.locator('.trail .here')).toHaveText('Baby Driver · more tense');
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('button', { name: 'Home', exact: true }).click();
-  await expect(page.locator('.chips')).toHaveCount(0);
-  expect(await at(page)).toBe(before);
 });
 
-test('the × after the name goes back to Home and is not there on Home', async ({ page }) => {
-  const clear = page.getByRole('button', { name: 'Clear and go back to Home' });
-  await expect(clear).toBeHidden();
-  await ask(page, 'Ridley Scott');
-  await page.keyboard.press('Enter');
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
-  await clear.click();
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  await expect(clear).toBeHidden();
-  await expect(page.locator('.maps button')).toHaveCount(2);
+test('three failures, three texts, and a name that was found is still offered', async ({ page }) => {
+  const day = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  for (const [status, error, text] of [
+    [429, 'too many', 'That was quick. Try again in a minute.'],
+    [429, 'day is used up', `Moods, plots and directions are back at ${day}.`],
+    [503, 'model not available', 'The reading did not come through. Titles and names still work. Try again.'],
+  ] as const) {
+    await relay(page, { status, error });
+    await ask(page, 'qqqq zzzz');
+    await expect(answer(page)).toContainText(text);
+    await expect(field(page)).toHaveAttribute('placeholder', error === 'day is used up' ? 'Try a title or a name…' : 'Say more, or something new…');
+  }
+  await ask(page, 'devil wears');
+  await expect(answer(page)).toContainText('This could be ‘The Devil Wears Prada’. It is a guess.');
+  await expect(answer(page)).toContainText('The reading did not come through.');
 });
 
-test('a runner-up on the map is tagged before Go and keeps the tag after a pan', async ({ page }) => {
-  const [best, second] = await page
-    .locator('button.tile:not([data-film="baby-driver-2017"])')
-    .evaluateAll((tiles) => tiles.map((t) => (t as HTMLElement).dataset.film!));
-  await relay(page, { kind: 'film', sure: true, label: 'x', films: [best, second], nudges: [] });
-  const tag = page.locator(`[data-film="${second}"] .guess`);
-  await ask(page, 'something on this map');
-  await expect(tag).toHaveText('Or this?');
-  expect(await at(page)).toBe('0.000,0.000');
-  await expect(page.locator('.reading .others')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Go', exact: true }).click();
-  await expect.poll(() => at(page)).not.toBe('0.000,0.000');
-  await expect(tag).toHaveCount(1);
-  await ask(page, 'something on this map');
-  await expect(tag).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  await expect(tag).toHaveCount(0);
-});
-
-test('a runner-up off the map is a chip that swaps the reading and moves nothing', async ({ page }) => {
-  const here = await page.locator('button.tile').evaluateAll((tiles) => tiles.map((t) => (t as HTMLElement).dataset.film));
-  const films: { id: string; title: string }[] = await (await page.request.get('/data/films.json')).json();
-  const [a, b] = films.filter((f) => !here.includes(f.id));
-  await relay(page, { kind: 'film', sure: false, label: 'x', films: [a.id, b.id], nudges: [] });
-  await ask(page, 'something far away');
-  await reading(page).locator('.others').getByRole('button', { name: b.title, exact: true }).click();
-  await expect(reading(page)).toContainText(`You mean “${b.title}”.`);
-  await expect(reading(page).locator('.others').getByRole('button', { name: a.title, exact: true })).toBeVisible();
-  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  expect(await at(page)).toBe('0.000,0.000');
-});
-
-test('the title bar leads to About', async ({ page }) => {
-  await page.locator('.titlebar').getByRole('link', { name: 'About' }).click();
-  await expect(page).toHaveURL(/\/about\/$/);
-});
-
-test('YouTube is asked only after the click, and a saved film is listed', async ({ page }) => {
-  const youtube: string[] = [];
-  page.on('request', (r) => /youtube|ytimg/.test(r.url()) && youtube.push(r.url()));
-  await page.locator('[data-film="baby-driver-2017"]').click();
-  const card = page.getByRole('dialog');
-  await card.getByRole('button', { name: 'Bookmark' }).click();
-  await expect(card.getByRole('button', { name: 'Bookmark' })).toHaveAttribute('aria-pressed', 'true');
-  expect(youtube).toEqual([]);
-  await card.getByRole('button', { name: 'Play trailer' }).click();
-  await expect.poll(() => youtube[0]).toBe('https://www.youtube-nocookie.com/embed/jGGptGEAo2U?autoplay=1');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('iframe')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Saved (1)' }).click();
-  await page.getByRole('button', { name: 'Baby Driver', exact: true }).click();
-  await expect(card.getByRole('heading', { name: 'Baby Driver' })).toBeVisible();
-});
-
-test('two films with one name are told apart by the year, and the other one is offered', async ({ page }) => {
+test('titles that go on after the typed words, and films with the same title, are suggested', async ({ page }) => {
   await ask(page, 'Beauty and the Beast');
-  await expect(reading(page)).toContainText(/You mean “Beauty and the Beast \((1991|2017)\)”\./);
-  await expect(page.locator('.reading .others .chip, .tile .guess')).toHaveCount(1);
+  await expect(answer(page)).toContainText(/Films like ‘Beauty and the Beast \((1991|2017)\)’\./);
+  await expect(page.locator('.suggest button').first()).toHaveText(/^Beauty and the Beast \(/);
+  await page.locator('.suggest button').first().click();
+  await expect(page.locator('.turn')).toHaveCount(2);
+  await ask(page, 'Toy Story');
+  await suggestion(page, 'Toy Story 2').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'toy-story-2-1999');
 });
 
 test('a name inside a plot goes to the model, and its films stay the answer when the model finds nothing', async ({ page }) => {
   const asked = await relay(page, { kind: 'film', sure: true, label: 'The Terminal', films: ['the-terminal-2004'], nudges: [] });
   await ask(page, 'the film where Tom Hanks is stuck in an airport');
-  await expect(reading(page)).toContainText('You mean “The Terminal”.');
+  await expect(answer(page)).toContainText('This sounds like ‘The Terminal’.');
   expect(asked).toHaveLength(1);
-  await page.unroute('http://relay.test/read');
   await relay(page, { kind: 'none', sure: false, label: 'Tom Hanks and Meg Ryan', films: [], nudges: [] });
   await ask(page, 'Tom Hanks and Meg Ryan');
-  await expect(reading(page)).toContainText('Films with or by Tom Hanks.');
+  await expect(answer(page)).toContainText('This could be ‘Tom Hanks’. It is a guess.');
+});
+
+test('a quality chip on another film looks around that film', async ({ page }) => {
+  await page.locator('[data-film="point-break-1991"]').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'More tense' }).click();
+  await expect(page.locator('.here')).toHaveText('Point Break, more tense');
+});
+
+test('YouTube is asked only after the click, and no bookmark is to be seen', async ({ page }) => {
+  const youtube: string[] = [];
+  page.on('request', (r) => /youtube|ytimg/.test(r.url()) && youtube.push(r.url()));
+  await page.locator('[data-film="baby-driver-2017"]').click();
+  const card = page.getByRole('dialog');
+  await expect(card.getByRole('button', { name: /bookmark|save/i })).toHaveCount(0);
+  expect(youtube).toEqual([]);
+  await card.getByRole('button', { name: 'Play trailer' }).click();
+  await expect.poll(() => youtube[0]).toBe('https://www.youtube-nocookie.com/embed/jGGptGEAo2U?autoplay=1');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('iframe')).toHaveCount(0);
 });
 
 test('a browser without the newest functions, like Safari before 17.4, still pans and still reads a prompt', async ({ page }) => {
@@ -239,10 +185,7 @@ test('a browser without the newest functions, like Safari before 17.4, still pan
   await page.mouse.move(640, 400);
   await page.mouse.wheel(200, 0);
   await expect.poll(() => at(page)).not.toBe(before);
-  const wheeled = await at(page);
-  await page.keyboard.press('ArrowUp');
-  await expect.poll(() => at(page)).not.toBe(wheeled);
   await relay(page, { kind: 'film', sure: true, label: 'Jaws', films: ['jaws-1975'], nudges: [] });
   await ask(page, 'shark scares a beach town');
-  await expect(reading(page)).toContainText('You mean “Jaws”.');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
 });

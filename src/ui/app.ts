@@ -1,5 +1,5 @@
 import { buildMap } from '../core/map';
-import { leadsNowhere, plan, toGroup } from '../core/plan';
+import { plan, sameSpec, toGroup } from '../core/plan';
 import { filmsWith } from '../core/search';
 import type { Film, MapSpec, Move, Pos } from '../core/types';
 import { createBar } from './bar';
@@ -7,11 +7,13 @@ import { createCanvas, type CanvasState } from './canvas';
 import { createCard } from './card';
 import { h } from './dom';
 import { createHistory, stepLabel } from './history';
-import { createPanel } from './panel';
+import { createPanel, EXAMPLES } from './panel';
 import { createPrompt } from './prompt';
+import { suggestions } from './say';
+import { keepVisit, readVisit } from './visit';
 
 const START = 'baby-driver-2017';
-const startSpec: MapSpec = { anchor: { kind: 'film', id: START }, nudges: [], guesses: [] };
+const startSpec: MapSpec = { anchor: { kind: 'film', id: START }, nudges: [] };
 
 export async function startApp(body: HTMLElement) {
   body.append(h('p', { class: 'note' }, 'This probe is made for a larger screen. Please open it on a computer.'));
@@ -25,31 +27,31 @@ export async function startApp(body: HTMLElement) {
     throw error;
   }
 
+  const kept = readVisit(films);
+  const turns = kept?.turns ?? [];
   const state: CanvasState = { map: buildMap(startSpec, films), pan: { x: 0, y: 0 } };
-  const steps = createHistory(startSpec, () => state.pan);
+  const steps = createHistory(startSpec, () => state.pan, kept ?? undefined);
   const saved = new Set<string>();
 
-  const around = (film: Film) => carryOut({ do: 'map', spec: { anchor: { kind: 'film', id: film.id }, nudges: [], guesses: [] } });
+  const around = (film: Film) => visit({ anchor: { kind: 'film', id: film.id }, nudges: [] });
 
   const canvas = createCanvas(state, films, {
-    newMap: around,
+    newMap: (film) => {
+      around(film);
+      canvas.focusView();
+    },
     openFilm: (film) => card.open(film),
     removeNudge: (index) => {
       const { spec } = state.map;
       visit({ ...spec, nudges: spec.nudges.filter((_, i) => i !== index) }, state.pan);
     },
-  });
-
-  const prompt = createPrompt({
-    films,
-    state,
-    act: (move) => {
-      panel.clear();
-      carryOut(move);
+    // After about a screen of dragging with nothing pending the panel makes room.
+    dragged: (px) => {
+      way += px;
+      if (way > innerWidth && !prompt.busy) panel.rest();
     },
-    dismissed: () => panel.focus(),
-    mark: canvas.mark,
   });
+  let way = 0;
 
   const card = createCard({
     tileOf: (film) => canvas.tileOf(film.id),
@@ -62,45 +64,74 @@ export async function startApp(body: HTMLElement) {
       const { anchor, nudges } = state.map.spec;
       return nudges.length > 0 || anchor.kind !== 'film' || anchor.id !== film.id;
     },
-    moreLike: around,
+    moreLike: (film) => {
+      around(film);
+      canvas.focusView();
+    },
     person: (name) => {
-      carryOut(toGroup(name, filmsWith(name, films).map((f) => f.id), films));
+      visit(toGroup('person', name, filmsWith(name, films).map((f) => f.id), films).spec);
+      canvas.focusView();
     },
     scale: (scale, film) => {
       const { anchor } = state.map.spec;
       const isAnchor = anchor.kind === 'film' && anchor.id === film.id;
-      // "More of this" is about this film: a hidden quality builds the map around it.
+      // "More of this" is about this film: a hidden quality looks around it.
       if (scale !== 'comedy' && scale !== 'action' && !isAnchor)
-        return () => visit({ anchor: { kind: 'film', id: film.id }, nudges: [{ scale, dir: 1 }], guesses: [] });
+        return () => visit({ anchor: { kind: 'film', id: film.id }, nudges: [{ scale, dir: 1 }] });
       const at = state.map.tiles.find((t) => t.film.id === film.id) ?? state.pan;
-      const move = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] }, state.map, at, films)?.first;
-      return move && !leadsNowhere(move, state.map, at) ? () => carryOut(move) : null;
+      const move = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] }, state.map, at, films);
+      return move && (() => carryOut(move));
     },
   });
 
-  const panel = createPanel(
-    {
-      submit: (text) => void prompt.submit(text),
-      random: () => {
-        const film = films[Math.floor(Math.random() * films.length)];
-        visit({ anchor: { kind: 'film', id: film.id }, nudges: [], guesses: [] });
-      },
-      step: (i) => {
-        goTo(steps.chain[i]);
-        canvas.focusAt(state.pan);
-      },
-      middle,
-      clear: () => {
-        prompt.clear();
-        goTo(0);
-        canvas.focusAt(state.pan);
-      },
-      open: (film) => card.open(film),
+  const panel = createPanel({
+    submit: (text) => {
+      way = 0;
+      void prompt.submit(text);
     },
-    prompt.el,
-  );
+    random: () => {
+      way = 0;
+      prompt.surprise(films[Math.floor(Math.random() * films.length)]);
+    },
+    home: () => {
+      goTo(0);
+      canvas.focusView();
+    },
+    middle,
+    close: () => {
+      back();
+      canvas.focusView();
+    },
+    open: (film) => card.open(film),
+  });
 
-  const bar = createBar(films, (i) => (i === steps.at ? middle() : goTo(i)));
+  const prompt = createPrompt({
+    films,
+    state,
+    turns,
+    act: (move) => {
+      const from = state.pan;
+      const was = steps.at;
+      carryOut(move);
+      return () => {
+        if (steps.at === was) return canvas.moveTo(from);
+        steps.undo();
+        history.back();
+      };
+    },
+    back,
+    suggest: panel.suggest,
+    talking: panel.talking,
+    focusField: panel.focus,
+    focusView: () => canvas.focusView(),
+    resting: panel.resting,
+  });
+  panel.hold(prompt.el);
+
+  const bar = createBar(films, (i) => {
+    goTo(i);
+    middle();
+  });
 
   /** Draws the current step. */
   function show() {
@@ -108,26 +139,61 @@ export async function startApp(body: HTMLElement) {
     state.map = buildMap(spec, films);
     state.pan = pan;
     canvas.build();
-    panel.show(steps.chain.map((i) => stepLabel(steps.places[i].spec, films)));
-    bar.show(steps.places, steps.at, state.map);
+    panel.show(steps.at ? stepLabel(spec, films) : 'Home', !steps.at);
+    bar.show(steps.places, steps.at);
+    panel.suggest(!steps.at && !turns.length ? EXAMPLES : suggestions(state.map, films));
+    keep();
   }
+  const keep = () => keepVisit({ ...steps.keep(), turns });
   function middle() {
     canvas.moveTo({ x: 0, y: 0 });
   }
+  /** Each view is a step in the browser's history, held in its state and kept out of the address. */
+  const remember = () => history.pushState({ at: steps.at }, '');
   function goTo(i: number) {
+    if (i === steps.at) return middle();
+    prompt.settle();
     steps.go(i);
+    remember();
     show();
   }
+  function back() {
+    const { from } = steps.current;
+    if (from >= 0) goTo(from);
+    return from >= 0;
+  }
   function visit(spec: MapSpec, pan?: Pos) {
+    // What is shown already only comes back to the middle.
+    if (sameSpec(spec, state.map.spec)) return canvas.moveTo(pan ?? { x: 0, y: 0 });
+    prompt.settle();
     steps.push(spec, pan);
+    remember();
     show();
   }
   function carryOut(move: Move) {
     if (move.do === 'pan') canvas.moveTo(move.to);
     else visit(move.spec, move.pan);
-    canvas.focusAt(move.do === 'pan' ? move.to : state.pan);
   }
 
+  addEventListener('popstate', (e) => {
+    const at = (e.state as { at?: number } | null)?.at ?? 0;
+    if (at === steps.at || !steps.places[at]) return;
+    card.close();
+    prompt.settle();
+    steps.go(at);
+    show();
+  });
+  addEventListener('pagehide', keep);
+
   body.append(panel.el, bar.el, canvas.el, card.el);
+  // After a reload the browser still knows the step. A tab that comes back without it opens where it was left.
+  const { at } = (history.state ?? {}) as { at?: number };
+  state.pan = steps.current.pan;
+  if (at !== undefined && steps.places[at]) steps.go(at);
+  history.replaceState({ at: steps.at }, '');
   show();
+  if (turns.length) {
+    panel.talking();
+    panel.rest();
+  }
 }

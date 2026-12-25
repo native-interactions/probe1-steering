@@ -1,15 +1,16 @@
-import { leadsNowhere, nudgeWord, plan, spent } from '../core/plan';
-import { buildMap, tileAt } from '../core/map';
-import { plainSearch, sameTitle } from '../core/search';
+import { plan, readDirections } from '../core/plan';
+import { tileAt } from '../core/map';
+import { plainSearch } from '../core/search';
 import { isScale, type Film, type FilmMap, type Move, type Pos, type Reading } from '../core/types';
 import { h } from './dom';
 import { stepLabel } from './history';
 import { icon } from './icons';
+import * as say from './say';
+import { STORED } from './stored';
 
 const RELAY: string = import.meta.env.VITE_RELAY_URL || (import.meta.env.DEV ? 'http://localhost:8787' : '');
 const TIMEOUT_MS = 20_000;
-const UNAVAILABLE = 'The model that reads longer prompts is not available right now. Titles and names still work, and so does the map.';
-const UNREADABLE = 'That could not be read as a film, a person or a wish. Try a title, a plot you half remember, or a mood.';
+const STILL_MS = 5_000;
 const KINDS = ['film', 'person', 'category', 'mood', 'nudge', 'none'];
 
 /** The relay's answer, or an error when it does not have the shape of a reading. */
@@ -29,166 +30,242 @@ function toReading(answer: unknown): Reading {
   return r;
 }
 
+/** One exchange that is over, as it is kept for the visit. */
+export interface Turn {
+  said: string;
+  text: string;
+}
+
 export interface PromptHooks {
   films: Film[];
   state: { map: FilmMap; pan: Pos };
-  act: (move: Move) => void;
-  dismissed: () => void;
-  /** Tags these films on the current map as the other guesses. */
-  mark: (ids: string[]) => void;
+  /** Carries a move out and returns the way back to exactly where the visitor was. */
+  act: (move: Move) => () => void;
+  /** One view back. False on the first one. */
+  back: () => boolean;
+  suggest: (words: string[]) => void;
+  /** The conversation has begun or goes on. */
+  talking: () => void;
+  focusField: () => void;
+  focusView: () => void;
+  /** The model cannot be asked: titles and names are what works. */
+  resting: (on: boolean) => void;
+  turns: Turn[];
 }
 
-/** The reading block: what was understood and what will happen. Nothing moves until a button is pressed. */
-export function createPrompt({ films, state, act, dismissed, mark }: PromptHooks) {
+/** The conversation: what was typed, and what came of it. Sure readings act at once and can be undone, guesses wait for a yes. */
+export function createPrompt({ films, state, act, back, suggest, talking, focusField, focusView, resting, turns }: PromptHooks) {
   // Always in the page, so that what appears in it is read out.
-  const el = h('div', { class: 'reading-slot', 'aria-live': 'polite' });
+  const el = h('div', { class: 'talk', role: 'log', 'aria-label': 'Conversation', 'aria-live': 'polite', tabindex: '-1' });
   let request: AbortController | null = null;
+  let answer: HTMLElement | null = null;
+  /** A guess that waits. */
+  let pending: Reading | null = null;
+  /** What the relay is told a correction may refer to. */
+  let last = '';
 
-  const titleOf = (id: string | undefined) => {
-    const film = films.find((f) => f.id === id);
-    return film && (sameTitle(film, films) ? `${film.title} (${film.year})` : film.title);
-  };
+  const known = (r: Reading) => r.films.filter((id) => films.some((f) => f.id === id));
+  const named = (id: string) => say.titleOf(films.find((f) => f.id === id)!, films);
+  const suggestions = () => say.suggestions(state.map, films);
 
-  /** The two sentences and the other button's text, or null when nothing can be done. */
-  function say(reading: Reading, prompt: string) {
-    const moves = plan(reading, state.map, state.pan, films);
-    if (!moves) return null;
-    const { kind, nudges } = reading;
-    const known = reading.films.filter((id) => titleOf(id) !== undefined);
-    const title = titleOf(known[0]);
-    const label = reading.label || prompt.slice(0, 60);
-    const words = nudges.map(nudgeWord).join(', ');
-    const one = {
-      film: reading.sure ? `You mean “${title}”.` : `This sounds like “${title}”. It is a guess.`,
-      person: `Films with or by ${label}.`,
-      category: `A kind of film: ${label}.`,
-      mood: `A wish: ${label}.`,
-      nudge: `From here: ${words}.`,
-      none: `“${label}” is not in this probe. The closest here is “${title}”.`,
-    }[kind];
-    const { first, other } = moves;
-    const stuck = leadsNowhere(first, state.map, state.pan);
-    let two: string;
-    if (stuck) {
-      if (kind === 'nudge') two = nudges.some((n) => n.scale === 'comedy' || n.scale === 'action') ? 'The map ends here in that direction.' : '';
-      else if (first.do === 'pan') two = `“${first.toward}” is already in the middle.`;
-      else two = `This map is already built around ${stepLabel(first.spec, films)}.`;
-    } else if (first.do === 'pan') {
-      if (kind === 'nudge') two = 'The view moves on this map.';
-      else if (kind === 'film' || kind === 'none') two = 'It is on this map, and the view moves there.';
-      else two = `The view moves to “${first.toward}” on this map.`;
-    } else if (kind === 'nudge') {
-      // Only the nudges the new map really carries.
-      const added = first.spec.nudges.slice(state.map.spec.nudges.length).map(nudgeWord).join(', ');
-      two = `The map is built again around ${stepLabel({ ...first.spec, nudges: [] }, films)}, ${added}.`;
-      const visible = nudges.filter((n) => n.scale === 'comedy' || n.scale === 'action').map(nudgeWord).join(', ');
-      if (visible) two += ` Then the view moves: ${visible}.`;
-    } else {
-      two = `A new map is built around ${kind === 'film' || kind === 'none' ? `“${title}”` : `${label}. The films ${kind === 'person' ? 'with or by them' : 'that fit it'} are marked`}.`;
-      const opens = first.pan && tileAt(buildMap(first.spec, films), first.pan);
-      if (opens) two += ` The view opens at the nearest of them, “${opens.film.title}”.`;
-    }
-    const over = kind === 'nudge' ? spent(nudges, state.map, films) : [];
-    if (over.length) two = `This map cannot get ${over.map(nudgeWord).join(' or ')}. ${two}`.trim();
-    // What the second button does is said as well, or left out when it would do nothing.
-    let or = '';
-    if (!leadsNowhere(other, state.map, state.pan)) {
-      if (other.do === 'pan') or = `Or stay on this map, at “${other.toward}”.`;
-      else {
-        const { anchor, guesses } = other.spec;
-        const name = stepLabel(other.spec, films);
-        or = `Or build a new map around ${anchor.kind === 'film' ? `“${name}”` : name}${guesses.length ? ', with the other guesses marked on it' : ''}.`;
-      }
-    }
-    return { moves, one, two, or, go: !stuck, flip: other.do === 'pan' ? 'Stay on this map' : 'Build a new map' };
-  }
-
-  const clear = () => {
+  /** Undo and buttons belong to the latest line only. */
+  function settle() {
     request?.abort();
     request = null;
-    el.replaceChildren();
-  };
-  const dismiss = () => {
-    clear();
-    mark([]);
-    dismissed();
-  };
-
-  function block(...content: Node[]) {
-    const close = h('button', { type: 'button', class: 'dismiss', 'aria-label': 'Dismiss' }, icon('close', 12));
-    close.addEventListener('click', dismiss);
-    el.replaceChildren(h('div', { class: 'reading' }, ...content, close));
+    pending = null;
+    for (const node of el.querySelectorAll('.undo, .choices, .aside')) node.remove();
+    for (const node of el.querySelectorAll('.guess-block')) node.classList.remove('guess-block');
+    // A reading that was broken off has no answer.
+    for (const node of el.querySelectorAll('.waiting')) node.closest('.turn')!.remove();
   }
 
-  /** `reading` as it will be acted on; `note` says that the model could not be asked. */
-  function show(reading: Reading | null, prompt: string, note = '') {
-    // A group needs a name for its tile, the breadcrumb and the link.
-    const named = reading && { ...reading, label: reading.label || prompt.slice(0, 60) };
-    const said = named && say(named, prompt);
-    const aside = note ? [h('p', { class: 'aside' }, note)] : [];
-    if (!named || !said) return block(...(note ? aside : [h('p', {}, reading?.label ? `Nothing here was found for “${reading.label}”. Try a title, a plot you half remember, or a mood.` : UNREADABLE)]));
+  function begin(said: string) {
+    settle();
+    answer = h('div', { class: 'answer' });
+    el.append(h('div', { class: 'turn' }, h('p', { class: 'said' }, said), answer));
+    talking();
+    el.scrollTop = el.scrollHeight;
+  }
 
-    const press = (which: 'first' | 'other') => () => {
-      // The visitor may have panned or moved on since the text was written.
-      const now = say(named, prompt);
-      if (!now || now.one !== said.one || now.two !== said.two || now.or !== said.or) return show(reading, prompt, note);
-      clear();
-      act(now.moves[which]);
-    };
-    const go = h('button', { type: 'button', class: 'do' }, 'Go');
-    go.addEventListener('click', press('first'));
-    const flip = h('button', { type: 'button', class: 'flip' }, said.flip);
-    flip.addEventListener('click', press('other'));
-    const choices = [...(said.go ? [go] : []), ...(said.or ? [flip] : [])];
-    const lines = [said.one, said.two, said.or].filter(Boolean).map((line) => h('p', {}, line));
-    // The other guesses: tagged where they are on this map, offered as chips where they are not.
-    const known = named.kind === 'film' || named.kind === 'none' ? named.films.filter((id) => titleOf(id) !== undefined) : [];
-    const rest = known.slice(1, 4);
-    const here = rest.filter((id) => state.map.tiles.some((t) => t.film.id === id));
-    mark(here);
-    const chips = rest
-      .filter((id) => !here.includes(id))
-      .map((id) => {
-        const chip = h('button', { type: 'button', class: 'chip' }, titleOf(id)!);
-        // Picked by the visitor, so it is no guess any more. Go is still theirs.
-        chip.addEventListener('click', () => show({ ...named, kind: 'film', sure: true, films: [id, ...known.filter((k) => k !== id)] }, prompt, note));
-        return chip;
+  function reply(...content: Node[]) {
+    answer!.replaceChildren(...content);
+    el.scrollTop = el.scrollHeight;
+  }
+  const line = (text: string) => h('p', {}, text);
+
+  function note(prompt: string, text: string, next: string[]) {
+    reply(line(text));
+    turns.push({ said: prompt, text });
+    suggest(next);
+  }
+
+  function carryOut(reading: Reading, prompt: string, typed: boolean) {
+    const before = state.map;
+    const move = plan(reading, before, state.pan, films);
+    if (!move) return note(prompt, say.stuck(reading.nudges), suggestions());
+    const text = say.done(reading, move, before, films, typed);
+    // Empty from here on: another view settles what is still open.
+    answer!.replaceChildren();
+    const undo = act(move);
+    const button = h('button', { type: 'button', class: 'pill undo' }, icon('undo', 12), 'Undo');
+    button.addEventListener('click', () => {
+      settle();
+      turns.pop();
+      const over = `${text} Undone.`;
+      turns.push({ said: prompt, text: over });
+      reply(line(over));
+      last = '';
+      undo();
+      suggest(suggestions());
+      focusField();
+    });
+    reply(h('p', {}, `${text} `, button));
+    turns.push({ said: prompt, text });
+    last = `"${prompt}" was read as: ${reading.kind === 'nudge' ? text : `${reading.kind} ${reading.label}${reading.kind === 'film' ? ` (${films.find((f) => f.id === reading.films[0])!.year})` : ''}`}`;
+    // Films that share the title, or whose titles go on after it.
+    suggest([...(reading.kind === 'film' ? known(reading).slice(1, 3).map(named) : []), ...suggestions()].slice(0, 4));
+    // Directions are typed one after the other, so the cursor stays. After anything else the new middle is what matters.
+    if (move.do === 'pan') focusField();
+    else focusView();
+  }
+
+  function confirm(reading: Reading, prompt: string) {
+    pending = null;
+    carryOut({ ...reading, sure: true }, prompt, true);
+  }
+
+  /** `aside` says that the model could not be asked. */
+  function wait(reading: Reading, prompt: string, aside: string) {
+    pending = reading;
+    const button = (text: string, kind: string, chosen: Reading) => {
+      const node = h('button', { type: 'button', class: `pill ${kind}` }, text);
+      node.addEventListener('click', () => {
+        turns.pop(); // the done line takes the place of the guess
+        confirm(chosen, prompt);
       });
-    if (chips.length) lines.push(h('p', { class: 'others' }, 'Or this?', ...chips));
-    block(...lines, ...aside, h('div', { class: 'choices' }, ...choices));
-    choices[0]?.focus({ preventScroll: true });
+      return node;
+    };
+    const ids = reading.kind === 'film' ? known(reading) : [];
+    const others = ids.slice(1, 4).map((id) => button(`Or ‘${named(id)}’`, 'other', { ...reading, label: named(id), films: [id, ...ids.filter((i) => i !== id)] }));
+    const yes = button('Yes, that one', 'yes', reading);
+    const text = say.guess(reading, films);
+    turns.push({ said: prompt, text });
+    last = `"${prompt}" was read as a guess: ${reading.kind} ${reading.label}`;
+    reply(
+      h('div', { class: 'guess-block' }, line(text), h('div', { class: 'choices' }, yes, ...others), h('p', { class: 'aside' }, aside || 'Or tell me what you meant.')),
+    );
+    suggest(suggestions().slice(0, 2));
+    yes.focus({ preventScroll: true });
+  }
+
+  function take(reading: Reading, prompt: string, typed: boolean, aside = '') {
+    const r = { ...reading, label: reading.label || prompt.slice(0, 60), films: known(reading) };
+    if (r.kind === 'none' || (r.kind !== 'nudge' && !r.films.length)) {
+      last = `"${prompt}" was not understood`;
+      // A sentence is no title that could be missing here.
+      return reading.label && (r.films.length || reading.label.split(' ').length <= 7)
+        ? note(prompt, say.unknown(reading.label, films), r.films.length ? r.films.map(named) : say.AFTER_NOTHING)
+        : note(prompt, say.UNREADABLE, say.AFTER_NOTHING);
+    }
+    // Only a film or a name can be the wrong one. A kind, a mood or a direction shows what it is, and Undo is there.
+    if (!r.sure && (r.kind === 'film' || r.kind === 'person')) return wait(r, prompt, aside);
+    carryOut(r, prompt, typed);
+  }
+
+  /** Answers that need no reading: yes and no to a guess, back, help. */
+  function small(prompt: string): boolean {
+    const plain = prompt.toLowerCase().replace(/[^a-z ]/g, '').trim();
+    if (pending && /^(yes|yep|yeah|ok|okay|sure|right|yes that one|that one|thats it|go|ja)$/.test(plain)) {
+      const reading = pending;
+      begin(prompt);
+      confirm(reading, prompt);
+    } else if (pending && /^(no|nope|nein|no not that one|not that one)$/.test(plain)) {
+      begin(prompt);
+      note(prompt, say.TELL_ME, suggestions());
+      focusField();
+    } else if (/^(go back|back|undo)$/.test(plain)) {
+      const undo = el.querySelector<HTMLButtonElement>('.undo');
+      if (undo) undo.click();
+      else {
+        begin(prompt);
+        if (back()) {
+          note(prompt, `Back to ${say.about(state.map.spec, films)}.`, suggestions());
+          focusView();
+        } else note(prompt, say.AT_START, suggestions());
+      }
+    } else if (/^(help|what can i do( here)?|what now|how does this work|what is this)$/.test(plain)) {
+      begin(prompt);
+      note(prompt, say.HELP, say.AFTER_NOTHING);
+    } else return false;
+    return true;
   }
 
   async function submit(prompt: string) {
-    clear();
-    mark([]);
+    if (small(prompt)) return;
+    begin(prompt);
     const plain = plainSearch(prompt, films);
-    if (plain?.sure) return show(plain, prompt);
-    if (!RELAY) return show(plain, prompt, UNAVAILABLE);
+    const here = readDirections(prompt) ?? STORED[prompt.toLowerCase()] ?? (plain?.sure ? plain : null);
+    if (here) return take(here, prompt, here === plain);
+    const failed = (error: string) => {
+      const text = say.failure(error);
+      resting(error === 'day is used up');
+      if (plain) take(plain, prompt, true, text);
+      else note(prompt, text, say.WITHOUT_MODEL);
+    };
+    if (!RELAY) return failed('');
 
     const mine = (request = new AbortController());
-    block(h('p', {}, 'Reading…'));
+    const words = h('span', {}, 'Reading…');
+    reply(h('p', { class: 'waiting' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), words));
+    const slow = setTimeout(() => (words.textContent = 'Still reading…'), STILL_MS);
     try {
       const middle = tileAt(state.map, state.pan)?.film.title ?? '';
       const response = await fetch(`${RELAY}/read`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, anchor: stepLabel(state.map.spec, films), middle }),
+        body: JSON.stringify({ prompt, anchor: stepLabel(state.map.spec, films), middle, last }),
         // Safari before 17.4 has no AbortSignal.any. There a request has no time limit, and a new prompt still ends it.
         signal: 'any' in AbortSignal ? AbortSignal.any([mine.signal, AbortSignal.timeout(TIMEOUT_MS)]) : mine.signal,
       });
-      if (!response.ok) throw new Error(`relay: ${response.status}`);
+      if (!response.ok) {
+        const { error = '' } = (await response.json().catch(() => ({}))) as { error?: string };
+        if (!mine.signal.aborted) failed(error);
+        return;
+      }
       const reading = toReading(await response.json());
+      if (mine.signal.aborted) return;
+      resting(false);
       // When the model finds nothing, a name or part of a title that was found in the prompt is still an answer.
-      if (!mine.signal.aborted) show(reading.kind === 'none' && !reading.films.length && plain ? plain : reading, prompt);
+      take(reading.kind === 'none' && !reading.films.length && plain ? plain : reading, prompt, false);
     } catch {
-      if (!mine.signal.aborted) show(plain, prompt, UNAVAILABLE);
+      if (!mine.signal.aborted) failed('');
+    } finally {
+      clearTimeout(slow);
     }
   }
 
+  /** "Surprise me" is an exchange like any other. */
+  function surprise(film: Film) {
+    begin('Surprise me');
+    carryOut({ kind: 'film', sure: true, label: film.title, films: [film.id], nudges: [] }, 'Surprise me', true);
+  }
+
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && el.firstChild && !document.querySelector('dialog[open]')) dismiss();
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]') || !(pending || request)) return;
+    settle();
+    focusField();
   });
 
-  return { el, submit, clear };
+  // What was said earlier in the visit.
+  el.append(...turns.map(({ said, text }) => h('div', { class: 'turn' }, h('p', { class: 'said' }, said), h('div', { class: 'answer' }, line(text)))));
+
+  return {
+    el,
+    submit,
+    surprise,
+    settle,
+    get busy() {
+      return Boolean(pending || request);
+    },
+  };
 }

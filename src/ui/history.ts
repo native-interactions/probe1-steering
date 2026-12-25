@@ -2,19 +2,21 @@ import { anchorLabel, nudgeWord } from '../core/plan';
 import type { Film, MapSpec, Pos } from '../core/types';
 
 export const stepLabel = (spec: MapSpec, films: Film[]) =>
-  [anchorLabel(spec.anchor, films), ...spec.nudges.map(nudgeWord)].join(' · ');
+  [anchorLabel(spec.anchor, films), ...spec.nudges.map(nudgeWord)].join(', ');
 
 export interface Place {
   spec: MapSpec;
   pan: Pos;
   /** The place this map was built from, -1 for Home. */
   from: number;
+  /** Taken back with Undo: out of the trail, and there again when the browser's Forward leads to it. */
+  undone?: boolean;
 }
 
-/** Every map of the visit, in the order they were built. The first is Home. In memory only. */
-export function createHistory(home: MapSpec, currentPan: () => Pos) {
-  const places: Place[] = [{ spec: home, pan: { x: 0, y: 0 }, from: -1 }];
-  let at = 0;
+/** Every map of the visit, in the order they were built. The first is Home. */
+export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { places: Place[]; at: number }) {
+  const places: Place[] = kept?.places ?? [{ spec: home, pan: { x: 0, y: 0 }, from: -1 }];
+  let at = kept?.at ?? 0;
   /** The map being left keeps its position. */
   const leave = () => {
     places[at] = { ...places[at], pan: currentPan() };
@@ -30,12 +32,6 @@ export function createHistory(home: MapSpec, currentPan: () => Pos) {
     get current() {
       return places[at];
     },
-    /** The places from Home to the current one. */
-    get chain() {
-      const chain: number[] = [];
-      for (let i = at; i >= 0; i = places[i].from) chain.unshift(i);
-      return chain;
-    },
     /** A new map, built from the current one. */
     push(spec: MapSpec, pan: Pos = { x: 0, y: 0 }) {
       leave();
@@ -45,6 +41,15 @@ export function createHistory(home: MapSpec, currentPan: () => Pos) {
     go(i: number) {
       leave();
       at = i;
+      places[at] = { ...places[at], undone: false };
+    },
+    undo() {
+      places[at] = { ...places[at], undone: true };
+    },
+    /** The visit as it stands, to be kept. */
+    keep() {
+      leave();
+      return { places, at };
     },
   };
 }

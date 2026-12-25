@@ -1,49 +1,80 @@
 import { anchorLabel, nudgeWord } from '../core/plan';
-import type { Film, FilmMap } from '../core/types';
+import type { Film } from '../core/types';
 import { colourOf } from './canvas';
 import { h } from './dom';
-import type { Place } from './history';
+import { stepLabel, type Place } from './history';
 
-/** The trail of maps: one small picture per map built in this visit. */
+/** How many views the trail shows before the older ones fold into "+3". */
+const shown = () => (innerWidth < 1100 ? 3 : 5);
+
+/** The trail: one small picture per view of this visit, in the order they came. */
 export function createBar(films: Film[], press: (i: number) => void) {
-  const list = h('div', { class: 'maps' });
+  const more = h('button', { type: 'button', class: 'more-views' });
+  const list = h('div', { class: 'maps' }, more);
   const el = h('nav', { class: 'glass bar', 'aria-label': 'History', hidden: '' }, list);
   const buttons: HTMLButtonElement[] = [];
+  let unfolded = false;
+  let last: [readonly Place[], number] = [[], 0];
+  more.addEventListener('click', () => {
+    unfolded = true;
+    show(...last);
+    buttons.find((b) => !b.hidden)?.focus({ preventScroll: true });
+  });
 
-  /** The anchor film, or the first of a person's or a wish's films that is on the map. */
-  function picture({ anchor }: Place['spec'], map: FilmMap) {
-    const id = anchor.kind === 'film' ? anchor.id : (anchor.ids.find((i) => map.tiles.some((t) => t.film.id === i)) ?? anchor.ids[0]);
-    const film = films.find((f) => f.id === id)!;
+  /** The film's picture, or a card with the name of a person, a kind or a mood. */
+  function picture({ anchor, nudges }: Place['spec']) {
     const art = h('span', { class: 'thumb', 'aria-hidden': 'true' });
-    art.style.backgroundColor = colourOf(id);
-    if (film.picture) {
-      const img = h('img', { alt: '', draggable: 'false' });
-      img.addEventListener('error', () => img.remove());
-      img.src = `https://image.tmdb.org/t/p/w300${film.picture}`;
-      art.append(img);
+    if (anchor.kind === 'group') art.append(h('span', { class: 'card-name' }, anchor.label));
+    else {
+      const film = films.find((f) => f.id === anchor.id)!;
+      art.style.backgroundColor = colourOf(film.id);
+      if (film.picture) {
+        const img = h('img', { alt: '', draggable: 'false' });
+        img.addEventListener('error', () => img.remove());
+        img.src = `https://image.tmdb.org/t/p/w300${film.picture}`;
+        art.append(img);
+      }
     }
+    if (nudges.length) art.append(h('span', { class: 'word' }, nudges.map(nudgeWord).join(', ')));
     return art;
   }
 
-  /** `map` is the current one's: a new place is always the current one. */
-  function show(places: readonly Place[], at: number, map: FilmMap) {
+  function show(places: readonly Place[], at: number) {
+    last = [places, at];
     for (let i = buttons.length; i < places.length; i++) {
       const { spec } = places[i];
-      const name = !i ? 'Home' : spec.nudges.length ? spec.nudges.map(nudgeWord).join(' · ') : anchorLabel(spec.anchor, films);
-      const button = h('button', { type: 'button', title: name, 'aria-label': name }, picture(spec, map), h('span', { class: 'name' }, name));
+      const full = i ? stepLabel(spec, films) : 'Home';
+      const under = !i ? 'Home' : spec.anchor.kind === 'group' ? `${spec.anchor.ids.length} ${spec.anchor.ids.length === 1 ? 'film' : 'films'}` : anchorLabel(spec.anchor, films);
+      const button = h('button', { type: 'button', class: 'view', title: full, 'aria-label': full }, picture(spec), h('span', { class: 'name' }, under));
       button.addEventListener('click', () => {
         // Not every browser focuses a clicked button.
         button.focus({ preventScroll: true });
         press(i);
       });
       buttons.push(button);
-      if (i) list.append(h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'));
       list.append(button);
+      unfolded = false;
     }
-    buttons.forEach((b, i) => (i === at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-    el.hidden = places.length < 2;
+    const trail = places.map((_, i) => i).filter((i) => !places[i].undone);
+    const open = new Set(unfolded ? trail : trail.slice(-shown()));
+    // The current one is always to be seen, in place of the oldest.
+    if (!open.has(at)) {
+      open.delete([...open][0]);
+      open.add(at);
+    }
+    buttons.forEach((b, i) => {
+      b.hidden = !open.has(i);
+      if (i === at) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
+    const folded = trail.length - open.size;
+    more.hidden = !folded;
+    more.textContent = `+${folded}`;
+    more.setAttribute('aria-label', `Show ${folded} earlier`);
+    el.hidden = trail.length < 2;
     buttons[at].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
+  addEventListener('resize', () => last[0].length && show(...last));
   return { el, show };
 }

@@ -1,19 +1,20 @@
 import { expect, test } from 'vitest';
 import catalogue from '../../public/data/films.json';
-import { anchorScores, buildMap, tileAt, unlike } from './map';
-import { leadsNowhere, plan, spent } from './plan';
+import { EXAMPLES } from '../ui/panel';
+import { STORED } from '../ui/stored';
+import { anchorScores, buildMap, limits, tileAt, unlike } from './map';
+import { nudgeWord, plan, readDirections, spent, toGroup } from './plan';
 import { plainSearch, sameTitle } from './search';
-import type { Anchor, Film, MapSpec, Reading, Scale } from './types';
+import { SCALES, type Anchor, type Film, type MapSpec, type Move, type Pos, type Reading, type Scale } from './types';
 
 const films = catalogue as Film[];
 const id = (title: string) => films.find((f) => f.title === title)!.id;
 const around = (title: string, more: Partial<MapSpec> = {}): MapSpec => ({
   anchor: { kind: 'film', id: id(title) },
   nudges: [],
-  guesses: [],
   ...more,
 });
-const ledger: Anchor = { kind: 'group', label: 'Heath Ledger', ids: [id('The Dark Knight'), id('Brokeback Mountain'), id('10 Things I Hate About You')] };
+const ledger: Anchor = { kind: 'group', of: 'person', label: 'Heath Ledger', ids: [id('The Dark Knight'), id('Brokeback Mountain'), id('10 Things I Hate About You')] };
 const film = (title: string, sure = true, others: string[] = []): Reading => ({ kind: 'film', sure, label: title, films: [title, ...others].map(id), nudges: [] });
 
 test('the films closest to a well-known one share more than its mood', () => {
@@ -43,7 +44,7 @@ test('the anchor sits at the origin and a new anchor brings different films', ()
 });
 
 test('a person sits at the average of their films, and those films are on the map', () => {
-  const spec: MapSpec = { anchor: ledger, nudges: [], guesses: [] };
+  const spec: MapSpec = { anchor: ledger, nudges: [] };
   const theirs = films.filter((f) => ledger.kind === 'group' && ledger.ids.includes(f.id));
   expect(anchorScores(spec, films)[0]).toBeCloseTo(theirs.reduce((sum, f) => sum + f.scores[0], 0) / 3);
   const { tiles } = buildMap(spec, films);
@@ -58,11 +59,6 @@ test('a nudge chip added brings darker films, and removed gives back the same ma
   expect(mean(darker)).toBeGreaterThan(mean(before) + 5);
   expect(darker.tiles[0]).toEqual(before.tiles[0]);
   expect(buildMap({ ...darker.spec, nudges: [] }, films)).toEqual(before);
-});
-
-test('runner-up guesses are on the map and marked', () => {
-  const { tiles } = buildMap(around('The Devil Wears Prada', { guesses: [id('Legally Blonde'), id('Saving Private Ryan')] }), films);
-  expect(tiles.filter((t) => t.guess).map((t) => t.film.title).sort()).toEqual(['Legally Blonde', 'Saving Private Ryan']);
 });
 
 test('plain search finds titles and names without a model', () => {
@@ -86,73 +82,119 @@ test('a name inside a longer prompt is a guess, so that the model can read the w
 });
 
 test('two films with one name: the article and the year tell them apart, and the other one stays a choice', () => {
-  expect(plainSearch('Batman', films)!.films).toEqual(['batman-1989', 'the-batman-2022']);
-  expect(plainSearch('The Batman', films)!.films).toEqual(['the-batman-2022', 'batman-1989']);
+  expect(plainSearch('Batman', films)!.films.slice(0, 2)).toEqual(['batman-1989', 'the-batman-2022']);
+  expect(plainSearch('The Batman', films)!.films.slice(0, 2)).toEqual(['the-batman-2022', 'batman-1989']);
   expect(plainSearch('beauty and the beast 1991', films)!.films).toEqual(['beauty-and-the-beast-1991']);
   expect(plainSearch('Beauty and the Beast', films)!.films).toHaveLength(2);
   expect(sameTitle(films.find((f) => f.id === 'batman-1989')!, films)).toBe(true);
   expect(sameTitle(films.find((f) => f.id === 'gladiator-2000')!, films)).toBe(false);
   // A title of one letter is still a title.
-  expect(plainSearch('M', films)).toMatchObject({ sure: true, films: ['m-1931'] });
+  expect(plainSearch('M', films)!.sure).toBe(true);
+  expect(plainSearch('M', films)!.films[0]).toBe('m-1931');
   expect(plainSearch('x', films)).toBeNull();
 });
 
-test('a film on the current map moves the view, and the other choice is a new map', () => {
+const nudge = (...nudges: [Scale, 1 | -1][]): Reading => ({ kind: 'nudge', sure: true, label: '', films: [], nudges: nudges.map(([scale, dir]) => ({ scale, dir })) });
+const centre = { x: 0, y: 0 };
+
+test('a known film always becomes the new middle, also when it is in view', () => {
   const map = buildMap(around('Gladiator'), films);
-  const there = map.tiles.find((t) => t.film.title === 'Braveheart')!;
-  const p = plan(film('Braveheart'), map, { x: 0, y: 0 }, films)!;
-  expect(p.first).toMatchObject({ do: 'pan', to: { x: there.x, y: there.y } });
-  expect(p.other).toMatchObject({ do: 'map', spec: around('Braveheart') });
+  expect(map.tiles.some((t) => t.film.title === 'Braveheart')).toBe(true);
+  for (const title of ['Braveheart', 'Clueless']) expect(plan(film(title), map, centre, films)).toEqual({ do: 'map', spec: around(title) });
 });
 
-test('a film off the current map builds a new one, a guess brings its runner-ups', () => {
-  const map = buildMap(around('Gladiator'), films);
-  expect(plan(film('Clueless'), map, { x: 0, y: 0 }, films)!.first).toMatchObject({ do: 'map', spec: { guesses: [] } });
-  const guess = plan(film('Clueless', false, ['Mean Girls']), map, { x: 0, y: 0 }, films)!;
-  expect(guess.first).toMatchObject({ do: 'map', spec: { guesses: [id('Mean Girls')] } });
-  expect(guess.other.do).toBe('pan');
-});
-
-test('funnier is read from the middle of the window, darker from the anchor', () => {
+test('funnier moves the view from the middle of the window, darker looks again around the anchor', () => {
   const map = buildMap(around('Baby Driver'), films);
-  const nudge = (scale: 'comedy' | 'dark'): Reading => ({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] });
-  expect(plan(nudge('comedy'), map, { x: -2, y: 1 }, films)!.first).toMatchObject({ do: 'pan', to: { x: 0, y: 1 } });
-  expect(plan(nudge('dark'), map, { x: -2, y: 1 }, films)!.first).toMatchObject({
-    do: 'map',
-    spec: around('Baby Driver', { nudges: [{ scale: 'dark', dir: 1 }] }),
-  });
-});
-
-test('a nudge that cannot go further is recognised', () => {
-  const nudge = (scale: Scale): Reading => ({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] });
-  const dark: MapSpec = { ...around('Baby Driver'), nudges: Array(3).fill({ scale: 'dark', dir: 1 }) };
-  const map = buildMap(dark, films);
-  const darker = plan(nudge('dark'), map, { x: 0, y: 0 }, films)!.first;
-  expect(spent([{ scale: 'dark', dir: 1 }], map, films)).toHaveLength(1);
-  expect(leadsNowhere(darker, map, { x: 0, y: 0 })).toBe(true);
-  // At the calm end "calmer" would bring back the same films, so the page must not promise others.
-  const calm = buildMap(around('Clueless', { nudges: [{ scale: 'tense', dir: -1 }] }), films);
-  expect(spent([{ scale: 'tense', dir: -1 }], calm, films)).toHaveLength(1);
-  expect(spent([{ scale: 'tense', dir: 1 }], calm, films)).toHaveLength(0);
-  expect(leadsNowhere(plan({ ...nudge('tense'), nudges: [{ scale: 'tense', dir: -1 }] }, calm, { x: 0, y: 0 }, films)!.first, calm, { x: 0, y: 0 })).toBe(true);
-  // Past the last tile, "funnier" stays there and does not pull the view back.
-  const end = { x: Math.max(...map.tiles.map((t) => t.x)) + 0.6, y: 0 };
-  const funnier = plan(nudge('comedy'), map, end, films)!.first;
-  expect(leadsNowhere(funnier, map, end)).toBe(true);
-  expect(leadsNowhere(funnier, map, { x: 0, y: 0 })).toBe(false);
+  expect(plan(nudge(['comedy', 1]), map, { x: -2, y: 1 }, films)).toEqual({ do: 'pan', to: { x: 0, y: 1 } });
+  expect(plan(nudge(['dark', 1]), map, { x: -2, y: 1 }, films)).toEqual({ do: 'map', spec: around('Baby Driver', { nudges: [{ scale: 'dark', dir: 1 }] }) });
 });
 
 test('funnier but slower does both', () => {
   const map = buildMap(around('Baby Driver'), films);
-  const nudges = [{ scale: 'comedy', dir: 1 }, { scale: 'fast', dir: -1 }] as const;
-  const first = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [...nudges] }, map, { x: 0, y: 0 }, films)!.first;
-  expect(first).toMatchObject({ do: 'map', spec: { nudges: [nudges[1]] }, pan: { x: 2, y: 0 } });
+  expect(plan(nudge(['comedy', 1], ['fast', -1]), map, centre, films)).toMatchObject({ do: 'map', spec: { nudges: [{ scale: 'fast', dir: -1 }] }, pan: { x: 2, y: 0 } });
 });
 
-test('a person always gets a new map, and a reading without films does nothing', () => {
+test('with marked films a direction goes to the next marked film that way', () => {
+  const heist = ['Snatch', "Ocean's Eleven", 'Heat', 'The Sting', 'Baby Driver'].map(id);
+  const map = buildMap(toGroup('category', 'heist films', heist, films).spec, films);
+  let at: Pos = { ...map.tiles.filter((t) => heist.includes(t.film.id)).reduce((a, b) => (b.film.scores[0] < a.film.scores[0] ? b : a)) };
+  let before = tileAt(map, at)!.film.scores[0];
+  for (let move = plan(nudge(['comedy', 1]), map, at, films); move?.do === 'pan'; move = plan(nudge(['comedy', 1]), map, at, films)) {
+    at = move.to;
+    const { film } = tileAt(map, at)!;
+    expect(heist).toContain(film.id);
+    expect(film.scores[0]).toBeGreaterThan(before);
+    before = film.scores[0];
+  }
+  // When none is left, funnier films are looked for around the same subject, and the view opens on one.
+  const next = plan(nudge(['comedy', 1]), map, at, films)!;
+  expect(next).toMatchObject({ do: 'map', spec: { anchor: map.spec.anchor, nudges: [{ scale: 'comedy', dir: 1 }] } });
+  expect(tileAt(buildMap((next as { spec: MapSpec }).spec, films), (next as { pan: Pos }).pan)!.film.scores[0]).toBeGreaterThan(before);
+});
+
+test('past the last film of a row, funnier brings funnier films, and nothing is funnier than the funniest', () => {
+  const map = buildMap(around('Gladiator'), films);
+  const last = map.tiles.filter((t) => t.y === 0).reduce((a, b) => (b.x > a.x ? b : a));
+  const move = plan(nudge(['comedy', 1]), map, last, films) as Extract<Move, { do: 'map' }>;
+  expect(move.do).toBe('map');
+  const after = buildMap(move.spec, films);
+  expect(tileAt(after, move.pan!)!.film.scores[0]).toBeGreaterThan(last.film.scores[0]);
+  const mean = (m: typeof map) => m.tiles.reduce((sum, t) => sum + t.film.scores[0], 0) / 90;
+  expect(mean(after)).toBeGreaterThan(mean(map) + 5);
+  // Places are still measured from Gladiator itself, so right of it is still funnier.
+  const own = films.find((f) => f.title === 'Gladiator')!.scores[0];
+  for (const t of after.tiles) if (t.x && !t.y) expect(t.film.scores[0] > own).toBe(t.x > 0);
+  expect(plan(nudge(['comedy', 1]), buildMap(around('Airplane!'), films), centre, films)).toBeNull();
+});
+
+test('a direction that cannot go further is recognised', () => {
+  const dark = buildMap(around('Baby Driver', { nudges: Array(3).fill({ scale: 'dark', dir: 1 }) }), films);
+  expect(spent([{ scale: 'dark', dir: 1 }], dark, films)).toHaveLength(1);
+  expect(plan(nudge(['dark', 1]), dark, centre, films)).toBeNull();
+  const calm = buildMap(around('Clueless', { nudges: [{ scale: 'tense', dir: -1 }] }), films);
+  expect(plan(nudge(['tense', -1]), calm, centre, films)).toBeNull();
+  expect(plan(nudge(['tense', 1]), calm, centre, films)).toMatchObject({ do: 'map' });
+});
+
+test('the eighteen direction words are read without the model, and none of them is a title', () => {
+  const all = SCALES.flatMap((scale) => ([1, -1] as const).map((dir) => ({ scale, dir })));
+  for (const n of all) {
+    expect(readDirections(nudgeWord(n)), nudgeWord(n)).toMatchObject({ kind: 'nudge', nudges: [n] });
+    expect(plainSearch(nudgeWord(n), films)?.sure ?? false, nudgeWord(n)).toBe(false);
+  }
+  expect(readDirections('Funnier but slower.')!.nudges).toEqual([{ scale: 'comedy', dir: 1 }, { scale: 'fast', dir: -1 }]);
+  for (const other of ['', 'dark', 'darker films with dogs', 'and']) expect(readDirections(other), other).toBeNull();
+});
+
+test('a person gets their films, and a reading without films does nothing', () => {
   const map = buildMap(around('Baby Driver'), films);
-  expect(plan(plainSearch('heath ledger', films)!, map, { x: 0, y: 0 }, films)!.first.do).toBe('map');
-  expect(plan({ kind: 'none', sure: false, label: '', films: [], nudges: [] }, map, { x: 0, y: 0 }, films)).toBeNull();
+  expect(plan(plainSearch('heath ledger', films)!, map, centre, films)).toMatchObject({ do: 'map', spec: { anchor: { of: 'person', label: 'Heath Ledger' } } });
+  expect(plan({ kind: 'none', sure: false, label: '', films: [], nudges: [] }, map, centre, films)).toBeNull();
+});
+
+test('free places between films can be crossed, and only the outer edge stops the view', () => {
+  const keep = limits([{ x: 0, y: 0 }, { x: 9, y: 1 }, { x: 9, y: -1 }, { x: -9, y: 0 }]);
+  expect(keep({ x: 6, y: 0 })).toEqual({ x: 6, y: 0 });
+  expect(keep({ x: 9.9, y: 0 })).toEqual({ x: 9.9, y: 0 });
+  expect(keep({ x: 20, y: 0 }).x).toBeCloseTo(10);
+  expect(keep({ x: 0, y: 9 }).y).toBeLessThan(2);
+  // One film alone, and films in one row.
+  expect(limits([centre])({ x: 5, y: 0 }).x).toBeCloseTo(1);
+  expect(limits([centre, { x: 3, y: 0 }])({ x: 9, y: 0 }).x).toBeCloseTo(4);
+});
+
+test('titles that go on after the typed words come along as other choices', () => {
+  expect(plainSearch('Toy Story', films)!.films.slice(0, 2)).toEqual([id('Toy Story'), id('Toy Story 2')]);
+  const rings = plainSearch('lord of the rings', films)!;
+  expect(rings.sure).toBe(true);
+  expect(rings.films).toHaveLength(4);
+});
+
+test('the stored readings of the examples are films of the catalogue', () => {
+  for (const [prompt, r] of Object.entries(STORED)) {
+    expect(EXAMPLES).toContain(prompt);
+    for (const i of r.films) expect(films.some((f) => f.id === i), i).toBe(true);
+  }
 });
 
 test('the film in the middle follows the position', () => {

@@ -29,14 +29,12 @@ export interface Nudge {
 }
 
 /** A film, or a text (person, category, mood) that sits at the average of its films. */
-export type Anchor = { kind: 'film'; id: string } | { kind: 'group'; label: string; ids: string[] };
+export type Anchor = { kind: 'film'; id: string } | { kind: 'group'; of: 'person' | 'category' | 'mood'; label: string; ids: string[] };
 
 /** Everything a map depends on. The same spec always gives the same map. */
 export interface MapSpec {
   anchor: Anchor;
   nudges: Nudge[];
-  /** Runner-up guesses: always on the map, marked "Or this?", each where its scores put it. */
-  guesses: string[];
 }
 
 /** Position on the grid: x in tiles (half steps in odd rows), y in rows, up is positive. */
@@ -47,7 +45,6 @@ export interface Pos {
 
 export interface Tile extends Pos {
   film: Film;
-  guess: boolean;
 }
 
 export interface FilmMap {
@@ -59,7 +56,7 @@ export interface FilmMap {
 /** What a prompt was understood as. Comes from the relay or from the plain search. */
 export interface Reading {
   kind: 'film' | 'person' | 'category' | 'mood' | 'nudge' | 'none';
-  /** False when it is a guess: the runner-ups are then shown on the map. */
+  /** False when it is a guess: it then waits for the visitor's yes. */
   sure: boolean;
   /** Short name for the breadcrumb and the text tile. */
   label: string;
@@ -68,5 +65,5 @@ export interface Reading {
   nudges: Nudge[];
 }
 
-/** One of the two things that can happen after a prompt. */
-export type Move = { do: 'pan'; to: Pos; toward: string } | { do: 'map'; spec: MapSpec; pan?: Pos };
+/** What happens after a prompt: the view moves, or the films change. */
+export type Move = { do: 'pan'; to: Pos } | { do: 'map'; spec: MapSpec; pan?: Pos };

@@ -34,7 +34,9 @@ export function plainSearch(prompt: string, films: Film[]): Reading | null {
   const same = films
     .filter((f) => plainTitle(f.title) === q || plainTitle(`${f.title} ${f.year}`) === q)
     .sort((a, b) => Number(plain(b.title) === name) - Number(plain(a.title) === name));
-  if (same.length) return { kind: 'film', sure: true, label: same[0].title, films: same.map((f) => f.id), nudges: [] };
+  // Titles that go on after the typed words ("Toy Story 2") stay a choice too.
+  const longer = q ? films.filter((f) => plainTitle(f.title).startsWith(`${q} `) && !same.includes(f)) : [];
+  if (same.length) return { kind: 'film', sure: true, label: same[0].title, films: [...same, ...longer].slice(0, 4).map((f) => f.id), nudges: [] };
   if (q.length < 2) return null;
 
   const people = new Map<string, string>();

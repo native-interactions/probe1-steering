@@ -3,39 +3,63 @@ import { h } from './dom';
 import { icon } from './icons';
 
 // A title, a half-remembered plot, a mood.
-const EXAMPLES = ['Gladiator', 'assistant to a terrifying fashion boss', 'a tired evening'];
+export const EXAMPLES = ['Gladiator', 'assistant to a terrifying fashion boss', 'a tired evening'];
 
 export interface PanelHooks {
   submit: (prompt: string) => void;
   random: () => void;
-  /** Back to step i of the breadcrumb. */
-  step: (i: number) => void;
-  /** Back to the middle of the current map. */
+  home: () => void;
+  /** Back to the middle of the current view. */
   middle: () => void;
-  /** Back to Home, with nothing left over. */
-  clear: () => void;
+  /** Closes the current view and returns to the one before. */
+  close: () => void;
   open: (film: Film) => void;
 }
 
-export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
-  const trail = h('div', { class: 'trail' });
-  // Stays in place while the steps scroll.
-  const home = h('button', { type: 'button', class: 'home', 'aria-label': 'Home', title: 'Home' }, icon('home'));
-  home.addEventListener('click', () => hooks.step(0));
-  const exit = h('button', { type: 'button', class: 'clear', 'aria-label': 'Clear and go back to Home' }, icon('close', 10));
-  exit.addEventListener('click', () => hooks.clear());
-  const field = h('input', { id: 'prompt', type: 'text', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
-  const go = h('button', { type: 'submit', class: 'go' }, 'Search');
-  const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, go);
+export function createPanel(hooks: PanelHooks) {
+  const home = h('button', { type: 'button', class: 'round home', 'aria-label': 'Home', title: 'Home' }, icon('home', 16));
+  home.addEventListener('click', () => hooks.home());
+  const here = h('button', { type: 'button', class: 'here', 'aria-current': 'page' });
+  here.addEventListener('click', () => hooks.middle());
+  const exit = h('button', { type: 'button', class: 'exit', 'aria-label': 'Close and go back', title: 'Close and go back' }, icon('close', 12));
+  exit.addEventListener('click', () => hooks.close());
+
+  // One line that grows with what is typed.
+  const field = h('textarea', { id: 'prompt', rows: '1', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
+  const fit = () => {
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight + 2}px`;
+  };
+  field.addEventListener('input', fit);
+  const die = h('button', { type: 'button', class: 'round die', 'aria-label': 'Surprise me' }, icon('die', 22), h('span', { class: 'tip', 'aria-hidden': 'true' }, 'Surprise me'));
+  die.addEventListener('click', () => {
+    die.classList.remove('rolled');
+    void die.offsetWidth; // so that a second click rolls it again
+    die.classList.add('rolled');
+    hooks.random();
+  });
+  const send = h('button', { type: 'submit', class: 'round send', 'aria-label': 'Send' }, icon('send', 20));
+  const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, die, send);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!field.value.trim()) return;
-    used = true;
-    close();
-    hooks.submit(field.value.trim());
+    const text = field.value.trim();
+    field.focus();
+    if (!text) return;
+    field.value = '';
+    fit();
+    hooks.submit(text);
   });
+  field.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    form.requestSubmit();
+  });
+
+  const words = h('p', { class: 'try', id: 'try' }, 'Try');
+  const chips = h('div', { class: 'suggest', role: 'group', 'aria-labelledby': 'try' });
+
   const chip = (text: string, act: () => void) => {
-    const button = h('button', { type: 'button', class: 'chip' }, text);
+    const button = h('button', { type: 'button', class: 'pill' }, text);
     button.addEventListener('click', act);
     return button;
   };
@@ -47,89 +71,23 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
   toggle.setAttribute('aria-expanded', 'false');
   const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
 
-  // The examples: open with the empty field on Home, until the visit's first prompt.
-  let used = false;
-  let atHome = true;
-  const example = (text: string, act: () => void) => {
-    const button = h('button', { type: 'button' }, text);
-    button.addEventListener('click', () => {
-      used = true;
-      close();
-      field.focus();
-      act();
-    });
-    return button;
-  };
-  const examples = h(
-    'div',
-    { class: 'examples', hidden: '' },
-    ...EXAMPLES.map((text) =>
-      example(text, () => {
-        field.value = text;
-        hooks.submit(text);
-      }),
-    ),
-    example('Surprise me', hooks.random),
-  );
-  const open = () => {
-    examples.hidden = used || !atHome || field.value !== '';
-  };
-  const close = () => {
-    examples.hidden = true;
-  };
-  for (const type of ['focus', 'click', 'input']) field.addEventListener(type, open);
+  const el = h('header', { class: 'glass panel' }, h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit), form, words, chips, saved);
 
-  const el = h(
-    'header',
-    { class: 'glass panel' },
-    h(
-      'div',
-      { class: 'head' },
-      h('span', { class: 'mark' }, h('img', { src: 'mark-white.svg', alt: 'Native Interactions' })),
-      h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, home, trail, exit),
-    ),
-    form,
-    examples,
-    reading,
-    saved,
-  );
+  let talked = false;
+  const active = (on: boolean) => el.classList.toggle('active', on && talked);
+  // Any click on the small panel brings the conversation back.
+  el.addEventListener('click', () => active(true));
+  field.addEventListener('focus', () => active(true));
 
-  // Safari does not focus a button on click, so a blur to nowhere must not close the list before the click lands.
-  el.addEventListener('focusout', (e) => {
-    if (e.relatedTarget && !el.contains(e.relatedTarget as Node)) close();
-  });
-  addEventListener('pointerdown', (e) => !el.contains(e.target as Node) && close(), true);
-  el.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || examples.hidden) return;
-    e.stopPropagation();
-    // In this order: focusing the field opens the list.
-    field.focus();
-    close();
-  });
+  function suggest(texts: string[]) {
+    chips.replaceChildren(...[...new Set(texts)].map((text) => chip(text, () => hooks.submit(text))));
+  }
 
-  /** One label per step; the first is Home. */
-  function show(labels: string[]) {
-    const last = labels.length - 1;
-    atHome = !last;
-    if (!atHome) close();
-    go.textContent = last ? 'Refine' : 'Search';
-    const crumb = (i: number, child: Node | string, label: string) => {
-      const button = h('button', { type: 'button', title: i === last ? 'Back to the middle of this map' : label }, child);
-      if (i === last) {
-        button.className = 'here';
-        button.setAttribute('aria-current', 'page');
-      }
-      button.addEventListener('click', () => (i === last ? hooks.middle() : hooks.step(i)));
-      return button;
-    };
-    home.hidden = exit.hidden = !last;
-    trail.replaceChildren(
-      ...(last
-        ? labels.slice(1).flatMap((label, i) => [h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'), crumb(i + 1, label, label)])
-        : [crumb(0, 'Home', 'Home')]),
-    );
-    trail.scrollLeft = trail.scrollWidth;
-    trail.classList.toggle('faded', trail.scrollLeft > 0);
+  /** The name of what is shown. */
+  function show(label: string, atHome: boolean) {
+    here.textContent = label;
+    here.title = `${label}: back to the middle`;
+    exit.hidden = atHome;
   }
 
   function showSaved(films: Film[]) {
@@ -148,9 +106,22 @@ export function createPanel(hooks: PanelHooks, reading: HTMLElement) {
     );
   }
 
-  const clear = () => {
-    field.value = '';
+  return {
+    el,
+    show,
+    showSaved,
+    suggest,
+    /** Puts the conversation in its place above the prompt line. */
+    hold: (talk: HTMLElement) => form.before(talk),
+    talking: () => {
+      talked = true;
+      field.placeholder = 'Say more, or something new…';
+      active(true);
+    },
+    rest: () => active(false),
+    resting: (on: boolean) => {
+      field.placeholder = on ? 'Try a title or a name…' : 'Say more, or something new…';
+    },
+    focus: () => field.focus({ preventScroll: true }),
   };
-  const focus = () => field.focus();
-  return { el, show, showSaved, clear, focus };
 }

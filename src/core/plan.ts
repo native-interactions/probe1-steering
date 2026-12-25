@@ -1,4 +1,4 @@
-import { anchorScores, buildMap, radius, tileAt } from './map';
+import { anchorScores, buildMap, marked, radius, tileAt } from './map';
 import { SCALES, type Anchor, type Film, type FilmMap, type MapSpec, type Move, type Nudge, type Pos, type Reading, type Tile } from './types';
 
 const VISIBLE = ['comedy', 'action'];
@@ -53,95 +53,94 @@ export function edge(map: FilmMap, at: Pos, films: Film[]): { film: Film; text: 
   };
 }
 
-const closestTo = (scores: number[], tiles: Tile[]) => {
-  const d = (t: Tile) => Math.hypot(...scores.map((v, i) => v - t.film.scores[i]));
-  return tiles.reduce((a, b) => (d(b) < d(a) ? b : a));
-};
-const pan = (t: Tile): Move => ({ do: 'pan', to: { x: t.x, y: t.y }, toward: t.film.title });
-
 /** Where a move ends, so that a nudge never leads into the empty: at most the last film of the map, and of the row it lands in. */
 function within(map: FilmMap, from: Pos, to: Pos): Pos {
-  const between = (v: number, all: number[]) => Math.min(Math.max(...all), Math.max(Math.min(...all), v));
+  const keep = (v: number, all: number[]) => Math.min(Math.max(...all), Math.max(Math.min(...all), v));
   const ys = map.tiles.map((t) => t.y);
-  const y = between(to.y, [...ys, from.y]);
-  const row = between(Math.round(y), ys);
+  const y = keep(to.y, [...ys, from.y]);
+  const row = keep(Math.round(y), ys);
   // The text tile of a person or a wish holds the middle of its row.
   const xs = [...map.tiles.filter((t) => t.y === row).map((t) => t.x), ...(row ? [] : [0])];
-  return { x: between(to.x, to.y === from.y ? [...xs, from.x] : xs), y };
+  return { x: keep(to.x, to.y === from.y ? [...xs, from.x] : xs), y };
 }
 
 /**
- * The way to a person's, a kind's or a wish's map. Its films lie where their comedy and action put them. When none of them
- * would be in the first view, the view opens at the one nearest to the middle.
+ * The way to a person's, a kind's or a mood's films. They lie where their comedy and action put them. A person's name tile
+ * leads to each of them, so the view opens there. For the others it opens at the nearest film when none would be in the first view.
  */
-export function toGroup(label: string, ids: string[], films: Film[]): Extract<Move, { do: 'map' }> {
-  const spec: MapSpec = { anchor: { kind: 'group', label, ids }, nudges: [], guesses: [] };
-  const own = buildMap(spec, films).tiles.filter((t) => ids.includes(t.film.id)).sort((a, b) => radius(a) - radius(b));
-  if (!own.length || own.some((t) => Math.abs(t.x) <= 2 && Math.abs(t.y) <= 1)) return { do: 'map', spec };
+export function toGroup(of: 'person' | 'category' | 'mood', label: string, ids: string[], films: Film[]): Extract<Move, { do: 'map' }> {
+  const spec: MapSpec = { anchor: { kind: 'group', of, label, ids }, nudges: [] };
+  const own = marked(buildMap(spec, films)).sort((a, b) => radius(a) - radius(b));
+  if (of === 'person' || !own.length || own.some((t) => Math.abs(t.x) <= 2 && Math.abs(t.y) <= 1)) return { do: 'map', spec };
   return { do: 'map', spec, pan: { x: own[0].x, y: own[0].y } };
 }
 
-/** True when a move would change nothing the visitor can see. The page then says so in place of announcing it. */
-export const leadsNowhere = (move: Move, map: FilmMap, at: Pos) =>
-  move.do === 'pan' ? Math.hypot(move.to.x - at.x, move.to.y - at.y) < 0.25 : JSON.stringify(move.spec) === JSON.stringify(map.spec);
+const isVisible = (n: Nudge) => VISIBLE.includes(n.scale);
+const between = (a: Pos, b: Pos) => radius({ x: a.x - b.x, y: a.y - b.y });
 
-/** The nudges that cannot go further: the map's middle is at the end of that scale, or so near it that the same films would come back. */
+/** The directions on hidden qualities that cannot go further: the same films would come back. */
 export function spent(nudges: Nudge[], map: FilmMap, films: Film[]): Nudge[] {
   const now = anchorScores(map.spec, films);
   const held = (m: FilmMap) => m.tiles.map((t) => t.film.id).sort().join();
   return nudges.filter(
     (n) =>
-      !VISIBLE.includes(n.scale) &&
+      !isVisible(n) &&
       (now[SCALES.indexOf(n.scale)] === (n.dir === 1 ? 99 : 0) || held(buildMap({ ...map.spec, nudges: [...map.spec.nudges, n] }, films)) === held(map)),
   );
 }
 
-/**
- * Turns a reading into what will happen and the other choice. Nothing here moves anything.
- * Working on the current map is the default. A new map is built when the answer lies off it or when the prompt narrows.
- * Returns null when there is nothing to do.
- */
-export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): { first: Move; other: Move } | null {
-  if (reading.kind === 'nudge') {
-    if (!reading.nudges.length) return null;
-    const over = spent(reading.nudges, map, films);
-    const hidden = reading.nudges.filter((n) => !VISIBLE.includes(n.scale) && !over.includes(n));
-    const visible = reading.nudges.filter((n) => VISIBLE.includes(n.scale));
-    const shift = (scale: string) =>
-      reading.nudges.filter((n) => n.scale === scale).reduce((sum, n) => sum + n.dir * NUDGE_TILES, 0);
-    if (!hidden.length) {
-      const middle = tileAt(map, at);
-      const first: Move = {
-        do: 'pan',
-        to: within(map, at, { x: at.x + shift('comedy'), y: at.y + shift('action') }),
-        toward: visible.map(nudgeWord).join(', '),
-      };
-      return middle ? { first, other: { do: 'map', spec: { anchor: { kind: 'film', id: middle.film.id }, nudges: [], guesses: [] } } } : null;
-    }
-    const spec: MapSpec = { anchor: map.spec.anchor, nudges: [...map.spec.nudges, ...hidden], guesses: [] };
-    const i = SCALES.indexOf(hidden[0].scale);
-    const most = map.tiles.reduce((a, b) => (hidden[0].dir * (b.film.scores[i] - a.film.scores[i]) > 0 ? b : a));
-    // "Funnier but slower" does both: a slower map, seen from its funnier side.
-    const both = visible.length > 0;
-    const first: Move = both ? { do: 'map', spec, pan: within(buildMap(spec, films), { x: 0, y: 0 }, { x: shift('comedy'), y: shift('action') }) } : { do: 'map', spec };
-    return { first, other: pan(most) };
-  }
+/** One of the eighteen direction words, or several of them, read without the model. */
+export function readDirections(prompt: string): Reading | null {
+  const words = prompt.toLowerCase().replace(/[.!]+$/, '').split(/\s*(?:,|\band\b|\bbut\b)\s*/).filter(Boolean);
+  const nudges = words.map((w) => SCALES.flatMap((scale) => ([1, -1] as const).map((dir) => ({ scale, dir }))).find((n) => nudgeWord(n) === w.trim()));
+  return nudges.length && nudges.every((n) => n !== undefined) ? { kind: 'nudge', sure: true, label: '', films: [], nudges } : null;
+}
 
+/** "Funnier" and "more action" move the view. With marked films to the next of those that way. Null when nothing is left there. */
+function onward(map: FilmMap, wanted: Nudge[], at: Pos, further: (t: Tile) => boolean): Pos | null {
+  const along = (p: Pos, n: Nudge) => n.dir * (n.scale === 'comedy' ? p.x - at.x : p.y - at.y);
+  if (map.spec.anchor.kind === 'group') {
+    const next = marked(map).filter((t) => further(t) && wanted.every((n) => along(t, n) > 0.25));
+    return next.length ? next.reduce((a, b) => (between(b, at) < between(a, at) ? b : a)) : null;
+  }
+  const to = within(map, at, moved(at, wanted));
+  return between(to, at) < 0.25 ? null : to;
+}
+
+const moved = (at: Pos, wanted: Nudge[]): Pos => {
+  const shift = (scale: string) => wanted.filter((n) => n.scale === scale).reduce((sum, n) => sum + n.dir * NUDGE_TILES, 0);
+  return { x: at.x + shift('comedy'), y: at.y + shift('action') };
+};
+
+/** Turns a reading into what will happen. Null when there is nothing to do, or nothing is left that way. */
+export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): Move | null {
+  if (reading.kind === 'none') return null;
+  if (reading.kind === 'nudge') {
+    const over = spent(reading.nudges, map, films);
+    const hidden = reading.nudges.filter((n) => !isVisible(n) && !over.includes(n));
+    const visible = reading.nudges.filter(isVisible);
+    if (hidden.length) {
+      const spec: MapSpec = { anchor: map.spec.anchor, nudges: [...map.spec.nudges, ...hidden] };
+      // "Funnier but slower" does both: slower films, seen from their funnier side.
+      return visible.length ? { do: 'map', spec, pan: within(buildMap(spec, films), { x: 0, y: 0 }, moved({ x: 0, y: 0 }, visible)) } : { do: 'map', spec };
+    }
+    if (!visible.length) return null;
+    const middle = tileAt(map, at);
+    // On the name tile or beside the films there is no film to compare with, so it is the anchor.
+    const now = middle && between(middle, at) < 0.5 ? middle.film.scores : anchorScores({ ...map.spec, nudges: [] }, films);
+    const further = (t: Tile) => visible.every((n) => n.dir * (t.film.scores[SCALES.indexOf(n.scale)] - now[SCALES.indexOf(n.scale)]) > 0);
+    const to = onward(map, visible, at, further);
+    if (to) return { do: 'pan', to: { x: to.x, y: to.y } };
+    const spec: MapSpec = { anchor: map.spec.anchor, nudges: [...map.spec.nudges, ...visible] };
+    const next = buildMap(spec, films).tiles.filter(further);
+    if (!next.length) return null;
+    const { x, y } = next.reduce((a, b) => (radius(b) < radius(a) ? b : a));
+    return { do: 'map', spec, pan: { x, y } };
+  }
   const known = reading.films.filter((id) => films.some((f) => f.id === id));
   if (!known.length) return null;
-  const onMap = known.map((id) => map.tiles.find((t) => t.film.id === id)).filter((t) => t !== undefined);
-
-  if (reading.kind === 'film' || reading.kind === 'none') {
-    const spec: MapSpec = { anchor: { kind: 'film', id: known[0] }, nudges: [], guesses: known.slice(1, 4) };
-    const rebuild: Move = { do: 'map', spec };
-    const there = map.tiles.find((t) => t.film.id === known[0]);
-    if (there) return { first: pan(there), other: rebuild };
-    return { first: rebuild, other: pan(closestTo(anchorScores(spec, films), map.tiles)) };
-  }
-
-  const rebuild = toGroup(reading.label, known, films);
-  const stay = pan(onMap[0] ?? closestTo(anchorScores(rebuild.spec, films), map.tiles));
-  // Persons and categories narrow, so they always get their own map.
-  if (reading.kind === 'mood' && onMap.length > known.length / 2) return { first: stay, other: rebuild };
-  return { first: rebuild, other: stay };
+  if (reading.kind === 'film') return { do: 'map', spec: { anchor: { kind: 'film', id: known[0] }, nudges: [] } };
+  return toGroup(reading.kind, reading.label, known, films);
 }
+
+export const sameSpec = (a: MapSpec, b: MapSpec) => JSON.stringify(a) === JSON.stringify(b);

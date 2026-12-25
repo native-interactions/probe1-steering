@@ -17,6 +17,8 @@ export interface CardHooks {
   tileOf: (film: Film) => HTMLElement | null;
 }
 
+/** Saving films is out of sight for now (Felix, 2026-12-25). The code stays: true brings the button and the list back. */
+const BOOKMARKS = false as boolean;
 const GROW_MS = 250;
 const FADE_MS = 150;
 
@@ -163,7 +165,7 @@ export function createCard(hooks: CardHooks) {
         }, icon('play', 14), 'Play trailer'),
       );
     }
-    actions.append(mark);
+    if (BOOKMARKS) actions.append(mark);
     top.append(
       h(
         'div',
@@ -208,5 +210,5 @@ export function createCard(hooks: CardHooks) {
     motions[0].onfinish = unmove;
   }
 
-  return { el, open };
+  return { el, open, close: reset };
 }

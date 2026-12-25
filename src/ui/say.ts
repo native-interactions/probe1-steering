@@ -1,0 +1,71 @@
+import { anchorLabel, nudgeWord, spent } from '../core/plan';
+import { sameTitle } from '../core/search';
+import type { Film, FilmMap, MapSpec, Move, Nudge, Reading } from '../core/types';
+
+/** The words of the conversation. Felix's texts from the work order of round 2. */
+
+export const titleOf = (film: Film, films: Film[]) => (sameTitle(film, films) ? `${film.title} (${film.year})` : film.title);
+const quote = (s: string) => `‘${s}’`;
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const words = (nudges: Nudge[]) => nudges.map(nudgeWord).join(', ');
+/** "but darker", "but with more action". */
+const but = (nudges: Nudge[]) => nudges.map((n) => (n.scale === 'action' ? `with ${nudgeWord(n)}` : nudgeWord(n))).join(', ');
+
+/** What a view holds, as a phrase: "films like ‘Gladiator’", "heist films". */
+export function about({ anchor }: MapSpec, films: Film[]) {
+  if (anchor.kind === 'film') return `films like ${quote(titleOf(films.find((f) => f.id === anchor.id)!, films))}`;
+  return anchor.of === 'person' ? `films with ${anchor.label}` : anchor.of === 'mood' ? `films for ${quote(anchor.label)}` : anchor.label;
+}
+
+/** The done line for something that was carried out. `typed` is true when the title itself was typed. */
+export function done(reading: Reading, move: Move, map: FilmMap, films: Film[], typed: boolean): string {
+  const n = reading.films.length;
+  if (reading.kind === 'person') return `${reading.label}: ${n} ${n === 1 ? 'film' : 'films'} here, marked.`;
+  if (reading.kind === 'category') return `${capital(reading.label)}: ${n} ${n === 1 ? 'example' : 'examples'} here, plus films with a similar feel.`;
+  if (reading.kind === 'mood') return `For ${quote(reading.label)}: ${n} ${n === 1 ? 'film' : 'films'} here.`;
+  if (reading.kind === 'nudge') {
+    if (move.do === 'pan') return `Moved toward ${words(reading.nudges)}.`;
+    const added = move.spec.nudges.slice(map.spec.nudges.length);
+    const line = `${about(move.spec, films)}, but ${but(added)}`;
+    const seen = reading.nudges.filter((x) => !added.includes(x) && (x.scale === 'comedy' || x.scale === 'action'));
+    const over = spent(reading.nudges, map, films);
+    const visible = added.some((x) => x.scale === 'comedy' || x.scale === 'action');
+    return [
+      visible ? `Nothing is left toward ${words(added)} here, so I looked again: ${line}.` : `${capital(line)}.`,
+      seen.length ? `Moved toward ${words(seen)}.` : '',
+      over.length ? `Nothing is left toward ${words(over)}.` : '',
+    ].filter(Boolean).join(' ');
+  }
+  const title = quote(titleOf(films.find((f) => f.id === reading.films[0])!, films));
+  return typed ? `Films like ${title}.` : `This sounds like ${title}.`;
+}
+
+export const stuck = (nudges: Nudge[]) => `Nothing is left toward ${words(nudges)} here.`;
+export const guess = (reading: Reading, films: Film[]) =>
+  `This could be ${quote(reading.kind === 'person' ? reading.label : titleOf(films.find((f) => f.id === reading.films[0])!, films))}. It is a guess.`;
+export const unknown = (label: string, films: Film[]) => `I don’t know ${quote(label)}. It isn’t among the ${films.length} films here.`;
+export const UNREADABLE = 'I couldn’t make sense of that. Try a title, a person, a mood, or a direction like ‘darker’.';
+export const HELP = 'Drag to look around, click a film to read about it, or type. You could try one of these.';
+export const AT_START = 'This is where you started. There is nothing before it.';
+export const TELL_ME = 'Then tell me what you meant.';
+
+/** The relay's day ends at midnight UTC. The visitor reads their own time. */
+const dayStarts = () => new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const failure = (error: string) =>
+  error === 'too many'
+    ? 'That was quick. Try again in a minute.'
+    : error === 'day is used up'
+      ? `This is a proof of concept, and lots of people tried it today, so the free readings are used up. Titles and names still work. Moods, plots and directions are back at ${dayStarts()}.`
+      : 'The reading did not come through. Titles and names still work. Try again.';
+
+/** What could be typed next, fitting what is shown. Directions already taken and people with one film here are left out. */
+export function suggestions({ spec }: FilmMap, films: Film[]): string[] {
+  const { anchor, nudges } = spec;
+  const taken = new Set(nudges.map((n) => n.scale));
+  const directions = ([['comedy', 'funnier'], ['dark', 'darker'], ['warm', 'warmer'], ['romantic', 'more romantic']] as const).filter(([scale]) => !taken.has(scale)).slice(0, 2);
+  const film = films.find((f) => f.id === (anchor.kind === 'film' ? anchor.id : anchor.ids[0]))!;
+  const person = film.cast.find((name) => name !== anchorLabel(anchor, films) && films.some((f) => f !== film && f.cast.includes(name)));
+  return [...directions.map(([, word]) => word), ...(person ? [person] : [])];
+}
+export const AFTER_NOTHING = ['Jaws', 'Bill Murray', 'a tired evening', 'darker'];
+export const WITHOUT_MODEL = ['Jaws', 'Bill Murray', 'funnier'];

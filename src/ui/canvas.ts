@@ -1,7 +1,7 @@
 import { project, STEP_X, STEP_Y, type Box } from '../core/geometry';
-import { freePlaces, radius } from '../core/map';
+import { freePlaces, limits, marked, radius } from '../core/map';
 import { edge, nudgeWord } from '../core/plan';
-import type { Film, FilmMap, Pos, Tile } from '../core/types';
+import type { Anchor, Film, FilmMap, Pos, Tile } from '../core/types';
 import { h } from './dom';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
@@ -34,6 +34,8 @@ export interface CanvasHooks {
   removeNudge: (index: number) => void;
   /** A new map around this film, from the end of the map. */
   newMap: (film: Film) => void;
+  /** The visitor has dragged or scrolled this far, in px. */
+  dragged: (px: number) => void;
 }
 
 export function colourOf(id: string) {
@@ -163,12 +165,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     if (end) draw(dashed, offsetBox(end.at));
   }
 
-  /** The view goes no further than one tile from a film or the text tile. */
-  function clamp(p: Pos): Pos {
-    const near = spots.reduce((a, b) => (radius({ x: b.x - p.x, y: b.y - p.y }) < radius({ x: a.x - p.x, y: a.y - p.y }) ? b : a));
-    const d = radius({ x: p.x - near.x, y: p.y - near.y });
-    return d <= 1 ? p : { x: near.x + (p.x - near.x) / d, y: near.y + (p.y - near.y) / d };
-  }
+  /** Free places between films can be crossed. Only the outer edge stops the view. */
+  let clamp = limits([{ x: 0, y: 0 }]);
 
   const set = (p: Pos) => {
     state.pan = p;
@@ -196,11 +194,13 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     frame = requestAnimationFrame(step);
   }
 
-  function filmTile({ film, guess, x, y }: Tile, art = face(film)) {
+  function filmTile({ film, x, y }: Tile, art = face(film)) {
     const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, art);
-    if (guess) button.append(h('span', { class: 'guess' }, 'Or this?'));
     const { anchor } = state.map.spec;
-    if (anchor.kind === 'group' && anchor.ids.includes(film.id)) button.append(h('span', { class: 'guess own' }, anchor.label));
+    if (anchor.kind === 'group') {
+      if (anchor.ids.includes(film.id)) button.append(h('span', { class: 'own' }, anchor.label));
+      else button.classList.add('dim');
+    }
     button.addEventListener('click', () => {
       // Not every browser focuses a clicked button, and the card gives the focus back to where it was.
       button.focus({ preventScroll: true });
@@ -212,6 +212,29 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       if (Math.abs(box.x) + box.w / 2 > innerWidth / 2 || Math.abs(box.y) + box.h / 2 > root.clientHeight / 2) moveTo({ x, y });
     });
     return button;
+  }
+
+  /** The tile in the middle of a person's, a kind's or a mood's films: its name, how many there are, and for a person the way to each. */
+  function nameTile(anchor: Extract<Anchor, { kind: 'group' }>) {
+    const own = marked(state.map).sort((a, b) => a.film.year - b.film.year);
+    const count = `${own.length} ${own.length === 1 ? 'film' : 'films'} here, marked`;
+    const node = h('div', { class: 'tile group', tabindex: '-1', role: 'group', 'aria-label': `${anchor.label}: ${count}` }, h('span', { class: 'title' }, anchor.label), h('span', { class: 'count' }, count));
+    if (anchor.of === 'person')
+      node.append(
+        h(
+          'span',
+          { class: 'to-films' },
+          ...own.map((t) => {
+            const button = h('button', { type: 'button', class: 'pill' }, t.film.title);
+            button.addEventListener('click', () => {
+              moveTo(t);
+              focusAt(t);
+            });
+            return button;
+          }),
+        ),
+      );
+    return node;
   }
 
   /** A tile of the old map dims and is gone. */
@@ -250,8 +273,9 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
         node.classList.add('travel', 'flying');
         return { node, at: tile, from: was.box, start: now + (radius(tile) ? FLY_LATER : 0) };
       });
-    if (anchor.kind === 'group') items.unshift({ node: h('div', { class: 'tile group' }, h('span', { class: 'title' }, anchor.label)), at: centre });
+    if (anchor.kind === 'group') items.unshift({ node: nameTile(anchor), at: centre });
     spots = items.map((i) => i.at);
+    clamp = limits(spots);
     for (const { node, at } of items) node.style.setProperty('--delay', delay(at));
     if (nudges.length) {
       // Laid over the middle tile, not inside it: a button cannot hold buttons.
@@ -320,10 +344,11 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   });
   const release = (e: PointerEvent) => {
     if (drag?.id !== e.pointerId) return;
-    const { moved, trail } = drag;
+    const { moved, trail, x, y } = drag;
     drag = null;
     root.classList.remove('dragging');
     if (!moved) return;
+    hooks.dragged(Math.hypot(e.clientX - x, e.clientY - y));
     const first = trail[0];
     const last = trail.at(-1);
     let v = { x: 0, y: 0 };
@@ -362,19 +387,20 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     'wheel',
     (e) => {
       if (e.ctrlKey || !shown()) return; // pinch and ctrl-wheel stay the browser's zoom
-      if ((e.target as Element).closest('dialog, .trail, .maps, .saved-list, .reading')) return; // these scroll themselves
+      if ((e.target as Element).closest('dialog, .maps, .saved-list, .talk, textarea, .to-films')) return; // these scroll themselves
       e.preventDefault();
       stop();
       const k = e.deltaMode === 1 ? 16 : 1;
       const d = travel(e.deltaX * k, e.deltaY * k);
       set(clamp({ x: state.pan.x + d.x, y: state.pan.y + d.y }));
+      hooks.dragged(Math.hypot(e.deltaX * k, e.deltaY * k));
     },
     { passive: false },
   );
 
   addEventListener('keydown', (e) => {
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input, dialog') || !shown()) return;
+    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('textarea, .talk, dialog') || !shown()) return;
     e.preventDefault();
     const at = aim ?? state.pan;
     const [dx, dy] = dir;
@@ -390,8 +416,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     if (!next) return;
     moveTo(next);
     aim = next;
-    if (document.activeElement?.matches('button.tile, .end button'))
-      items.find((i) => i.at === next && i.node.matches('button'))?.node.focus({ preventScroll: true });
+    if (document.activeElement?.matches('button.tile, .tile.group, .end button'))
+      items.find((i) => i.at === next && i.node.matches('button, .group'))?.node.focus({ preventScroll: true });
   });
 
   addEventListener('resize', render);
@@ -403,12 +429,11 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     films.sort((a, b) => far(a.at) - far(b.at))[0]?.node.focus({ preventScroll: true });
   }
 
-  /** "Or this?" on the films a reading also means. The next call takes them off; a new map starts without. */
-  function mark(ids: string[]) {
-    for (const tag of root.querySelectorAll('.asked')) tag.remove();
-    for (const { node } of items)
-      if (ids.includes(node.dataset.film ?? '') && !node.querySelector('.guess:not(.own)'))
-        node.append(h('span', { class: 'guess asked' }, 'Or this?'));
+  /** Puts the keyboard on what the view is about: the name tile or the film in the middle. When the view opens elsewhere, on the film there. */
+  function focusView() {
+    if (radius(state.pan) > 2) return focusAt(state.pan);
+    const { anchor } = state.map.spec;
+    root.querySelector<HTMLElement>(anchor.kind === 'film' ? `[data-film="${anchor.id}"]` : '.tile.group')?.focus({ preventScroll: true });
   }
 
   /** The film's tile, when it is to be seen in the window. */
@@ -418,5 +443,5 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return node && box && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight ? node : null;
   }
 
-  return { el, build, moveTo, focusAt, mark, tileOf };
+  return { el, build, moveTo, focusView, tileOf };
 }

@@ -8,7 +8,7 @@ import type { Anchor, Film, MapSpec, Reading } from './types';
 // The slow tests: each goes through every film or person of the catalogue.
 const films = catalogue as Film[];
 const id = (title: string) => films.find((f) => f.title === title)!.id;
-const ledger: Anchor = { kind: 'group', label: 'Heath Ledger', ids: [id('The Dark Knight'), id('Brokeback Mountain'), id('10 Things I Hate About You')] };
+const ledger: Anchor = { kind: 'group', of: 'person', label: 'Heath Ledger', ids: [id('The Dark Knight'), id('Brokeback Mountain'), id('10 Things I Hate About You')] };
 
 /** What a map must hold to, whatever it is built around. One expect at the end: there are thousands of maps. */
 function check(spec: MapSpec, name: string) {
@@ -42,7 +42,7 @@ function check(spec: MapSpec, name: string) {
 
 test('every map holds the closest films in rows without holes, ordered by action, and by comedy inside a row', () => {
   for (const anchor of films) {
-    const spec: MapSpec = { anchor: { kind: 'film', id: anchor.id }, nudges: [], guesses: [] };
+    const spec: MapSpec = { anchor: { kind: 'film', id: anchor.id }, nudges: [] };
     const tiles = check(spec, anchor.title);
     const d = unlike(spec, films);
     const on = new Set(tiles.map((t) => t.film.id));
@@ -58,16 +58,16 @@ test('every person in the catalogue gets such a map, it holds all their films, a
   expect(filmsWith('Heath Ledger', films).map((f) => f.id)).toEqual(people.get('Heath Ledger'));
   const unseen: string[] = [];
   for (const [name, ids] of people) {
-    const tiles = check({ anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] }, name);
+    const tiles = check({ anchor: { kind: 'group', of: 'person', label: name, ids }, nudges: [] }, name);
     if (!ids.every((i) => tiles.some((t) => t.film.id === i))) unseen.push(`${name}: not all on the map`);
-    const { pan = { x: 0, y: 0 } } = toGroup(name, ids, films);
+    const { pan = { x: 0, y: 0 } } = toGroup('category', name, ids, films);
     if (!tiles.some((t) => ids.includes(t.film.id) && Math.abs(t.x - pan.x) <= 2 && Math.abs(t.y - pan.y) <= 1)) unseen.push(`${name}: none in the first view`);
   }
   expect(unseen).toEqual([]);
 });
 
 test('the end of the map says what is true of its films, whatever it is built around', () => {
-  const specs: MapSpec[] = [...films.map((f): MapSpec => ({ anchor: { kind: 'film', id: f.id }, nudges: [], guesses: [] })), { anchor: ledger, nudges: [], guesses: [] }];
+  const specs: MapSpec[] = [...films.map((f): MapSpec => ({ anchor: { kind: 'film', id: f.id }, nudges: [] })), { anchor: ledger, nudges: [] }];
   const untrue: string[] = [];
   for (const spec of specs) {
     const map = buildMap(spec, films);
@@ -82,14 +82,14 @@ test('the end of the map says what is true of its films, whatever it is built ar
   expect([...new Set(untrue)]).toEqual([]);
 });
 
-test('a nudge always ends on a film, whatever the shape of the map', () => {
+test('a direction always ends on a film, whatever the shape of the map', () => {
   const nudges: Reading['nudges'] = [{ scale: 'comedy', dir: 1 }, { scale: 'action', dir: 1 }, { scale: 'comedy', dir: -1 }, { scale: 'action', dir: -1 }];
-  for (const anchor of films) {
-    const map = buildMap({ anchor: { kind: 'film', id: anchor.id }, nudges: [], guesses: [] }, films);
+  // Every tenth film: at each end of a map another map is built.
+  for (const anchor of films.filter((_, i) => i % 10 === 0)) {
+    const map = buildMap({ anchor: { kind: 'film', id: anchor.id }, nudges: [] }, films);
     for (const t of map.tiles) for (const n of nudges) {
-      const { first } = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [n] }, map, t, films)!;
-      const to = first.do === 'pan' ? first.to : { x: 99, y: 99 };
-      if (!map.tiles.some((o) => o.y === to.y && Math.abs(o.x - to.x) <= 0.5)) expect.fail(`${anchor.title}: ${n.scale} ${n.dir} from ${t.film.title}`);
+      const move = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [n] }, map, t, films);
+      if (move?.do === 'pan' && !map.tiles.some((o) => o.y === move.to.y && Math.abs(o.x - move.to.x) <= 0.5)) expect.fail(`${anchor.title}: ${n.scale} ${n.dir} from ${t.film.title}`);
     }
   }
 });
