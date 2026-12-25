@@ -109,7 +109,11 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     if (at === undefined) return line(text);
     const button = h('button', { type: 'button', class: 'done' }, text);
     if (!pan) button.dataset.view = String(at);
-    button.addEventListener('click', () => goTo(at, pan));
+    button.addEventListener('click', () => {
+      // Not every browser focuses a clicked button. Without it the arrow keys would scroll the conversation.
+      button.focus({ preventScroll: true });
+      goTo(at, pan);
+    });
     return h('p', {}, button);
   }
 

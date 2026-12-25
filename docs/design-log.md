@@ -114,3 +114,13 @@ Work order: `e1a-probe1-workorder-round2.md`, W1 to W11, in one sweep. Local com
 **What broke on the way.** Genres made "darker" weak, so an asked direction counts double. One free place alone crashed the limits of the canvas. The name tile of a person lost its name under the pointer, because it took the hover rule of film tiles. The end tile above and below named the nearest film, which was often not the one with the most action, so the sentence was false; it now names the right one, and a test holds that for all views. A unit test failed once under load (likely the 5 second limit); the limit is now 20 seconds, and three runs at the same time pass.
 
 **Checked.** Types and lint, 35 unit tests, 52 browser tests in Chrome's engine, 51 of 52 in Safari's (its Tab rule). Firefox does not start here. The checker found no keys, no film pictures, no dead credits. The day's free Neurons ran out before the last case could be tried on the real model.
+
+## Round 3, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round3.md`, V1 to V6, in one sweep. Local commits only.
+
+**What changed.** Every quality on a card builds a view around its film. That film has a green ring and a tag at all times, and a button with its picture leads back to it. The panel has one width, a button to make it small, and lines that lead back to their views. The direction in use lights up. Free places are easier to see, and the ends say only what is true. Keywords weigh 300. The first note is a dialog that waits. Privacy has its own page, as a draft with 12 gaps.
+
+**What broke on the way.** The end tile could stay silent on a new view until the next movement, because the last drawing could fall just before the view was ready. That fault was older and is fixed. "A tired evening, darker" opened away from its marked films, so the rule for the first view now sits where every view opens. After a click on a line of the conversation the arrow keys did nothing, in Safari also after the first fix, because Safari does not focus a clicked button. The way back covered "Drag to move". Links in the "What is this?" layer would have pointed to the wrong address.
+
+**Checked.** Types and lint, 36 unit tests, 64 browser tests in Chrome's engine, 63 of 64 in Safari's (its Tab rule). Not tried: the real model, Firefox, a phone, a screen reader.

@@ -138,8 +138,12 @@ test('the film a view is about has a ring, and a pointer leads back when it is o
   await expect(pointer.locator('.thumb')).toBeVisible();
   const box = (await pointer.boundingBox())!;
   expect(box.x).toBeLessThan(640);
+  await pointer.click();
+  await expect.poll(async () => pan(page)).toEqual([0, 0]);
+  await expect(pointer).toBeHidden();
   // Wherever the middle lies, the button is whole and covers nothing that is in its way.
-  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
+  let shown = 0;
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
     await page.keyboard.press(key);
     const hit = await page.evaluate(() => {
       const p = document.querySelector('.pointer')!.getBoundingClientRect();
@@ -151,12 +155,9 @@ test('the film a view is about has a ring, and a pointer leads back when it is o
       }).map((n) => n.className).join();
     });
     expect(hit, key).toBe('');
+    if (await pointer.isVisible()) shown++;
   }
-  await page.mouse.wheel(1500, 0);
-  await expect(pointer).toBeVisible();
-  await pointer.click();
-  await expect.poll(async () => pan(page)).toEqual([0, 0]);
-  await expect(pointer).toBeHidden();
+  expect(shown).toBeGreaterThanOrEqual(3);
 });
 
 test('title and year show under the pointer, and Drag to move goes with the first drag', async ({ page }) => {
