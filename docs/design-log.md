@@ -124,3 +124,13 @@ Work order: `e1a-probe1-workorder-round3.md`, V1 to V6, in one sweep. Local comm
 **What broke on the way.** The end tile could stay silent on a new view until the next movement, because the last drawing could fall just before the view was ready. That fault was older and is fixed. "A tired evening, darker" opened away from its marked films, so the rule for the first view now sits where every view opens. After a click on a line of the conversation the arrow keys did nothing, in Safari also after the first fix, because Safari does not focus a clicked button. The way back covered "Drag to move". Links in the "What is this?" layer would have pointed to the wrong address.
 
 **Checked.** Types and lint, 36 unit tests, 64 browser tests in Chrome's engine, 63 of 64 in Safari's (its Tab rule). Not tried: the real model, Firefox, a phone, a screen reader.
+
+## Round 4, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-feedback-round4.md`, H1 to H4. Local commits only.
+
+**What changed.** A kind or a mood opens on one of its films, where the most of them are clear of the chat and the trail. Only the line of the view that is shown is white. A direction asked again takes the place of the step before, in the trail and in the conversation, and Undo goes back one step. The way back to a mood names it in quotes. Keywords weigh 200 again, because 300 gained little. Five gaps in the privacy page are filled from Felix's table, for P11 only GitHub and Cloudflare. R13 is settled.
+
+**What broke on the way.** Nothing in the old tests. Where a mood opens now depends on the size of the trail, so the trail has to grow before the place is chosen.
+
+**Checked.** Types and lint, 36 unit tests, 68 browser tests in Chrome's engine, 67 of 68 in Safari's (its Tab rule). "A tired evening" at 1440, 1280 and 1100 wide: a marked film in the middle and three marked films clear. Not tried: the real model, Firefox, a phone, a screen reader.
