@@ -38,8 +38,8 @@ export function edge(map: FilmMap, at: Pos): { film: Film; text: string; button:
   return {
     film,
     text: at.y > top ? 'This is the row with the most action here.' : at.y < bottom ? 'This is the row with the least action here.' : beside(),
-    // Without nudges the films around the anchor are the ones already here.
-    button: spec.anchor.kind !== 'film' || spec.anchor.id !== film.id || spec.nudges.length > 0,
+    // Without nudges the films around the anchor are the ones already here. At Home nobody has asked for them.
+    button: spec.home || spec.anchor.kind !== 'film' || spec.anchor.id !== film.id || spec.nudges.length > 0,
   };
 }
 
@@ -102,7 +102,7 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): Mo
     const hidden = reading.nudges.filter((n) => !isVisible(n) && !over.includes(n));
     const visible = reading.nudges.filter(isVisible);
     if (hidden.length) {
-      const spec: MapSpec = { anchor: map.spec.anchor, nudges: [...map.spec.nudges, ...hidden] };
+      const spec: MapSpec = { ...map.spec, nudges: [...map.spec.nudges, ...hidden] };
       // "Funnier but slower" does both: slower films, seen from their funnier side.
       return visible.length ? { do: 'map', spec, pan: within(buildMap(spec, films), { x: 0, y: 0 }, moved({ x: 0, y: 0 }, visible)) } : { do: 'map', spec };
     }
@@ -113,7 +113,7 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): Mo
     const further = (t: Tile) => visible.every((n) => n.dir * (t.film.scores[SCALES.indexOf(n.scale)] - now[SCALES.indexOf(n.scale)]) > 0);
     const to = onward(map, visible, at, further);
     if (to) return { do: 'pan', to: { x: to.x, y: to.y } };
-    const spec: MapSpec = { anchor: map.spec.anchor, nudges: [...map.spec.nudges, ...visible] };
+    const spec: MapSpec = { ...map.spec, nudges: [...map.spec.nudges, ...visible] };
     const next = buildMap(spec, films).tiles.filter(further);
     if (!next.length) return null;
     const { x, y } = next.reduce((a, b) => (radius(b) < radius(a) ? b : a));

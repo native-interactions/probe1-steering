@@ -6,13 +6,14 @@ import type { Film, FilmMap, MapSpec, Move, Nudge, Pos, Reading } from '../core/
 
 export const titleOf = (film: Film, films: Film[]) => (sameTitle(film, films) ? `${film.title} (${film.year})` : film.title);
 export const quote = (s: string) => `‘${s}’`;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const words = (nudges: Nudge[]) => once(nudges).map(nudgeWord).join(', ');
 /** "but darker", "but with more action". */
 export const but = (nudges: Nudge[]) => once(nudges).map((n) => (n.scale === 'action' ? `with ${nudgeWord(n)}` : nudgeWord(n))).join(', ');
 
-/** What a view holds, as a phrase: "films like ‘Gladiator’", "heist films". */
-export function about({ anchor }: MapSpec, films: Film[]) {
+/** What a view holds, as a phrase: "films like ‘Gladiator’", "heist films". Home’s own film is not named. */
+export function about({ anchor, nudges, home }: MapSpec, films: Film[]) {
+  if (home) return nudges.length ? 'films like those at Home' : 'Home';
   if (anchor.kind === 'film') return `films like ${quote(titleOf(films.find((f) => f.id === anchor.id)!, films))}`;
   return anchor.of === 'person' ? `films with ${anchor.label}` : anchor.of === 'mood' ? `films for ${quote(anchor.label)}` : anchor.label;
 }
@@ -71,13 +72,13 @@ export const failure = (error: string) =>
 
 /** What could be typed next, fitting what is shown. Directions already taken or used up and people with one film here are left out. */
 export function suggestions({ map, pan }: { map: FilmMap; pan: Pos }, films: Film[]): string[] {
-  const { anchor, nudges } = map.spec;
+  const { anchor, nudges, home } = map.spec;
   const directions = ['funnier', 'darker', 'warmer', 'more romantic'].filter((word) => {
     const reading = readDirections(word)!;
     return !nudges.some((n) => n.scale === reading.nudges[0].scale) && plan(reading, map, pan, films);
   });
-  // Someone from one of a person's or a mood's films would seem random.
-  const film = anchor.kind === 'film' && films.find((f) => f.id === anchor.id);
+  // Someone from one of a person's or a mood's films would seem random, and from the film at Home too.
+  const film = !home && anchor.kind === 'film' && films.find((f) => f.id === anchor.id);
   const person = film && film.cast.find((name) => films.some((f) => f !== film && f.cast.includes(name)));
   return [...directions.slice(0, 2), ...(person ? [person] : [])];
 }

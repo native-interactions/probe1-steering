@@ -1,8 +1,12 @@
 import { anchorLabel, nudgeWord, once } from '../core/plan';
 import type { Film, MapSpec, Pos } from '../core/types';
+import { capital } from './say';
 
-export const stepLabel = (spec: MapSpec, films: Film[]) =>
-  [anchorLabel(spec.anchor, films), ...once(spec.nudges).map(nudgeWord)].join(', ');
+/** "Gladiator, darker". From Home only the directions: "Darker". */
+export function stepLabel({ anchor, nudges, home }: MapSpec, films: Film[]) {
+  const words = once(nudges).map(nudgeWord);
+  return home ? capital(words.join(', ')) || 'Home' : [anchorLabel(anchor, films), ...words].join(', ');
+}
 
 export interface Place {
   spec: MapSpec;
@@ -22,6 +26,8 @@ export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { pla
   /** A visit that was kept, or a new one that starts at Home. */
   const load = (visit?: { places: Place[]; at: number }) => {
     places = visit?.places ?? [{ spec: home, pan: { x: 0, y: 0 }, start: { x: 0, y: 0 }, from: -1 }];
+    // A visit kept before Home had a mark of its own.
+    places[0] = { ...places[0], spec: home };
     at = visit?.at ?? 0;
   };
   load(kept);

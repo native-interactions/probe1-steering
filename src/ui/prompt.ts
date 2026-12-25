@@ -301,7 +301,8 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
       const response = await fetch(`${RELAY}/read`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, anchor: stepLabel(state.map.spec, films), middle, last }),
+        // The model gets the film's title at Home too: "Home" would say nothing, or name a film.
+        body: JSON.stringify({ prompt, anchor: stepLabel({ ...state.map.spec, home: undefined }, films), middle, last }),
         // Safari before 17.4 has no AbortSignal.any. There a request has no time limit, and a new prompt still ends it.
         signal: 'any' in AbortSignal ? AbortSignal.any([mine.signal, AbortSignal.timeout(TIMEOUT_MS)]) : mine.signal,
       });

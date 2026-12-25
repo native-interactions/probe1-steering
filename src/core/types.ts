@@ -35,6 +35,8 @@ export type Anchor = { kind: 'film'; id: string } | { kind: 'group'; of: 'person
 export interface MapSpec {
   anchor: Anchor;
   nudges: Nudge[];
+  /** Home, or a direction asked for there. Nobody has asked for its film, so nothing marks it as what the view is about. */
+  home?: true;
 }
 
 /** Position on the grid: x in tiles (half steps in odd rows), y in rows, up is positive. */

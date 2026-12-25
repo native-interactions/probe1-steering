@@ -15,7 +15,7 @@ import { suggestions } from './say';
 import { keepVisit, readVisit, type Visit } from './visit';
 
 const START = 'baby-driver-2017';
-const startSpec: MapSpec = { anchor: { kind: 'film', id: START }, nudges: [] };
+const startSpec: MapSpec = { anchor: { kind: 'film', id: START }, nudges: [], home: true };
 
 /** What the browser keeps with each step of its history. */
 interface Entry {
@@ -55,6 +55,10 @@ export async function startApp(body: HTMLElement) {
     else prompt.opened({ do: 'map', spec, pan });
     canvas.focusView();
   }
+  function goHome() {
+    goTo(0);
+    canvas.focusView();
+  }
   const around = (film: Film) => open({ anchor: { kind: 'film', id: film.id }, nudges: [] });
 
   const canvas = createCanvas(state, films, {
@@ -62,7 +66,10 @@ export async function startApp(body: HTMLElement) {
     openFilm: (film) => card.open(film),
     removeNudge: (nudge) => {
       const { spec } = state.map;
-      open({ ...spec, nudges: spec.nudges.filter((n) => !sameNudge(n, nudge)) }, state.pan);
+      const nudges = spec.nudges.filter((n) => !sameNudge(n, nudge));
+      // Without a direction this is Home, which is there already.
+      if (spec.home && !nudges.length) goHome();
+      else open({ ...spec, nudges }, state.pan);
     },
     // After about a screen of dragging with nothing pending the panel makes room.
     dragged: (part) => {
@@ -80,15 +87,15 @@ export async function startApp(body: HTMLElement) {
       panel.showSaved([...saved].map((id) => films.find((f) => f.id === id)!));
     },
     canRecentre: (film) => {
-      const { anchor, nudges } = state.map.spec;
-      return nudges.length > 0 || anchor.kind !== 'film' || anchor.id !== film.id;
+      const { anchor, nudges, home } = state.map.spec;
+      return home || nudges.length > 0 || anchor.kind !== 'film' || anchor.id !== film.id;
     },
     moreLike: around,
     person: (name) => open(toGroup('person', name, filmsWith(name, films).map((f) => f.id)).spec),
     scale: (scale, film) => {
-      const { anchor } = state.map.spec;
+      const { anchor, home } = state.map.spec;
       // The film the view is built around keeps the directions it already has.
-      const from = anchor.kind === 'film' && anchor.id === film.id ? state.map : buildMap({ anchor: { kind: 'film', id: film.id }, nudges: [] }, films);
+      const from = !home && anchor.kind === 'film' && anchor.id === film.id ? state.map : buildMap({ anchor: { kind: 'film', id: film.id }, nudges: [] }, films);
       if (isSpent({ scale, dir: 1 }, from, films)) return null;
       return () => open({ ...from.spec, nudges: [...from.spec.nudges, { scale, dir: 1 }] });
     },
@@ -103,10 +110,7 @@ export async function startApp(body: HTMLElement) {
       way = 0;
       prompt.surprise(films[Math.floor(Math.random() * films.length)]);
     },
-    home: () => {
-      goTo(0);
-      canvas.focusView();
-    },
+    home: goHome,
     middle,
     close: () => {
       back();
@@ -158,7 +162,7 @@ export async function startApp(body: HTMLElement) {
     state.map = buildMap(spec, films);
     state.pan = pan;
     canvas.build();
-    panel.show(steps.at ? stepLabel(spec, films) : 'Home', !steps.at);
+    panel.show(stepLabel(spec, films), !steps.at);
     bar.show(steps.places, steps.at);
     prompt.mark();
     panel.suggest(!steps.at && !turns.length ? EXAMPLES : suggestions(state, films));

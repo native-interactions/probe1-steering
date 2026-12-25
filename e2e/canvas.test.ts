@@ -149,7 +149,9 @@ test('a typed direction makes its label grow, a new view does not, and beside th
 
 test('the film a view is about has a ring, and a pointer leads back when it is out of view', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await ask(page, 'Baby Driver');
   await expect(page.locator('.tile.anchor')).toHaveAttribute('data-film', 'baby-driver-2017');
+  await page.getByRole('button', { name: 'Hide chat' }).click();
   const pointer = page.getByRole('button', { name: 'Back to Baby Driver' });
   await expect(pointer).toBeHidden();
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');

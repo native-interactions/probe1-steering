@@ -1043,6 +1043,11 @@ button.tile:hover .title,
   overflow-wrap: anywhere;
 }
 
+/* The house stands for Home. */
+.card-name svg {
+  align-self: center;
+}
+
 /* With a direction under it the name keeps to one line. */
 .card-name span:not(:only-child) {
   overflow: hidden;

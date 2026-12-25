@@ -2,6 +2,7 @@ import { anchorLabel, nudgeWord, once } from '../core/plan';
 import type { Film } from '../core/types';
 import { thumb } from './canvas';
 import { h } from './dom';
+import { icon } from './icons';
 import { stepLabel, type Place } from './history';
 
 /** How many views the trail shows before the older ones fold into "+3". */
@@ -21,9 +22,12 @@ export function createBar(films: Film[], press: (i: number) => void) {
     buttons.find((b) => !b.hidden)?.focus({ preventScroll: true });
   });
 
-  /** The film's picture, or a card with the name of a person, a kind or a mood. */
-  function picture({ anchor, nudges }: Place['spec']) {
-    const art = anchor.kind === 'film' ? thumb(films.find((f) => f.id === anchor.id)!) : h('span', { class: 'thumb', 'aria-hidden': 'true' }, h('span', { class: 'card-name' }, h('span', {}, anchor.label)));
+  const card = (...content: Node[]) => h('span', { class: 'thumb', 'aria-hidden': 'true' }, h('span', { class: 'card-name' }, ...content));
+  /** The film's picture, or a card with the name of a person, a kind or a mood, with the directions asked for at Home, or with the house. */
+  function picture(spec: Place['spec']) {
+    const { anchor, nudges, home } = spec;
+    if (home) return card(nudges.length ? h('span', {}, stepLabel(spec, films)) : icon('home', 20));
+    const art = anchor.kind === 'film' ? thumb(films.find((f) => f.id === anchor.id)!) : card(h('span', {}, anchor.label));
     // Over a picture, but under a name, which it would cut in half.
     if (nudges.length) (art.querySelector('.card-name') ?? art).append(h('span', { class: 'word' }, once(nudges).map(nudgeWord).join(', ')));
     return art;
@@ -33,8 +37,8 @@ export function createBar(films: Film[], press: (i: number) => void) {
     last = [places, at];
     for (let i = buttons.length; i < places.length; i++) {
       const { spec } = places[i];
-      const full = i ? stepLabel(spec, films) : 'Home';
-      const under = !i ? 'Home' : spec.anchor.kind === 'group' ? `${spec.anchor.ids.length} ${spec.anchor.ids.length === 1 ? 'film' : 'films'}` : anchorLabel(spec.anchor, films);
+      const full = stepLabel(spec, films);
+      const under = spec.home ? full : spec.anchor.kind === 'group' ? `${spec.anchor.ids.length} ${spec.anchor.ids.length === 1 ? 'film' : 'films'}` : anchorLabel(spec.anchor, films);
       const button = h('button', { type: 'button', class: 'view', title: full, 'aria-label': full }, picture(spec), h('span', { class: 'name' }, under));
       button.addEventListener('click', () => {
         // Not every browser focuses a clicked button.

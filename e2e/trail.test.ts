@@ -155,11 +155,76 @@ test('a visit that does not fit the films any more is left behind', async ({ pag
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
 });
 
-test('taking a direction away adds a view', async ({ page }) => {
+test('taking a direction away adds a view, and from Home it leads back there', async ({ page }) => {
   await ask(page, 'darker');
   await page.getByRole('button', { name: 'Remove darker' }).click();
-  await expect(maps(page)).toHaveCount(3);
+  await expect(page.locator('.here')).toHaveText('Home');
+  await expect(map(page, 'Home')).toHaveCount(1);
+  await ask(page, 'Gladiator');
+  await ask(page, 'darker');
+  await page.getByRole('button', { name: 'Remove darker' }).click();
+  await expect(maps(page)).toHaveCount(5);
   await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Films like this');
+});
+
+test('at Home nothing is marked, a direction there is named by itself, and Baby Driver asked for is a view of its own', async ({ page }) => {
+  const live = (what: string) => page.locator(`.tile:not([inert])${what}`);
+  const unmarked = async () => {
+    await expect(live('.anchor')).toHaveCount(0);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.pointer')).toBeHidden();
+    await page.locator('.here').click();
+  };
+  await unmarked();
+  await expect(page.locator('.sign')).toHaveCount(0);
+
+  await ask(page, 'darker');
+  await expect(page.locator('.here')).toHaveText('Darker');
+  await expect(answer(page)).toContainText('Films like those at Home, but darker.');
+  await expect(live(' > .sign')).toHaveText('Darker ×');
+  await expect(map(page, 'Home').locator('svg')).toHaveCount(1);
+  await expect(map(page, 'Darker').locator('.thumb')).toHaveText('Darker');
+  await expect(trail(page).locator('img')).toHaveCount(0);
+  // No name of someone from a film that nobody asked for.
+  for (const text of await page.locator('.suggest button').allTextContents()) expect(text).toMatch(/^(Surprise me|funnier|darker|warmer|more romantic)$/);
+  await page.locator('#canvas').press('ArrowUp');
+  await page.locator('.here').click();
+  await unmarked();
+  await ask(page, 'more tense');
+  await expect(live(' > .sign')).toHaveText('Darker ×more tense ×');
+  await ask(page, 'go back');
+  await ask(page, 'go back');
+
+  // From its card, by typing and by chance.
+  const real = async (views: number) => {
+    await expect(page.locator('.here')).toHaveText('Baby Driver');
+    await expect(live('.anchor')).toHaveAttribute('data-film', 'baby-driver-2017');
+    await expect(live(' > .sign')).toHaveText('Films like this');
+    await expect(maps(page)).toHaveCount(views);
+    await expect(maps(page).last()).toHaveAttribute('aria-label', 'Baby Driver');
+  };
+  const house = page.locator('.panel').getByRole('button', { name: 'Home', exact: true });
+  await page.getByRole('button', { name: 'New chat' }).click();
+  await page.locator('.tile[data-film="baby-driver-2017"]:not([inert])').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'See more like this' }).click();
+  await real(2);
+  await house.click();
+  await ask(page, 'Baby Driver');
+  await real(3);
+  await house.click();
+  await page.evaluate(async () => {
+    const films = await (await fetch('data/films.json')).json();
+    const i = films.findIndex((f: { id: string }) => f.id === 'baby-driver-2017');
+    Math.random = () => (i + 0.5) / films.length;
+  });
+  await page.getByRole('button', { name: 'Surprise me', exact: true }).click();
+  await real(4);
+  // A quality on its card at Home is about the film too.
+  await house.click();
+  await page.locator('.tile[data-film="baby-driver-2017"]:not([inert])').click();
+  await page.getByRole('dialog').locator('button.tag').first().click();
+  await expect(page.locator('.here')).toHaveText(/^Baby Driver, /);
+  await expect(live('.anchor')).toHaveAttribute('data-film', 'baby-driver-2017');
 });
 
 for (const width of [1280, 900])

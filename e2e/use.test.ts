@@ -139,11 +139,11 @@ test('when nothing is left that way the page looks again at once and says so', a
     await ask(page, 'funnier');
     if ((await answer(page).textContent())!.includes('Nothing is left')) break;
   }
-  await expect(answer(page)).toContainText('Nothing is left toward funnier here, so I looked again: films like ‘Baby Driver’, but funnier.');
-  await expect(page.locator('.here')).toHaveText('Baby Driver, funnier');
-  // The view opens on a funnier film. The tag is on the one it is built around.
+  await expect(answer(page)).toContainText('Nothing is left toward funnier here, so I looked again: films like those at Home, but funnier.');
+  await expect(page.locator('.here')).toHaveText('Funnier');
+  // The view opens on a funnier film. The tag is in the middle.
   await page.locator('.here').click();
-  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Films like this, but funnier ×');
+  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Funnier ×');
 });
 
 test('an unknown film and an unreadable prompt get different answers', async ({ page }) => {

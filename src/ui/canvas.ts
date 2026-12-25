@@ -5,7 +5,7 @@ import type { Anchor, Film, FilmMap, Nudge, Pos, Tile } from '../core/types';
 import { h } from './dom';
 import { icon } from './icons';
 import { pictureOf } from './pictures';
-import { but, quote } from './say';
+import { but, capital, quote } from './say';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
 const RING_MS = 75;
@@ -264,6 +264,11 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
 
   /** At the window's edge, on the way to the middle of the view, clear of the labels, the panel and the trail. */
   function point() {
+    // At Home nothing is what the view is about.
+    if (state.map.spec.home) {
+      pointer.hidden = true;
+      return;
+    }
     const box = offsetBox({ x: 0, y: 0 });
     const half = { x: area.width / 2, y: area.height / 2 };
     /** The middle of the part that is inside the window. */
@@ -395,8 +400,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, art);
     // Not every picture says which film it is. Under the pointer and on the keyboard's focus every one does.
     button.append(h('span', { class: 'caption' }, h('span', {}, `${film.title}, ${film.year}`)));
-    const { anchor } = state.map.spec;
-    if (anchor.kind === 'film' && anchor.id === film.id) button.classList.add('anchor');
+    const { anchor, home } = state.map.spec;
+    if (!home && anchor.kind === 'film' && anchor.id === film.id) button.classList.add('anchor');
     if (anchor.kind === 'group') {
       if (anchor.ids.includes(film.id)) {
         button.classList.add('marked');
@@ -480,15 +485,15 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     spots = items.map((i) => i.at);
     clamp = limits(spots);
     for (const { node, at } of items) node.style.setProperty('--delay', delay(at));
-    if (nudges.length || anchor.kind === 'film') {
+    if (nudges.length || (anchor.kind === 'film' && !spec.home)) {
       // Laid over the middle tile, not inside it: a button cannot hold buttons.
-      const ways = nudges.map((n) => {
-        const way = h('button', { type: 'button', 'aria-label': `Remove ${nudgeWord(n)}` }, `${but([n])} ×`);
+      const ways = nudges.map((n, i) => {
+        const way = h('button', { type: 'button', 'aria-label': `Remove ${nudgeWord(n)}` }, `${!spec.home ? but([n]) : i ? nudgeWord(n) : capital(nudgeWord(n))} ×`);
         way.addEventListener('click', () => hooks.removeNudge(n));
         return way;
       });
       const text = `Films like ${anchor.kind === 'film' ? 'this' : 'these'}${ways.length ? ', but ' : ''}`;
-      items.splice(1, 0, { node: h('div', { class: 'tile over-middle' }, h('div', { class: 'sign' }, h('span', {}, text), ...ways)), at: centre });
+      items.splice(1, 0, { node: h('div', { class: 'tile over-middle' }, h('div', { class: 'sign' }, ...(spec.home ? [] : [h('span', {}, text)]), ...ways)), at: centre });
     }
     const empty = freePlaces(state.map).map(({ x, y, ring }) => {
       const node = h('div', { class: `tile empty${ring === 1 ? ' rim' : ''}`, 'aria-hidden': 'true' });
