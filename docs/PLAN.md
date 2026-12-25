@@ -4,7 +4,7 @@
 **Goal:** a working proof of concept of Felix's pattern, a film canvas you pan and a prompt that is read in the open, live on GitHub Pages at as little running cost as possible.
 **How to use it:** Claude Code runs through the phases on its own (Felix, 2026-12-23). The rules for that are in Part 0. Lines marked **Felix** in Part 4 are handled as Part 0 says: most become notes for his review, a few are real stops.
 
-> **Pointer: Stop 3 (launch), 2026-12-24. The page and the relay are live with the 744 films and with the five fixes of the in-depth review (Fable), pushed and deployed on Felix's word. Open: Felix answers R6 to R14 in `docs/REVIEW.md`. Then 6.4 and 7.3 follow.**
+> **Pointer: Round 2 (W1 to W11), 2026-12-25. Built and committed on this Mac, not pushed, relay not deployed. Open: Felix reads `docs/REVIEW.md`, deploys the relay and pushes.**
 
 Marks: ◇ = checked by Claude at the source named in Part 6, waiting for Felix. ○ = not checked.
 
