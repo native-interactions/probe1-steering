@@ -10,6 +10,8 @@ export interface Visit {
   turns: Turn[];
   /** Which chat of this tab it is. Missing in a visit kept before there was "New chat". */
   chat?: number;
+  /** Whether the conversation was open. */
+  open?: boolean;
 }
 
 /** Kept in this browser tab until it is closed. Nothing is sent anywhere. */

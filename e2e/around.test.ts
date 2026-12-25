@@ -81,8 +81,9 @@ test('from the privacy page a button leads back to the same view, chat and trail
   await ask(page, 'Gladiator');
   await ask(page, 'Jaws');
   await page.keyboard.press('ArrowRight');
-  const state = () => page.evaluate(() => [document.querySelector<HTMLElement>('#canvas')!.dataset.x, document.querySelector('.here')!.textContent, document.querySelectorAll('.view').length, document.querySelector('.talk')!.textContent!.replace('Undo', '')].join());
+  const state = () => page.evaluate(() => [document.querySelector<HTMLElement>('#canvas')!.dataset.x, document.querySelector('.here')!.textContent, document.querySelectorAll('.view').length, document.querySelector('.talk')!.textContent!.replace('Undo', ''), document.querySelector('.panel')!.className].join());
   const before = await state();
+  expect(before).toContain('active');
   for (const which of [0, 1]) {
     await page.getByRole('link', { name: 'What is this?' }).click();
     await page.getByRole('dialog').getByRole('link', { name: 'Privacy', exact: true }).click();

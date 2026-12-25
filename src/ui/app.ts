@@ -40,6 +40,7 @@ export async function startApp(body: HTMLElement) {
 
   const kept = readVisit(films);
   const turns = kept?.turns ?? [];
+  const wasOpen = Boolean(kept?.open);
   const state: CanvasState = { map: buildMap(startSpec, films), pan: { x: 0, y: 0 } };
   const steps = createHistory(startSpec, () => state.pan, kept ?? undefined);
   const saved = new Set<string>();
@@ -169,7 +170,7 @@ export async function startApp(body: HTMLElement) {
     keep();
   }
   const keep = () => keepVisit(visitNow());
-  const visitNow = (): Visit => ({ ...steps.keep(), turns: [...turns], chat });
+  const visitNow = (): Visit => ({ ...steps.keep(), turns: [...turns], chat, open: panel.open });
   function middle() {
     canvas.moveTo({ x: 0, y: 0 });
   }
@@ -283,7 +284,9 @@ export async function startApp(body: HTMLElement) {
   relabel();
   show();
   if (turns.length) {
-    panel.talking(false);
+    // Back from the privacy page the conversation is as it was. A reload makes it small.
+    const [how] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    panel.talking(wasOpen && how?.type !== 'reload');
   }
   firstNote(films.length, layer.opens);
 }
