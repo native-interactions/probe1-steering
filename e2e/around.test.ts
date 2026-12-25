@@ -9,7 +9,10 @@ test('What is this? opens as a layer over the probe, and closing it leaves every
   await expect(layer.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(layer).toContainText('This product uses the TMDB API but is not endorsed or certified by TMDB.');
   expect(await layer.getByRole('img', { name: 'TMDB' }).evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0);
-  for (const link of await layer.getByRole('link').all()) await expect(link).toHaveAttribute('target', '_blank');
+  // Other sites open in a new tab, the probe's own privacy page in this one.
+  for (const link of await layer.getByRole('link').all()) if (/^http/.test((await link.getAttribute('href'))!) && (await link.textContent()) !== 'Privacy') await expect(link).toHaveAttribute('target', '_blank');
+  await expect(layer.getByRole('link', { name: 'Privacy', exact: true })).not.toHaveAttribute('target');
+  await expect(layer.getByRole('link', { name: 'Back to the films' })).toHaveCount(0);
   const privacy = layer.getByRole('link', { name: 'Privacy', exact: true });
   expect(new URL(await privacy.evaluate((a: HTMLAnchorElement) => a.href)).pathname).toBe('/privacy/');
   await expect(layer).toContainText('That record is not sent anywhere.');
@@ -39,6 +42,57 @@ test('privacy has its own page with the title bar', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'imprint', exact: true })).toHaveAttribute('href', 'https://native-interactions.github.io/imprint/');
   await page.locator('.titlebar').getByRole('link', { name: 'What is this?' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is this?');
+});
+
+const back = (page: Page) => page.getByRole('link', { name: 'Back to the films' });
+
+test('from the privacy page a button leads back to the same view, chat and trail', async ({ page, context }) => {
+  await home(page);
+  await ask(page, 'Gladiator');
+  await ask(page, 'Jaws');
+  await page.keyboard.press('ArrowRight');
+  const state = () => page.evaluate(() => [document.querySelector<HTMLElement>('#canvas')!.dataset.x, document.querySelector('.here')!.textContent, document.querySelectorAll('.view').length, document.querySelector('.talk')!.textContent!.replace('Undo', '')].join());
+  const before = await state();
+  for (const which of [0, 1]) {
+    await page.getByRole('link', { name: 'What is this?' }).click();
+    await page.getByRole('dialog').getByRole('link', { name: 'Privacy', exact: true }).click();
+    await expect(page).toHaveURL(/\/privacy\/$/);
+    expect(context.pages()).toHaveLength(1);
+    await expect(back(page)).toHaveCount(2);
+    await back(page).nth(which).click();
+    await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
+    expect(await state()).toBe(before);
+  }
+  // By way of the other page it is a link, and the visit is still there. The browser's Back is not needed.
+  await page.goto('/privacy/');
+  await page.locator('.titlebar').getByRole('link', { name: 'What is this?' }).click();
+  await expect(back(page)).toHaveCount(2);
+  await back(page).first().click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
+  expect(await state()).toBe(before);
+});
+
+test('opened directly, the button on the privacy page leads Home', async ({ page }) => {
+  await page.goto('/privacy/');
+  await back(page).last().click();
+  await expect(page.locator('.here')).toHaveText('Home');
+});
+
+bare('from the first note it leads back to the note, and a choice made on the privacy page closes the note', async ({ page }) => {
+  await tmdb(page);
+  await page.goto('/');
+  const note = page.getByRole('dialog', { name: 'This is a probe, not a product.' });
+  await note.getByRole('link', { name: 'Privacy' }).click();
+  await back(page).first().click();
+  await expect(note).toBeVisible();
+  // A browser may hold the probe as it was and show it again without loading it.
+  await page.evaluate(() => {
+    localStorage.setItem('probe1-pictures', 'on');
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(note).toHaveCount(0);
+  await expect(pictures(page)).toBeChecked();
+  await expect(page.locator('main .art img')).not.toHaveCount(0);
 });
 
 test('the title bar', async ({ page }) => {

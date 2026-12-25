@@ -29,12 +29,14 @@ export function choose(on: boolean) {
   }
   for (const act of heard) act();
 }
-// Changed in another tab, for example on the privacy page.
-addEventListener('storage', (e) => {
-  if (e.key !== KEY && e.key !== null) return;
+const again = () => {
   choice = read();
   for (const act of heard) act();
-});
+};
+// Changed in another tab.
+addEventListener('storage', (e) => (e.key === KEY || e.key === null) && again());
+// Or on the privacy page in this tab, while the browser held the probe as it was. It hears nothing meanwhile.
+addEventListener('pageshow', (e) => e.persisted && choice !== read() && again());
 
 /** The address of a film's picture. Null when there is none or the visitor does not want any. */
 export const pictureOf = (film: Film, width: 300 | 780 | 1280) => (choice === 'on' && film.picture ? `https://image.tmdb.org/t/p/w${width}${film.picture}` : null);
@@ -42,7 +44,7 @@ export const pictureOf = (film: Film, width: 300 | 780 | 1280) => (choice === 'o
 /** What happens when pictures are shown, wherever that is asked. */
 export const terms = (privacy: string) => [
   'The film pictures come from TMDB, a service of Xperi in the USA. It then gets your IP address, and your data may be less protected there than in the EU. ',
-  h('a', { href: privacy, target: '_blank', rel: 'noopener' }, 'Privacy'),
+  h('a', { href: privacy }, 'Privacy'),
 ];
 
 /** Off acts at once. On first says what happens then, and stays off until "Show the films" is pressed. */

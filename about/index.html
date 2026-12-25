@@ -25,8 +25,9 @@
         <a class="chip-bar" href="https://native-interactions.github.io/#lab" target="_blank" rel="noopener">The Lab <span class="arrow" aria-hidden="true">↗</span></a>
       </nav>
     </div>
-    <!-- The probe shows this article as a layer. One text for both. -->
+    <!-- The probe shows this article as a layer, without the way back. One text for both. -->
     <article class="about">
+      <p class="way-back"><a class="back" href="../"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11.5 5.5 5 12l6.5 6.5"/></svg>Back to the films</a></p>
       <h1>What is this?</h1>
       <p class="lead">
         This is a proof of concept: a screen full of films that you steer by dragging and by typing. Type a title, a plot you half
@@ -94,13 +95,15 @@
       <h2>What leaves your browser</h2>
       <p>
         The page, the pictures, the trailers and the model that reads what you type come from other services, and
-        <a href="../privacy/" target="_blank" rel="noopener">Privacy</a> says what each of them gets.
+        <a href="../privacy/">Privacy</a> says what each of them gets.
       </p>
       <p>
         Your views and this conversation are kept in this browser tab until you close it. That record is not sent anywhere.
       </p>
 
       <p><a href="https://native-interactions.github.io/imprint/" target="_blank" rel="noopener">Imprint</a></p>
+      <p class="way-back"><a class="back" href="../"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11.5 5.5 5 12l6.5 6.5"/></svg>Back to the films</a></p>
     </article>
+    <script type="module" src="../src/ui/back.ts"></script>
   </body>
 </html>

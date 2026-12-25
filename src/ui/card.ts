@@ -191,7 +191,7 @@ export function createCard(hooks: CardHooks) {
           h('p', {}, `${film.year}${time}`),
         ),
         actions,
-        ...(film.trailer ? [h('p', { class: 'trailer-note' }, h('span', { id: 'trailer-note' }, 'Plays from YouTube, which then gets your IP address.'), ' ', h('a', { href: 'privacy/', target: '_blank', rel: 'noopener' }, 'Privacy'))] : []),
+        ...(film.trailer ? [h('p', { class: 'trailer-note' }, h('span', { id: 'trailer-note' }, 'Plays from YouTube, which then gets your IP address.'), ' ', h('a', { href: 'privacy/' }, 'Privacy'))] : []),
       ),
     );
 

@@ -1,6 +1,6 @@
 import { h } from './dom';
 import { icon } from './icons';
-import { asked, choose, terms } from './pictures';
+import { asked, choose, onChoice, terms } from './pictures';
 
 /** "What is this?" as a layer: the article of the page the link leads to. Without it the link is an ordinary link. */
 export function createLayer(link: HTMLAnchorElement) {
@@ -22,6 +22,7 @@ export function createLayer(link: HTMLAnchorElement) {
       // Written for the page the article comes from, so its addresses are read from there.
       for (const img of article.querySelectorAll('img')) img.src = new URL(img.getAttribute('src')!, link.href).href;
       for (const a of article.querySelectorAll('a')) a.href = new URL(a.getAttribute('href')!, link.href).href;
+      for (const back of article.querySelectorAll('.way-back')) back.remove();
       const title = article.querySelector('h1')!;
       title.tabIndex = -1;
       scroll.replaceChildren(document.adoptNode(article));
@@ -48,12 +49,7 @@ export function firstNote(count: number, layer: (link: HTMLAnchorElement) => voi
   if (asked()) return;
   const answer = (text: string, on: boolean) => {
     const button = h('button', { type: 'button', class: 'pill yes' }, text);
-    button.addEventListener('click', () => {
-      small.removeEventListener('change', fit);
-      el.close();
-      el.remove();
-      choose(on);
-    });
+    button.addEventListener('click', () => choose(on));
     return button;
   };
   const what = h('a', { href: 'about/' }, 'What is this?');
@@ -74,6 +70,13 @@ export function firstNote(count: number, layer: (link: HTMLAnchorElement) => voi
   el.addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault());
   el.addEventListener('cancel', (e) => e.preventDefault());
   small.addEventListener('change', fit);
+  // Here, or on the privacy page.
+  onChoice(() => {
+    if (!asked()) return;
+    small.removeEventListener('change', fit);
+    el.close();
+    el.remove();
+  });
   document.body.append(el);
   fit();
 }
