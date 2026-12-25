@@ -8,6 +8,8 @@ export interface Visit {
   places: Place[];
   at: number;
   turns: Turn[];
+  /** Which chat of this tab it is. Missing in a visit kept before there was "New chat". */
+  chat?: number;
 }
 
 /** Kept in this browser tab until it is closed. Nothing is sent anywhere. */

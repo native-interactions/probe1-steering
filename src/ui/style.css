@@ -765,9 +765,19 @@ button.tile:hover .title,
   padding: 2px 11px;
 }
 
-.undo svg {
+.undo svg,
+.last-chat svg {
   margin-right: 5px;
   vertical-align: -1px;
+}
+
+.pill.last-chat {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.last-chat[hidden] {
+  display: none;
 }
 
 .waiting {

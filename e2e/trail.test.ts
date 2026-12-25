@@ -1,4 +1,4 @@
-import { answer, ask, at, canvas, expect, home, test, type Page } from './stubs';
+import { answer, ask, at, canvas, expect, field, home, test, type Page } from './stubs';
 
 const trail = (page: Page) => page.getByRole('navigation', { name: 'History' });
 const maps = (page: Page) => trail(page).locator('button.view:not([hidden])');
@@ -148,3 +148,46 @@ for (const width of [1280, 900])
     await map(page, 'Jaws').click();
     await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
   });
+
+test('New chat empties everything and opens Home, Back does not lead into it, and the last chat can be brought back', async ({ page }) => {
+  await expect(page.getByRole('button', { name: 'New chat' })).toBeHidden();
+  await ask(page, 'Gladiator');
+  await ask(page, 'darker');
+  await page.keyboard.press('ArrowRight');
+  const left = await at(page);
+  await page.getByRole('button', { name: 'New chat' }).click();
+  const bring = page.getByRole('button', { name: 'Bring the last chat back' });
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  await expect(page.locator('.turn')).toHaveCount(0);
+  await expect(trail(page)).toBeHidden();
+  await expect(page.locator('.chat-row')).toBeHidden();
+  await expect(field(page)).toBeFocused();
+  await expect(page.locator('.suggest button')).toHaveText(['Surprise me', 'Gladiator', 'a tired evening']);
+  await expect.poll(() => page.evaluate(() => history.state.entry)).toBe(0);
+  // Forward still knows the old steps, and does not lead there either.
+  await page.goForward();
+  await expect.poll(() => page.evaluate(() => history.state.entry)).toBe(0);
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+
+  await bring.click();
+  await expect(page.locator('.here')).toHaveText('Gladiator, darker');
+  expect(await at(page)).toBe(left);
+  await expect(page.locator('.said')).toHaveText(['Gladiator', 'darker']);
+  await expect(maps(page)).toHaveCount(3);
+  await expect(bring).toBeHidden();
+  await expect.poll(() => page.evaluate(() => history.state.entry)).toBe(2);
+  await page.goBack();
+  await expect(page.locator('.here')).toHaveText('Gladiator');
+
+  await page.getByRole('button', { name: 'New chat' }).click();
+  await expect.poll(() => page.evaluate(() => history.state.entry)).toBe(0);
+  await ask(page, 'Jaws');
+  await expect(bring).toBeHidden();
+  await expect(maps(page)).toHaveCount(2);
+  await expect(page.locator('.said')).toHaveText(['Jaws']);
+  await page.reload();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
+  await page.goBack();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  expect(await page.evaluate(() => history.state.entry)).toBe(0);
+});

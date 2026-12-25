@@ -11,10 +11,17 @@ import { createLayer, firstNote, smallScreen } from './notes';
 import { createPanel, EXAMPLES } from './panel';
 import { createPrompt } from './prompt';
 import { suggestions } from './say';
-import { keepVisit, readVisit } from './visit';
+import { keepVisit, readVisit, type Visit } from './visit';
 
 const START = 'baby-driver-2017';
 const startSpec: MapSpec = { anchor: { kind: 'film', id: START }, nudges: [] };
+
+/** What the browser keeps with each step of its history. */
+interface Entry {
+  at?: number;
+  chat?: number;
+  entry?: number;
+}
 
 export async function startApp(body: HTMLElement) {
   const layer = createLayer(document.querySelector<HTMLAnchorElement>('#what')!);
@@ -34,6 +41,11 @@ export async function startApp(body: HTMLElement) {
   const state: CanvasState = { map: buildMap(startSpec, films), pan: { x: 0, y: 0 } };
   const steps = createHistory(startSpec, () => state.pan, kept ?? undefined);
   const saved = new Set<string>();
+  /** Which chat of this tab is shown, and what "Bring the last chat back" returns to. */
+  let chat = kept?.chat ?? 0;
+  let before: { visit: Visit; entry: number } | null = null;
+  /** How many of the browser's steps lie before this one. */
+  let entry = 0;
 
   /** Opens a view without typing. It gets a line in the conversation like any other. */
   function open(spec: MapSpec, pan?: Pos) {
@@ -101,6 +113,8 @@ export async function startApp(body: HTMLElement) {
     open: (film) => card.open(film),
     // From here it takes a whole screen of dragging again.
     grown: () => (way = 0),
+    newChat,
+    lastChat,
   });
 
   const prompt = createPrompt({
@@ -148,12 +162,50 @@ export async function startApp(body: HTMLElement) {
     panel.suggest(!steps.at && !turns.length ? EXAMPLES : suggestions(state, films));
     keep();
   }
-  const keep = () => keepVisit({ ...steps.keep(), turns });
+  const keep = () => keepVisit(visitNow());
+  const visitNow = (): Visit => ({ ...steps.keep(), turns: [...turns], chat });
   function middle() {
     canvas.moveTo({ x: 0, y: 0 });
   }
   /** Each view is a step in the browser's history, held in its state and kept out of the address. */
-  const remember = () => history.pushState({ at: steps.at }, '');
+  const remember = () => {
+    entry++;
+    history.pushState({ at: steps.at, chat, entry }, '');
+  };
+  const relabel = () => history.replaceState({ at: steps.at, chat, entry }, '');
+  /** Shows another chat, or an empty one. */
+  function load(visit?: Visit) {
+    prompt.settle();
+    steps.load(visit);
+    turns.splice(0, turns.length, ...(visit?.turns ?? []));
+    prompt.load();
+    bar.clear();
+  }
+  function newChat() {
+    prompt.settle();
+    before = { visit: visitNow(), entry };
+    chat++;
+    load();
+    panel.empty();
+    show();
+    panel.focus();
+    // To the browser's first step of this visit, so that Back does not lead into a view that is gone.
+    if (entry) history.go(-entry);
+    else relabel();
+  }
+  function lastChat() {
+    if (!before) return;
+    const { visit, entry: left } = before;
+    chat = visit.chat!;
+    load(visit);
+    panel.talking(true);
+    show();
+    canvas.focusView();
+    // Nothing was opened since, so its steps still lie ahead in the browser.
+    history.replaceState({ at: 0, chat, entry }, '');
+    if (left) history.go(left);
+    else relabel();
+  }
   function goTo(i: number, pan?: Pos) {
     if (i === steps.at) return canvas.moveTo(pan ?? { x: 0, y: 0 });
     prompt.settle();
@@ -192,7 +244,11 @@ export async function startApp(body: HTMLElement) {
   }
 
   addEventListener('popstate', (e) => {
-    const at = (e.state as { at?: number } | null)?.at ?? 0;
+    const now = (e.state ?? {}) as Entry;
+    const { at = 0 } = now;
+    entry = now.entry ?? 0;
+    // A step of a chat that is gone. The first one belongs to the chat that is shown now.
+    if ((now.chat ?? 0) !== chat) return entry ? history.go(-entry) : relabel();
     if (at === steps.at || !steps.places[at]) return;
     card.close();
     layer.close();
@@ -206,10 +262,12 @@ export async function startApp(body: HTMLElement) {
   // The dialogs come before the canvas, so that the style sheet can blur what follows an open one.
   body.append(panel.el, bar.el, card.el, canvas.el);
   // After a reload the browser still knows the step. A tab that comes back without it opens where it was left.
-  const { at } = (history.state ?? {}) as { at?: number };
+  const now = (history.state ?? {}) as Entry;
+  const at = (now.chat ?? 0) === chat ? now.at : undefined;
+  entry = now.entry ?? 0;
   state.pan = steps.current.pan;
   if (at !== undefined && steps.places[at]) steps.go(at);
-  history.replaceState({ at: steps.at }, '');
+  relabel();
   show();
   if (turns.length) {
     panel.talking(false);

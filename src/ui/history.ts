@@ -17,13 +17,20 @@ export interface Place {
 
 /** Every map of the visit, in the order they were built. The first is Home. */
 export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { places: Place[]; at: number }) {
-  const places: Place[] = kept?.places ?? [{ spec: home, pan: { x: 0, y: 0 }, start: { x: 0, y: 0 }, from: -1 }];
-  let at = kept?.at ?? 0;
+  let places: Place[];
+  let at: number;
+  /** A visit that was kept, or a new one that starts at Home. */
+  const load = (visit?: { places: Place[]; at: number }) => {
+    places = visit?.places ?? [{ spec: home, pan: { x: 0, y: 0 }, start: { x: 0, y: 0 }, from: -1 }];
+    at = visit?.at ?? 0;
+  };
+  load(kept);
   /** The map being left keeps its position. */
   const leave = () => {
     places[at] = { ...places[at], pan: currentPan() };
   };
   return {
+    load,
     get places(): readonly Place[] {
       return places;
     },

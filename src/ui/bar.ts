@@ -65,6 +65,12 @@ export function createBar(films: Film[], press: (i: number) => void) {
     buttons[at].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
+  /** Another chat has other views. */
+  function clear() {
+    for (const b of buttons.splice(0)) b.remove();
+    unfolded = false;
+  }
+
   addEventListener('resize', () => last[0].length && show(...last));
-  return { el, show };
+  return { el, show, clear };
 }

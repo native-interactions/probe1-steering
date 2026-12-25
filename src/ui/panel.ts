@@ -14,6 +14,8 @@ export interface PanelHooks {
   /** Closes the current view and returns to the one before. */
   close: () => void;
   open: (film: Film) => void;
+  newChat: () => void;
+  lastChat: () => void;
   /** The conversation has become large. */
   grown: () => void;
 }
@@ -29,7 +31,9 @@ export function createPanel(hooks: PanelHooks) {
   const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit);
   const size = h('button', { type: 'button', class: 'size' });
   /** From the first exchange on. */
-  const chat = h('div', { class: 'chat-row', hidden: '' }, size);
+  const fresh = h('button', { type: 'button' }, icon('plus', 16), 'New chat');
+  fresh.addEventListener('click', () => hooks.newChat());
+  const chat = h('div', { class: 'chat-row', hidden: '' }, fresh, size);
   const small = (e: Event) => {
     if (!el.classList.contains('active')) return;
     e.stopPropagation(); // any other click on the panel makes it large
@@ -84,9 +88,12 @@ export function createPanel(hooks: PanelHooks) {
     toggle.setAttribute('aria-expanded', String(!list.hidden));
   });
   toggle.setAttribute('aria-expanded', 'false');
+  /** After "New chat", until something new is typed or opened. */
+  const back = h('button', { type: 'button', class: 'pill last-chat', hidden: '' }, icon('undo', 12), 'Bring the last chat back');
+  back.addEventListener('click', () => hooks.lastChat());
   const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
 
-  const el = h('header', { class: 'glass panel' }, head, chat, form, words, chips, saved);
+  const el = h('header', { class: 'glass panel' }, head, chat, form, words, chips, back, saved);
 
   let talked = false;
   let rests = false;
@@ -167,7 +174,14 @@ export function createPanel(hooks: PanelHooks) {
     /** The conversation has begun. Unless it is to open, the panel stays as large as it is. */
     talking: (open: boolean) => {
       talked = true;
+      back.hidden = true;
       active(open || el.classList.contains('active'));
+    },
+    /** An empty conversation. The one before can be brought back. */
+    empty: () => {
+      talked = false;
+      back.hidden = false;
+      active(false);
     },
     // Asked again on every step of a long drag.
     rest: () => {

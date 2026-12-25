@@ -329,14 +329,20 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     focusField();
   });
 
-  // What was said earlier in the visit.
-  el.append(...turns.map((turn) => turnOf(turn.said, h('div', { class: 'answer' }, doneLine(turn)))));
+  /** Writes the conversation anew from what was said earlier. */
+  function load() {
+    settle();
+    last = '';
+    el.replaceChildren(...turns.map((turn) => turnOf(turn.said, h('div', { class: 'answer' }, doneLine(turn)))));
+  }
+  load();
 
   return {
     el,
     submit,
     surprise,
     settle,
+    load,
     opened,
     mark,
     get busy() {
