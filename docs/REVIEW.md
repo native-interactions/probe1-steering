@@ -1,17 +1,18 @@
-# For your review, Felix: after round 4
+# For your review, Felix: after round 5
 
-2026-12-25. H1 to H4 of `e1a-probe1-feedback-round4.md` are fixed, keywords are back at 200, and five gaps in the privacy page are filled. Everything is committed on this Mac. Nothing is pushed or deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
+2026-12-25. J1 to J6 of `e1a-probe1-workorder-round5.md` are built. Everything is committed on this Mac. Nothing is pushed or deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
 
 ## By hand, in this order
 
-1. **Look at it here first:** `npm run dev`, then open the address it prints. Try "a tired evening", then "Bill Murray" and "funnier" several times.
-2. **Privacy page:** open TMDB's privacy policy for P6 and P10. Have the legal bases checked (P1, P3, P5, P7, P9). Look in your Cloudflare account whether the data processing addendum is agreed. Then fill the gaps in `privacy/index.html`, or take those lines out. Search for "Gap:". Do this before you push: a push publishes the page as it is, gaps included.
-3. **Relay:** `npx wrangler deploy -c worker/wrangler.jsonc`. Rounds 3 and 4 did not change it, but round 2 did, and that is not deployed yet. "No, the newer one" needs it.
-4. **Page:** `git push`. A push to main publishes.
-5. **GitHub, repo page, About, gear:** description "An exploratory proof of concept from the research project Native Interactions: films that you steer by dragging and by typing." Website: the address of the probe.
-6. **Firefox:** open the page once. Its test build does not start on this Mac.
-7. **The model:** when the free readings are back (from 01:00 on 26 December), try the four cases in part F of your round 3 feedback file. The first one needs step 3.
-8. **After 15 January 2027:** read Cloudflare's new privacy policy and check P4 and P11 again. The page names that date, so that sentence has to go then.
+1. **Look at it here first:** `npm run dev`, then open the address it prints. Scroll and drag at Home and in "Bill Murray". Click an earlier message of yours. Drag three tiles one way and watch the label.
+2. **Plug the Mac in when you judge the scrolling.** Below 20% battery Chrome holds every page at 30 pictures a second, whatever the page does.
+3. **Privacy page:** open TMDB's privacy policy for P6 and P10. Have the legal bases checked (P1, P3, P5, P7, P9). Look in your Cloudflare account whether the data processing addendum is agreed. Then fill the gaps in `privacy/index.html`, or take those lines out. Search for "Gap:". Do this before you push: a push publishes the page as it is, gaps included.
+4. **Relay:** `npx wrangler deploy -c worker/wrangler.jsonc`. Round 5 did not change it, but round 2 did, and that is not deployed yet. "No, the newer one" needs it.
+5. **Page:** `git push`. A push to main publishes.
+6. **GitHub, repo page, About, gear:** description "An exploratory proof of concept from the research project Native Interactions: films that you steer by dragging and by typing." Website: the address of the probe.
+7. **Firefox and Safari:** open the page once in each and scroll. Firefox's test build does not start on this Mac, and in Safari only the behaviour was tested, not the speed.
+8. **The model:** when the free readings are back (from 01:00 on 26 December), try the four cases in part F of your round 3 feedback file. The first one needs step 4.
+9. **After 15 January 2027:** read Cloudflare's new privacy policy and check P4 and P11 again. The page names that date, so that sentence has to go then.
 
 ## Gaps in the privacy page
 
@@ -30,29 +31,33 @@ I am not a lawyer and this is not legal advice. P2, P4, P8 and P12 are filled, a
 
 Not on the page, but to settle with it: whether you need a data processing agreement with GitHub too, and whether mails that reach you by the Feedback link belong on the page.
 
-## What I chose in round 4
+## What I chose in round 5
 
-**H1, where a mood opens**
-1. The same rule holds for a kind, such as "heist films". A person still opens on the name, because that tile leads to each film.
-2. A film counts only when no part of it is under the chat or the trail, and when it is in the first view as before: about one and a half tiles to each side, one row up and down. Of two equal places the one nearer to the name wins.
+**J1, scrolling**
+1. "About one tile" around the window is the width of one tile on every side, also above and below. That is 49 to 52 tiles in the page at your window size. A much larger window holds more.
+2. The style sheet has no `:has()` any more, and tiles name their corner size themselves. Both cost time on every step. The look is the same.
+3. `scripts/measure_scroll.ts` stays in the repo, so that the next round can measure the same way: `node scripts/measure_scroll.ts`. It opens a window for about a minute.
 
-**H2, one white line**
-3. Taken as written: every other line is grey, also the newest one when it opened no view. That is "Moved toward funnier.", an answer such as "I don't know …", and a guess that waits. Buttons in the conversation stay white, so that they do not look switched off. At Home no line is white.
+**J2, earlier messages**
+4. The trail still leads to the name in the middle for a mood. The message leads to where the mood first opened, as you wrote. So the two differ for kinds and moods.
+5. After Undo a message leads nowhere and is plain text.
 
-**H3, a repeated direction**
-4. "The same" means the same name: the same middle and the same directions, however often each was asked. It also holds for a quality on a card.
-5. The browser's Back skips the replaced step too. Only Undo brings it back, with its lines, and only while Undo is shown.
-6. When a view is replaced, its "Moved toward …" lines go with it. They would lead to places on a map that is gone.
-7. "Moved toward funnier." twice in a row is one line as well. "Nothing is left toward funnier here." can still stand there twice: it answers what was typed and leads nowhere.
+**J3, the button**
+6. It is larger than its row and reaches 4 px into the space around it, so the row keeps its height.
 
-**H4, quotes**
-8. Only moods get quotes. A kind stays without, like films and people. The quotes are the curly ones used in the conversation.
+**J4, suggestions**
+7. The gap between the pills is 5 px instead of 6, and 5 instead of 7 beside the die's icon. Without this "Surprise me" would lose its words at Home at 1512, by 3 px. At 1440 and narrower it does lose them there.
+8. If a suggestion in the middle is too long for the line, that one is left out and a shorter one after it may stay.
+9. The stored reading for the plot example is gone with it. Typed by hand, it now asks the model.
 
-**Privacy page**
-9. Cloudflare's date, 15 January 2027, is on the page, because it is in your table. "Check it again then" is in the list above instead.
+**J5, labels**
+10. The steps are in `GROW` at the top of `src/ui/canvas.ts`, the second they keep their size in `KEEP_MS`.
+11. A turn starts at 15 px, because a turn counts only from a quarter of a tile, and that is the first step.
+12. A typed "funnier" makes its label grow too, because the view moves that way.
+13. The left label also moves aside when the trail covers it, in a low window.
 
 **How I worked**
-10. Built directly, not through the implementer or the checker. I ran the checks myself.
+14. Built directly, not through the implementer or the checker. I ran the checks myself.
 
 ## Still open from before
 
@@ -60,6 +65,8 @@ Not on the page, but to settle with it: whether you need a data processing agree
 
 ## Known weak points
 
+- **A single late frame can still happen,** about one in a few thousand. The recordings point to a busy Mac, but the longest ones were not caught. Details are in the design log.
+- **The conversation closes again quickly.** After a screen of dragging it makes itself small. If you open it by a click and drag on, it closes at once, because the count goes on until something is typed. This is older than round 5 and I left it.
 - **Nothing the model reads was tried in this round.** The tests use a stand-in for the relay.
 - **In Safari the Tab key skips buttons** unless the visitor turned that on. Option+Tab reaches them. One browser test fails there for this reason.
 - **A mood can still open near the edge,** because its films lie where their comedy and action put them. "A tired evening" opens on a film with little action, four rows down.

@@ -161,3 +161,19 @@ Tiles in the page: 258 to 265 before, 49 to 52 after. Empty tiles met on the fir
 **For the keyboard.** Tab now reaches only the films in or near the window. The arrow keys still reach all of them. A tile with the focus stays in the page, however far the view moves.
 
 **A trap when measuring.** Below 20% battery Chrome holds every page at 30 pictures a second, whatever the page does. One run showed 33.3 ms for that reason, also with nothing moving. The script turns this off in its own browser only.
+
+**J2, an earlier message brings its film back.** The message and the answer both lead back, with the film in the middle. A person opens on the name, a kind or a mood where it first opened. Back and Forward still return to where a view was left.
+
+**J3, a larger button.** 40 px with a press area of 44, the × 32 px. The free part of the head row makes the conversation small too.
+
+**J4, suggestions on one line.** What broke: at 1512 the three at Home missed the line by 3 px, so "Surprise me" lost its words on the first view. The gaps are 1 to 2 px smaller now and it fits. The plot example is gone, and its stored reading with it.
+
+**J5, labels that grow.** The light green is gone. The label grows by `scale`, so the text layout stays as it is. The button that leads back keeps clear of the largest size, so it does not move when a label grows.
+
+**J6, one white line.** After Undo the old line turns grey.
+
+**Measured again at the end,** same script, all four cases: 8.3 ms on average in 27 of 28 runs, the longest frame there 9.4 ms, none over 20. In the 28th, a drag in the "Bill Murray" view, one single frame took 225 ms. J2 to J6 made nothing slower: the other runs are as fast as after J1 or faster.
+
+That one frame was followed up. The case repeated four times: 27 of 28 runs clean, one frame of 50 ms. Twenty scrolls against twenty rounds with nothing moving: two frames over 20 ms while scrolling (25 and 126 ms), none at rest. In a recording of 65 scrolls, the two slow moments were tasks of 16 to 20 ms on the clock with 4 to 12 ms of computing in them, so the page was waiting for a busy Mac. None of the frames over 100 ms fell into a recording, so their cause is not known. About one frame in a few thousand is still late.
+
+**Checked.** Types and lint, 36 unit tests, 75 browser tests in Chrome's engine, 74 of 75 in Safari's (its Tab rule), the build. Not tried: the real model, Firefox, a phone, a screen reader, scrolling speed in Safari.
