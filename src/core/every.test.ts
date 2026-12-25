@@ -1,0 +1,95 @@
+import { expect, test } from 'vitest';
+import catalogue from '../../public/data/films.json';
+import { anchorScores, buildMap, freePlaces, radius, unlike } from './map';
+import { edge, plan, toGroup } from './plan';
+import { filmsWith } from './search';
+import type { Anchor, Film, MapSpec, Reading } from './types';
+
+// The slow tests: each goes through every film or person of the catalogue.
+const films = catalogue as Film[];
+const id = (title: string) => films.find((f) => f.title === title)!.id;
+const ledger: Anchor = { kind: 'group', label: 'Heath Ledger', ids: [id('The Dark Knight'), id('Brokeback Mountain'), id('10 Things I Hate About You')] };
+
+/** What a map must hold to, whatever it is built around. One expect at the end: there are thousands of maps. */
+function check(spec: MapSpec, name: string) {
+  const { tiles } = buildMap(spec, films);
+  const [comedy, action] = anchorScores(spec, films);
+  const wrong: string[] = [];
+  const must = (ok: boolean, what: string) => ok || wrong.push(`${name}: ${what}`);
+  must(tiles.length === 90 && new Set(tiles.map((t) => t.film.id)).size === 90, '90 different films');
+  const rows = new Map<number, typeof tiles>();
+  for (const t of tiles) rows.set(t.y, [...(rows.get(t.y) ?? []), t]);
+  const ys = [...rows.keys()].sort((a, b) => a - b);
+  must(ys.at(-1)! - ys[0] === ys.length - 1, 'no empty row');
+  for (const y of ys) {
+    const row = rows.get(y)!.sort((a, b) => a.x - b.x);
+    // The text tile of a person or a wish stands in the middle of its row.
+    const xs = [...row.map((t) => t.x), ...(y === 0 && spec.anchor.kind === 'group' ? [0] : [])].sort((a, b) => a - b);
+    must(xs.every((x, i) => x === xs[0] + i), `row ${y} has no hole`);
+    must(xs[0] <= 0.5 && xs.at(-1)! >= -0.5, `row ${y} reaches the middle`);
+    row.forEach((t, i) => {
+      const [c, a] = t.film.scores;
+      must(!i || c >= row[i - 1].film.scores[0], `row ${y} by comedy`);
+      must(t.x > 0 ? c > comedy : t.x < 0 ? c <= comedy : true, `row ${y} lined up on the anchor`);
+      must(y > 0 ? a > action : y < 0 ? a <= action : true, `row ${y} above or below the anchor`);
+    });
+    const above = rows.get(y + 1);
+    must(!above || Math.min(...above.map((t) => t.film.scores[1])) >= Math.max(...row.map((t) => t.film.scores[1])), `row ${y + 1} above ${y}`);
+  }
+  expect(wrong).toEqual([]);
+  return tiles;
+}
+
+test('every map holds the closest films in rows without holes, ordered by action, and by comedy inside a row', () => {
+  for (const anchor of films) {
+    const spec: MapSpec = { anchor: { kind: 'film', id: anchor.id }, nudges: [], guesses: [] };
+    const tiles = check(spec, anchor.title);
+    const d = unlike(spec, films);
+    const on = new Set(tiles.map((t) => t.film.id));
+    const nearestLeftOut = Math.min(...films.filter((f) => !on.has(f.id)).map(d));
+    expect(Math.max(...tiles.map((t) => d(t.film))), `${anchor.title}: no related film is dropped`).toBeLessThanOrEqual(nearestLeftOut);
+  }
+});
+
+test('every person in the catalogue gets such a map, it holds all their films, and it opens where one of them can be seen', () => {
+  // Gathered once: looking each of some thousand names up in every film takes too long.
+  const people = new Map<string, string[]>();
+  for (const f of films) for (const name of new Set([...f.director.split(', '), ...f.cast])) people.set(name, [...(people.get(name) ?? []), f.id]);
+  expect(filmsWith('Heath Ledger', films).map((f) => f.id)).toEqual(people.get('Heath Ledger'));
+  const unseen: string[] = [];
+  for (const [name, ids] of people) {
+    const tiles = check({ anchor: { kind: 'group', label: name, ids }, nudges: [], guesses: [] }, name);
+    if (!ids.every((i) => tiles.some((t) => t.film.id === i))) unseen.push(`${name}: not all on the map`);
+    const { pan = { x: 0, y: 0 } } = toGroup(name, ids, films);
+    if (!tiles.some((t) => ids.includes(t.film.id) && Math.abs(t.x - pan.x) <= 2 && Math.abs(t.y - pan.y) <= 1)) unseen.push(`${name}: none in the first view`);
+  }
+  expect(unseen).toEqual([]);
+});
+
+test('the end of the map says what is true of its films, whatever it is built around', () => {
+  const specs: MapSpec[] = [...films.map((f): MapSpec => ({ anchor: { kind: 'film', id: f.id }, nudges: [], guesses: [] })), { anchor: ledger, nudges: [], guesses: [] }];
+  const untrue: string[] = [];
+  for (const spec of specs) {
+    const map = buildMap(spec, films);
+    for (const place of freePlaces(map).filter((p) => p.ring === 1)) {
+      expect(map.tiles.some((t) => radius({ x: t.x - place.x, y: t.y - place.y }) < 0.5)).toBe(false);
+      const { film, text } = edge(map, place, films);
+      const [i, dir] = /funnier/.test(text) ? [0, 1] : /serious/.test(text) ? [0, -1] : /more action/.test(text) ? [1, 1] : [1, -1];
+      const among = text.startsWith('With') ? map.tiles.filter((t) => t.y === place.y) : map.tiles;
+      if (among.some((t) => dir * (t.film.scores[i] - film.scores[i]) > 0)) untrue.push(text);
+    }
+  }
+  expect([...new Set(untrue)]).toEqual([]);
+});
+
+test('a nudge always ends on a film, whatever the shape of the map', () => {
+  const nudges: Reading['nudges'] = [{ scale: 'comedy', dir: 1 }, { scale: 'action', dir: 1 }, { scale: 'comedy', dir: -1 }, { scale: 'action', dir: -1 }];
+  for (const anchor of films) {
+    const map = buildMap({ anchor: { kind: 'film', id: anchor.id }, nudges: [], guesses: [] }, films);
+    for (const t of map.tiles) for (const n of nudges) {
+      const { first } = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [n] }, map, t, films)!;
+      const to = first.do === 'pan' ? first.to : { x: 99, y: 99 };
+      if (!map.tiles.some((o) => o.y === to.y && Math.abs(o.x - to.x) <= 0.5)) expect.fail(`${anchor.title}: ${n.scale} ${n.dir} from ${t.film.title}`);
+    }
+  }
+});

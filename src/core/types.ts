@@ -17,6 +17,9 @@ export interface Film {
   titled: boolean;
   /** YouTube key. */
   trailer: string | null;
+  /** TMDB's genres and keywords: what a film is about, beside how it feels. */
+  genres: string[];
+  keywords: string[];
   scores: number[];
 }
 

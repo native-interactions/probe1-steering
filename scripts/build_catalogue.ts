@@ -41,12 +41,26 @@ async function tmdb(path: string, query: Record<string, string> = {}) {
   }
 }
 
-/** Two lines at most, cut at a sentence or a word. */
+// A full stop after these ends no sentence.
+const NO_END = /\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|Lt|Sgt|Capt|Col|Gen|Prof|vs|No|[A-Z])\.$/;
+
+/** Whole sentences only: as many as fit two lines, and at least the first. Without long dashes. */
 function short(text: string, max = 170) {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  const stop = cut.lastIndexOf('. ');
-  return stop > 60 ? cut.slice(0, stop + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+  const plain = text
+    .replace(/(?<=\d)\s*[–—]\s*(?=\d)|(?<=\p{L})–(?=\p{L})/gu, '-')
+    .replace(/\s*(?:[–—]|--)\s*/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const sentences: string[] = [];
+  for (const part of plain.split(/(?<=[.!?…]["'”’)]*) (?=["'“‘(]*[\p{Lu}\d])/u))
+    if (sentences.length && NO_END.test(sentences.at(-1)!)) sentences.push(`${sentences.pop()} ${part}`);
+    else sentences.push(part);
+  let out = sentences[0] ?? '';
+  for (const next of sentences.slice(1)) {
+    if (`${out} ${next}`.length > max) break;
+    out += ` ${next}`;
+  }
+  return out;
 }
 
 interface Hit { id: number; title: string; original_title: string; release_date?: string }
@@ -65,7 +79,7 @@ async function findOnTmdb(title: string, year: number): Promise<number | null> {
 }
 
 async function fromTmdb(id: number) {
-  const m = await tmdb(`/movie/${id}`, { append_to_response: 'credits,videos,images', include_image_language: 'en,null' });
+  const m = await tmdb(`/movie/${id}`, { append_to_response: 'credits,videos,images,keywords', include_image_language: 'en,null' });
   const wide = (m.images.backdrops as Image[]).filter((i) => Math.abs(i.aspect_ratio - 16 / 9) < 0.05).sort((a, b) => b.vote_average - a.vote_average);
   const withTitle = wide.find((i) => i.iso_639_1 === 'en');
   const videos = (m.videos.results as Video[]).filter((v) => v.site === 'YouTube' && v.type === 'Trailer');
@@ -80,6 +94,7 @@ async function fromTmdb(id: number) {
     titled: Boolean(withTitle),
     trailer: trailer?.key ?? null,
     genres: (m.genres as { name: string }[]).map((g) => g.name),
+    keywords: (m.keywords.keywords as { name: string }[]).map((k) => k.name),
   };
 }
 
@@ -100,7 +115,7 @@ async function build(line: string): Promise<Film | undefined> {
   const base = { id: slug(name), title, year: Number(y), scores: values };
   const [director = '', cast = ''] = people.get(name) ?? [];
   if (standIn) {
-    return { ...base, runtime: null, director, cast: cast.split(', ').filter(Boolean), overview: '', picture: null, titled: false, trailer: null };
+    return { ...base, runtime: null, director, cast: cast.split(', ').filter(Boolean), overview: '', picture: null, titled: false, trailer: null, genres: [], keywords: [] };
   }
   const id = given ? Number(given) : await findOnTmdb(title, Number(y));
   const data = id && (await fromTmdb(id));
@@ -114,10 +129,9 @@ async function build(line: string): Promise<Film | undefined> {
     notes.push(`${name}: directed by ${data.director} on TMDB, expected ${director}. Wrong film? Add its TMDB number to the list`);
   if (!data.picture) notes.push(`${name}: no picture, the colour tile is shown`);
   if (!data.trailer) notes.push(`${name}: no trailer`);
-  // TMDB's genres are kept beside the catalogue, only to check the scores against them.
-  const { genres, ...film } = data;
-  genreOf.set(base.id, genres);
-  return { ...base, ...film };
+  // Kept beside the catalogue as well, to check the scores against them.
+  genreOf.set(base.id, data.genres);
+  return { ...base, ...data };
 }
 
 // Eight at a time, in the order of the list.
@@ -135,6 +149,11 @@ const films = built.filter((f) => f !== undefined);
 
 const ids = films.map((f) => f.id);
 for (const id of new Set(ids.filter((v, i) => ids.indexOf(v) !== i))) problems.push(`${id}: twice in the list`);
+
+// A keyword that only one film has makes no two films alike.
+const uses = new Map<string, number>();
+for (const f of films) for (const k of f.keywords) uses.set(k, (uses.get(k) ?? 0) + 1);
+for (const f of films) f.keywords = f.keywords.filter((k) => uses.get(k)! > 1);
 
 if (notes.length) console.log(notes.join('\n'));
 if (problems.length) {

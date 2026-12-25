@@ -7,12 +7,53 @@ export const NUDGE_STEP = 40;
 const HIDDEN = SCALES.map((_, i) => i).slice(2);
 const clamp = (v: number) => Math.min(99, Math.max(0, v));
 
-const distance = (a: number[], b: number[]) => Math.hypot(...HIDDEN.map((i) => a[i] - b[i]));
+/** What a film is about, against the seven moods: tuned on ten well-known films, so that both weigh about the same (docs/REVIEW.md). */
+const GENRES = 100;
+const KEYWORDS = 200;
+/** A mood the visitor has asked for more or less of counts this much more, or the genres would hold the films where they are. */
+const ASKED = 2;
+
+interface About { rarity: Map<string, number>; weight: Map<string, number> }
+/** How much a keyword says, a rare one more than a common one, and the sum of it for each film. Counted once for a catalogue. */
+const counted = new WeakMap<Film[], About>();
+function about(films: Film[]): About {
+  let known = counted.get(films);
+  if (!known) {
+    const uses = new Map<string, number>();
+    for (const f of films) for (const k of f.keywords) uses.set(k, (uses.get(k) ?? 0) + 1);
+    const rarity = new Map([...uses].map(([k, n]) => [k, Math.log(films.length / n)]));
+    known = { rarity, weight: new Map(films.map((f) => [f.id, f.keywords.reduce((sum, k) => sum + rarity.get(k)!, 0)])) };
+    counted.set(films, known);
+  }
+  return known;
+}
+
+/** How far a film is from what a map is built around: in the seven moods, in genres and in keywords. */
+export function unlike(spec: MapSpec, films: Film[]): (film: Film) => number {
+  const origin = anchorScores(spec, films);
+  const asked = new Set(spec.nudges.map((n) => SCALES.indexOf(n.scale)));
+  const { rarity, weight } = about(films);
+  const members = anchorFilms(spec.anchor, films);
+  const said = new Map<string, number>();
+  for (const m of members) for (const k of m.keywords) said.set(k, (said.get(k) ?? 0) + rarity.get(k)! / Math.sqrt(weight.get(m.id)!));
+  return (f) => {
+    const mood = Math.hypot(...HIDDEN.map((i) => (f.scores[i] - origin[i]) * (asked.has(i) ? ASKED : 1)));
+    let genres = 0;
+    for (const m of members) {
+      const same = f.genres.filter((g) => m.genres.includes(g)).length;
+      genres += same / (m.genres.length + f.genres.length - same || 1);
+    }
+    const words = f.keywords.reduce((sum, k) => sum + (said.get(k) ?? 0), 0) / (Math.sqrt(weight.get(f.id)!) || 1);
+    return mood - (GENRES * genres + KEYWORDS * words) / members.length;
+  };
+}
+
+const anchorFilms = (anchor: MapSpec['anchor'], films: Film[]) =>
+  films.filter((f) => (anchor.kind === 'film' ? f.id === anchor.id : anchor.ids.includes(f.id)));
 
 /** The nine values the map is measured from: the anchor's, shifted by its nudges. */
 export function anchorScores(spec: MapSpec, films: Film[]): number[] {
-  const { anchor } = spec;
-  const members = films.filter((f) => (anchor.kind === 'film' ? f.id === anchor.id : anchor.ids.includes(f.id)));
+  const members = anchorFilms(spec.anchor, films);
   if (!members.length) throw new Error('Anchor has no films in the catalogue');
   const scores = SCALES.map((_, i) => members.reduce((sum, f) => sum + f.scores[i], 0) / members.length);
   for (const n of spec.nudges) {
@@ -29,7 +70,7 @@ function cut<T>(list: T[], size: number): T[][] {
 }
 
 /**
- * The films closest to the anchor on the hidden scales. All of them are placed, and rows have no holes.
+ * The films closest to the anchor in mood, genre and keywords. All of them are placed, and rows have no holes.
  * Rows are strictly ordered by action. Inside a row films are strictly ordered by comedy and lined up on the anchor:
  * the funnier ones right of the middle, the others left. Between two rows "funnier" holds only roughly.
  */
@@ -39,9 +80,10 @@ export function buildMap(spec: MapSpec, films: Film[]): FilmMap {
   const [comedy, action] = origin;
   // Runner-ups and a person's or a wish's own films are always among the films of the map.
   const first = (f: Film) => spec.guesses.includes(f.id) || (anchor.kind === 'group' && anchor.ids.includes(f.id));
+  const far = unlike(spec, films);
   const near = films
     .filter((f) => anchor.kind !== 'film' || f.id !== anchor.id)
-    .map((film) => ({ film, d: distance(film.scores, origin) - (first(film) ? 1000 : 0) }))
+    .map((film) => ({ film, d: far(film) - (first(film) ? 10000 : 0) }))
     .sort((a, b) => a.d - b.d || (a.film.id < b.film.id ? -1 : 1))
     .slice(0, anchor.kind === 'film' ? MAP_SIZE - 1 : MAP_SIZE)
     .map((n) => n.film);
