@@ -243,6 +243,17 @@ test('the suggestions stand on one line at every width: first the die loses its 
     }
 });
 
+test('one line is white, also after Undo', async ({ page }) => {
+  const white = () => page.locator('.answer p').evaluateAll((all) => all.filter((p) => getComputedStyle(p).color === 'rgb(255, 255, 255)').map((p) => p.textContent));
+  await ask(page, 'Gladiator');
+  for (const text of ['Jaws', 'darker', 'funnier']) {
+    await ask(page, text);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(answer(page)).toContainText('Undone.');
+    await expect.poll(white, text).toEqual(['Films like ‘Gladiator’.']);
+  }
+});
+
 test('Undo is on the latest done line only, and older lines are dimmed', async ({ page }) => {
   await ask(page, 'Gladiator');
   await ask(page, 'darker');

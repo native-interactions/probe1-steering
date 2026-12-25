@@ -125,12 +125,15 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
 
   /** Marks the line of the view that is shown: the latest one that opened it. */
   function mark() {
-    for (const turn of el.querySelectorAll('.turn')) turn.classList.toggle('leads', turn.querySelector('.done') !== null);
     const now = [...el.querySelectorAll<HTMLElement>(`[data-view="${here()}"]`)].at(-1);
     for (const node of el.querySelectorAll('.done')) {
       if (node === now) node.setAttribute('aria-current', 'true');
       else node.removeAttribute('aria-current');
-      node.closest('.turn')!.classList.toggle('now', node === now);
+    }
+    // Every line, also one that led to a view before it was undone.
+    for (const turn of el.querySelectorAll('.turn')) {
+      turn.classList.toggle('leads', turn.querySelector('.done') !== null);
+      turn.classList.toggle('now', now !== undefined && turn.contains(now));
     }
     now?.scrollIntoView({ block: 'nearest' });
   }
