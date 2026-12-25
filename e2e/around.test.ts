@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test as bare, type Page } from '@playwright/test';
 import { answer, ask, canvas, expect, home, relay, test } from './stubs';
 
@@ -73,6 +74,16 @@ test('privacy has its own page with the title bar', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'imprint', exact: true })).toHaveAttribute('href', 'https://native-interactions.github.io/imprint/');
   await page.locator('.titlebar').getByRole('link', { name: 'What is this?' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is this?');
+});
+
+test('What is this? ends with the version of package.json and a date, in the layer and on the page', async ({ page }) => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  const line = new RegExp(`Version ${version.replaceAll('.', '\\.')}, \\d{1,2} \\w+ \\d{4}\\.`);
+  await home(page);
+  await page.getByRole('link', { name: 'What is this?' }).click();
+  await expect(page.getByRole('dialog', { name: 'What is this?' })).toContainText(line);
+  await page.goto('/about/');
+  await expect(page.locator('.about')).toContainText(line);
 });
 
 const back = (page: Page) => page.getByRole('link', { name: 'Back to the films' });

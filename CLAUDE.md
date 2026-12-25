@@ -21,6 +21,7 @@ What the visitor touches is real. What only supports it is as simple as it can b
 - **Credit, don't coin.** Sherlock (Felix Kalkuhl and Paul Schwarz, FH Potsdam 2023; Felix words the line), Movie Tuner (Vig, Sen & Riedl 2012) and the essay N1 are credited on the About page. Nothing is described as new.
 - **The mark** is the Native Interactions pixel "n" (`mark-white.svg`). No other brand's logo appears anywhere. The probe keeps its own look and takes nothing else from the programme's site.
 - **No offer of services on the page.**
+- The version stands at the end of about/index.html and in package.json. A change visitors notice raises the second number, a new concept the first. Small fixes only change the date. Set the date to the day of publishing.
 - **Going public is Felix's step.** The lead never changes repo visibility, enables Pages or deploys without Felix's word in that session.
 - **Log every iteration** in `docs/design-log.md`: what changed, why, what broke. Write it as it happens.
 - **Felix decides.** Mark your own suggestions [proposal]. Never call a piece final or tick a roadmap item.

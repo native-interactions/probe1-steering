@@ -249,3 +249,9 @@ Work order: `e1a-probe1-workorder-round10.md`, O1. Local commit only.
 **What broke on the way.** One older test expected the history to be hidden after Undo. Changed.
 
 **Checked.** Types and lint, 46 unit tests, 105 browser tests in Chrome's engine and in Safari's, the build, screenshots at 1440 and 1000 wide. No model readings.
+
+## Version line, 2026-12-25 (Claude)
+
+**What.** "Version 2.3.1, 25 December 2026." above the Imprint link in "What is this?". The same number is in package.json and package-lock.json. CLAUDE.md says when to raise it. A browser test compares the page and the layer with package.json.
+
+**Why.** Felix asked for it. The date is changed by hand on the day of publishing.
