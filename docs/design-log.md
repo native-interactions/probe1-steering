@@ -193,3 +193,19 @@ Work order: `e1a-probe1-workorder-round6.md`, K1 to K8, and `e1a-probe1-privacy-
 **Measured again,** same script: 8.3 to 8.4 ms on average in all 28 runs, the longest frame 16.7 ms, none over 20 ms, 49 to 51 tiles in the page.
 
 **Checked.** Types and lint, 37 unit tests, 80 browser tests in Chrome's engine, 78 of 80 in Safari's (its Tab rule), the build. Compared with the four pictures of round 8 at 1512 by 740. Not tried: Firefox, a phone, a screen reader, the deployed relay.
+
+## Round 7, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round7.md`, L1 to L10. Local commits only.
+
+**L1 to L3, chat and switch.** "New chat" stands beside Undo under the latest message. A speech bubble in the head row hides and shows the chat. "Film pictures" is a real switch with one fixed label. Compared with the picture of round 9 at 1512 by 740: the sizes are the same. One difference was found and removed: with the chat hidden the field said only "Say more…".
+
+**L4 to L7, texts and pages.** The privacy page says "Last updated". A description is no longer called a missing title. Tried on the relay: for a missing film the model gives a title in capitals, for a description some of its words in lower case ("rob three casinos"). The page tells them apart by that, and by whether the title was typed at all. "Back to the films" stands on both text pages, and the dashed label opens "What is this?".
+
+**L8 to L10, Home.** "Drag to move" is gone. Home opens in the middle. Home has a mark of its own (`home` in the spec of a view), so Baby Driver is not marked there, and asked for it gets a real view.
+
+**What broke on the way.** A browser can hold the probe as it was while the privacy page is open. A choice made there would then have been missed on the way back, so it is read again. Where the browser loads the probe anew instead, the chat came back hidden. It now comes back as it was. "About" uses no `:has()`, because its style sheet is also loaded in the probe. Taking "darker" away at Home would have added a second Home to the trail. It leads back to the first one.
+
+**The day's readings ran out on the local relay** during this round, partly through about 20 test prompts of the build. So the model still gets "Baby Driver" as the middle at Home, as it did in the 41 test prompts. "Nothing yet" could not be tried enough.
+
+**Checked.** Types and lint, 39 unit tests, 90 browser tests in Chrome's engine, 88 of 90 in Safari's (its Tab rule), the build. Not tried: Firefox, a phone, a screen reader, the deployed relay, the 41 test prompts, the scrolling speed. Nothing was added to what is drawn while scrolling.
