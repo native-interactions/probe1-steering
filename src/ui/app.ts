@@ -124,11 +124,7 @@ export async function startApp(body: HTMLElement) {
       };
     },
     here: () => steps.at,
-    // Its film or its name in the middle. A kind's or a mood's films may lie far from its name, so there it is where the view first opened.
-    goTo: (at, pan) => {
-      const { spec: { anchor }, start } = steps.places[at];
-      goTo(at, pan ?? (anchor.kind === 'group' && anchor.of !== 'person' ? start : { x: 0, y: 0 }));
-    },
+    goTo: lead,
     back,
     suggest: panel.suggest,
     talking: panel.talking,
@@ -138,10 +134,7 @@ export async function startApp(body: HTMLElement) {
   });
   panel.hold(prompt.el);
 
-  const bar = createBar(films, (i) => {
-    goTo(i);
-    middle();
-  });
+  const bar = createBar(films, (i) => lead(i));
 
   /** Draws the current step. */
   function show() {
@@ -167,6 +160,11 @@ export async function startApp(body: HTMLElement) {
     steps.go(i, pan);
     remember();
     show();
+  }
+  /** From a message or the trail: its film or its name in the middle. A kind's or a mood's films may lie far from its name, so there it is where the view first opened. */
+  function lead(i: number, pan?: Pos) {
+    const { spec: { anchor }, start } = steps.places[i];
+    goTo(i, pan ?? (anchor.kind === 'group' && anchor.of !== 'person' ? start : { x: 0, y: 0 }));
   }
   function back() {
     const { from } = steps.current;

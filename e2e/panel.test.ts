@@ -181,6 +181,14 @@ test('a mood comes back where it first opened, a person on the name, and a messa
   await said('a tired evening').click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'a tired evening');
   expect(await at(page)).toBe(first);
+  // The picture in the trail leads to the same place, from another view and from this one.
+  const inTrail = page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'a tired evening' });
+  await page.keyboard.press('ArrowRight');
+  await inTrail.click();
+  expect(await at(page)).toBe(first);
+  await said('Bill Murray').click();
+  await inTrail.click();
+  expect(await at(page)).toBe(first);
   await said('Bill Murray').click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'Bill Murray');
   expect(await at(page)).toBe('0.000,0.000');
