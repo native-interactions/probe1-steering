@@ -99,6 +99,8 @@ export async function startApp(body: HTMLElement) {
       canvas.focusView();
     },
     open: (film) => card.open(film),
+    // From here it takes a whole screen of dragging again.
+    grown: () => (way = 0),
   });
 
   const prompt = createPrompt({

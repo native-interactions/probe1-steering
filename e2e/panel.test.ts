@@ -42,6 +42,11 @@ test('dragging leaves it open, a screen of dragging with nothing pending makes i
   await page.locator('.try').click();
   await expect(talk(page)).toBeVisible();
   await expect(answer(page)).toContainText('Films like ‘Gladiator’.');
+  // Opened again, it stays through a short drag and closes only after another whole screen.
+  await drag(-300);
+  await expect(page.locator(panel)).toHaveClass(/active/);
+  for (const dx of [300, -300, 300, -300]) await drag(dx);
+  await expect(page.locator(panel)).not.toHaveClass(/active/);
 });
 
 test('a pending guess keeps it open', async ({ page }) => {

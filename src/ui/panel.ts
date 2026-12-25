@@ -14,6 +14,8 @@ export interface PanelHooks {
   /** Closes the current view and returns to the one before. */
   close: () => void;
   open: (film: Film) => void;
+  /** The conversation has become large. */
+  grown: () => void;
 }
 
 export function createPanel(hooks: PanelHooks) {
@@ -91,6 +93,7 @@ export function createPanel(hooks: PanelHooks) {
     // It always opens at the latest line.
     const talk = el.querySelector('.talk');
     if (large && !was && talk) talk.scrollTop = talk.scrollHeight;
+    if (large && !was) hooks.grown();
     field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : large ? 'Say more, or something new…' : 'Say more…';
   };
   // Any click on the small panel brings the conversation back.
