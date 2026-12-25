@@ -1188,10 +1188,23 @@ dialog.closing::backdrop {
 
 .card-head {
   position: absolute;
-  inset: auto 28px 22px;
+  inset: auto 28px 18px;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 16px;
+  gap: 10px 16px;
+}
+
+.card-head .trailer-note {
+  width: 100%;
+  margin: 0;
+  color: #c4c4c4;
+  font-size: 13px;
+  text-align: right;
+}
+
+.trailer-note a {
+  color: #fff;
 }
 
 .names {

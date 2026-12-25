@@ -34,6 +34,7 @@ test('privacy has its own page with the title bar', async ({ page }) => {
   await page.goto('/privacy/');
   await expect(page).toHaveTitle('Privacy · Probe 1: Steering · Native Interactions');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
+  await expect(page.locator('body')).not.toContainText('Gap:');
   await expect(page.getByRole('link', { name: 'imprint', exact: true })).toHaveAttribute('href', 'https://native-interactions.github.io/imprint/');
   await page.locator('.titlebar').getByRole('link', { name: 'What is this?' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is this?');

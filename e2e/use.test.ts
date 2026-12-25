@@ -226,6 +226,8 @@ test('YouTube is asked only after the click, and no bookmark is to be seen', asy
   await page.locator('[data-film="baby-driver-2017"]').click();
   const card = page.getByRole('dialog');
   await expect(card.getByRole('button', { name: /bookmark|save/i })).toHaveCount(0);
+  await expect(card).toContainText('Plays from YouTube, which then gets your IP address.');
+  await expect(card.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', 'privacy/');
   expect(youtube).toEqual([]);
   await card.getByRole('button', { name: 'Play trailer' }).click();
   await expect.poll(() => youtube[0]).toBe('https://www.youtube-nocookie.com/embed/jGGptGEAo2U?autoplay=1');

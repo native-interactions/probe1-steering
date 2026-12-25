@@ -25,7 +25,7 @@
         <a class="chip-bar" href="https://native-interactions.github.io/#lab" target="_blank" rel="noopener">The Lab <span class="arrow" aria-hidden="true">↗</span></a>
       </nav>
     </div>
-    <!-- A draft by Claude Code. Felix words it and fills the gaps. The list of gaps is in docs/REVIEW.md. -->
+    <!-- A draft. Felix decides on the words. Where each text comes from is in docs/REVIEW.md. -->
     <article class="about">
       <h1>Privacy</h1>
       <p class="lead">
@@ -48,7 +48,7 @@
       </p>
       <ul>
         <li>Purpose: to deliver the page and keep it secure.</li>
-        <li>Legal basis: <mark class="gap">Gap: to be named.</mark></li>
+        <li>Legal basis: Article 6(1)(f) GDPR, legitimate interests: the page cannot be delivered without your IP address, and the log keeps the service secure.</li>
         <li>Kept for: GitHub names no fixed period. It depends on the purpose and on legal duties (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">privacy statement</a>).</li>
       </ul>
 
@@ -76,21 +76,20 @@
       <p>Please do not type anything about yourself or others that you want to keep private.</p>
       <ul>
         <li>Purpose: to understand what you are looking for, and to keep the free readings from being used up by one visitor.</li>
-        <li>Legal basis: <mark class="gap">Gap: to be named, for the reading and for the use of the IP address.</mark></li>
+        <li>Legal basis: Article 6(1)(f) GDPR, legitimate interests: to answer what you typed, and to keep one visitor from using up the free readings.</li>
         <li>Kept for: the relay does not keep what you type. Cloudflare names no fixed period
           for visitors’ data (<a href="https://cloudflare.com/policies/privacy/" target="_blank" rel="noopener">privacy policy</a>). A new version of that policy applies from 15 January 2027.</li>
       </ul>
 
-      <h2>Pictures: TMDB</h2>
+      <h2>Film pictures: TMDB</h2>
       <p>
-        The film pictures are loaded from the servers of TMDB, as soon as the
-        page opens. For that your browser sends TMDB your IP address and the usual details of a web request, so TMDB can see which pictures were asked for.
+        The film pictures are loaded from the servers of TMDB, a service of Xperi in the USA, and only after you have pressed “Show the films”. For that your browser sends TMDB your IP address and the usual details of a web request, so TMDB can see which pictures were asked for.
         More is in <a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">TMDB’s privacy policy</a>.
       </p>
       <ul>
         <li>Purpose: to show the films.</li>
-        <li>Legal basis: <mark class="gap">Gap: to be named.</mark></li>
-        <li>Kept for: <mark class="gap">Gap: how long TMDB keeps this data.</mark></li>
+        <li>Legal basis: Article 6(1)(a) GDPR, your consent: you give it with “Show the films” in the first note. You can take it back at any time with “Hide film pictures” at the lower right of the films, or on this page. Without it you see coloured tiles with titles.</li>
+        <li>Kept for: TMDB names no fixed period. It says it keeps data no longer than its business purposes, your request or legal duties need (<a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">privacy policy</a>).</li>
       </ul>
 
       <h2>Trailers: YouTube</h2>
@@ -101,7 +100,7 @@
       </p>
       <ul>
         <li>Purpose: to play the trailer you asked for.</li>
-        <li>Legal basis: <mark class="gap">Gap: to be named, also whether pressing “Play trailer” is enough as consent.</mark></li>
+        <li>Legal basis: Article 6(1)(a) GDPR and section 25(1) TDDDG, your consent: you give it by pressing “Play trailer”. The note beside the button says what happens then.</li>
         <li>
           Kept for: Google says that, for advertising data in server logs, part of the IP address is removed after 9 months and cookie information
           after 18 months (<a href="https://policies.google.com/technologies/retention?hl=en-BE" target="_blank" rel="noopener">how Google retains data</a>). That page does not speak
@@ -114,11 +113,14 @@
         <li>Your views and the conversation, in this browser tab, until you close it. So a reload does not lose them. That record is not sent anywhere.</li>
         <li>A mark that you have read the first note, so that it does not come back. It stays until you clear your browser’s data for this site.</li>
       </ul>
-      <p>Legal basis for storing this on your device: <mark class="gap">Gap: to be named, or why none is needed.</mark></p>
+      <p>Legal basis for storing this on your device: section 25(2) no. 2 TDDDG. It is needed for what you use here, so no consent is required.</p>
 
       <h2>Countries outside the EU</h2>
       <p>
-        GitHub and Cloudflare are companies in the USA. <mark class="gap">Gap: where TMDB and, for visitors in the EU, YouTube process the data.</mark>
+        GitHub and Cloudflare are companies in the USA. TMDB belongs to Xperi Inc. in San Jose, California. It says it stores and processes data
+        on servers in a number of countries, the USA among them (<a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">privacy policy</a>). For YouTube, the provider for visitors in the EU is
+        Google Ireland Limited. Google has servers around the world, so data may be processed outside the EU
+        (<a href="https://policies.google.com/privacy/frameworks?hl=en" target="_blank" rel="noopener">Google on data transfers</a>).
       </p>
       <p>On what basis data may go outside the EU:</p>
       <ul>
@@ -127,7 +129,15 @@
           (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">privacy statement</a>).
         </li>
         <li>Cloudflare: mainly the Data Privacy Framework, with the clauses as a fallback (<a href="https://cloudflare.com/policies/privacy/" target="_blank" rel="noopener">privacy policy</a>).</li>
-        <li>TMDB and Google: <mark class="gap">Gap: on what basis data may go there.</mark></li>
+        <li>
+          Google: the EU-U.S. Data Privacy Framework, which Google LLC says it follows, and the EU’s standard contractual clauses where no adequacy
+          decision applies (<a href="https://policies.google.com/privacy/frameworks?hl=en" target="_blank" rel="noopener">Google on data transfers</a>).
+        </li>
+        <li>
+          TMDB: your explicit consent, <a href="https://gdpr-info.eu/art-49-gdpr/" target="_blank" rel="noopener">Article 49(1)(a) GDPR</a>, which you give with “Show the films”. The risk: in some of
+          these countries your data may be less protected than in the EU, and you may have fewer rights over it. Xperi says it is certified under the
+          EU-U.S. Data Privacy Framework (<a href="https://xperi.com/privacy_policy/" target="_blank" rel="noopener">privacy policy</a>), but TMDB’s own policy does not mention that.
+        </li>
       </ul>
 
       <h2>Your rights</h2>

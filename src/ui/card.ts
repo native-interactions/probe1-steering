@@ -160,7 +160,7 @@ export function createCard(hooks: CardHooks) {
     if (film.trailer) {
       const key = film.trailer;
       actions.append(
-        button({ class: 'play' }, () => {
+        button({ class: 'play', 'aria-describedby': 'trailer-note' }, () => {
           // Nothing is asked of YouTube before this click.
           const frame = h('iframe', {
             title: film.title,
@@ -189,6 +189,7 @@ export function createCard(hooks: CardHooks) {
           h('p', {}, `${film.year}${time}`),
         ),
         actions,
+        ...(film.trailer ? [h('p', { class: 'trailer-note' }, h('span', { id: 'trailer-note' }, 'Plays from YouTube, which then gets your IP address.'), ' ', h('a', { href: 'privacy/', target: '_blank', rel: 'noopener' }, 'Privacy'))] : []),
       ),
     );
 
