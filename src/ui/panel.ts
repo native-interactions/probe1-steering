@@ -77,7 +77,7 @@ export function createPanel(hooks: PanelHooks) {
   let rests = false;
   const active = (on: boolean) => {
     const large = el.classList.toggle('active', on && talked);
-    field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : large ? 'Say more, or something new…' : 'Say more…';
+    field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : large && innerWidth > 1000 ? 'Say more, or something new…' : 'Say more…';
   };
   // Any click on the small panel brings the conversation back.
   el.addEventListener('click', () => active(true));

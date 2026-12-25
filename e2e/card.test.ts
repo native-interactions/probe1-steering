@@ -63,3 +63,20 @@ test('with reduced motion the card only fades', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(tile(page)).toBeFocused();
 });
+
+test('the keyboard goes from the top through trailer, chips and more like this to Close, and what cannot act is no button', async ({ page }) => {
+  await tile(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(card(page).getByRole('heading', { level: 2 })).toBeFocused();
+  const order: string[] = [];
+  for (let i = 0; i < 20 && order.at(-1) !== 'Close'; i++) {
+    await page.keyboard.press('Tab');
+    order.push(await page.evaluate(() => document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!));
+  }
+  expect(order[0]).toBe('Play trailer');
+  expect(order.slice(-2)).toEqual(['See more like this', 'Close']);
+  // What is spoken starts with what is shown.
+  for (const button of await card(page).locator('.tag').all()) expect(await button.getAttribute('aria-label')).toMatch(new RegExp(`^${(await button.textContent())!.replace(/[+.]/g, '\\$&')}`));
+  await expect(card(page).locator('.names p')).toHaveText(/^\d{4} · \d h( \d+ min)?$/);
+});

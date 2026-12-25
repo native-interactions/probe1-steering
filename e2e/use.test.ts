@@ -70,6 +70,7 @@ test('a person: the name tile has the focus, lists the films and leads to each, 
   await expect(answer(page)).toContainText('Bill Murray: 5 films here, marked.');
   const name = page.getByRole('group', { name: 'Bill Murray: 5 films here, marked' });
   await expect(name).toBeFocused();
+  await expect(name.locator('.title')).toHaveCSS('opacity', '1');
   await expect(page.locator('button.tile:not(.dim)')).toHaveCount(5);
   await expect(page.locator('button.tile.dim')).toHaveCount(85);
   await name.getByRole('button', { name: 'Isle of Dogs' }).click();
@@ -157,7 +158,7 @@ test('a name inside a plot goes to the model, and its films stay the answer when
 
 test('a quality chip on another film looks around that film', async ({ page }) => {
   await page.locator('[data-film="point-break-1991"]').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'More tense' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Tense +: show more tense films' }).click();
   await expect(page.locator('.here')).toHaveText('Point Break, more tense');
 });
 

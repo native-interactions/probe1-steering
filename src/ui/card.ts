@@ -22,7 +22,18 @@ const BOOKMARKS = false as boolean;
 const GROW_MS = 250;
 const FADE_MS = 150;
 
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** One form for all nine, as something a film is. */
+const QUALITY: Record<Scale, string> = {
+  comedy: 'Funny',
+  action: 'Action-packed',
+  dark: 'Dark',
+  romantic: 'Romantic',
+  tense: 'Tense',
+  strange: 'Strange',
+  warm: 'Warm',
+  fast: 'Fast',
+  grand: 'Grand',
+};
 
 /** The film's highest scores of 50 or more, at most four and at least one. */
 function why(film: Film) {
@@ -111,9 +122,10 @@ export function createCard(hooks: CardHooks) {
     node.addEventListener('click', act);
     return node;
   };
+  /** What is spoken starts with the word that is shown. */
   const chip = (text: string, title: string, act: () => void) =>
     button(
-      { class: 'tag', title, 'aria-label': title },
+      { class: 'tag', title, 'aria-label': `${text}: ${title}` },
       () => {
         reset();
         act();
@@ -137,8 +149,8 @@ export function createCard(hooks: CardHooks) {
       art.append(img);
     }
 
-    const close = button({ class: 'close', 'aria-label': 'Close', autofocus: '' }, shut, icon('close', 14));
-    const time = film.runtime ? ` ${Math.floor(film.runtime / 60)}h ${film.runtime % 60}m` : '';
+    const close = button({ class: 'close', 'aria-label': 'Close' }, shut, icon('close', 14));
+    const time = film.runtime ? ` · ${[film.runtime >= 60 ? `${Math.floor(film.runtime / 60)} h` : '', film.runtime % 60 ? `${film.runtime % 60} min` : ''].filter(Boolean).join(' ')}` : '';
     const mark = button({ class: 'mark-button', 'aria-label': 'Bookmark', 'aria-pressed': String(hooks.isSaved(film)) }, () => {
       hooks.toggleSaved(film);
       mark.setAttribute('aria-pressed', String(hooks.isSaved(film)));
@@ -173,8 +185,7 @@ export function createCard(hooks: CardHooks) {
         h(
           'div',
           { class: 'names' },
-          h('span', { class: 'kind' }, 'Film'),
-          h('h2', { id: 'card-title' }, film.title),
+          h('h2', { id: 'card-title', tabindex: '-1' }, film.title),
           h('p', {}, `${film.year}${time}`),
         ),
         actions,
@@ -188,9 +199,9 @@ export function createCard(hooks: CardHooks) {
       h('p', { class: 'overview' }, film.overview),
       row('Strongest qualities', why(film).map((s) => {
         const act = hooks.scale(s, film);
-        return act ? chip(capital(s), `More of this: ${nudgeWord({ scale: s, dir: 1 })}`, act) : h('span', { class: 'tag' }, capital(s));
+        return act ? chip(`${QUALITY[s]} +`, `show ${s === 'action' ? 'films with more action' : `${nudgeWord({ scale: s, dir: 1 })} films`}`, act) : h('span', { class: 'plain-tag' }, QUALITY[s]);
       })),
-      row('Cast and crew', people.map((p) => chip(p, `Films with or by ${p}`, () => hooks.person(p)))),
+      row('Cast and crew', people.map((p) => chip(p, 'show films with or by them', () => hooks.person(p)))),
     );
     if (hooks.canRecentre(film)) {
       info.append(
@@ -201,8 +212,10 @@ export function createCard(hooks: CardHooks) {
       );
     }
 
-    el.replaceChildren(top, close, info);
+    // Close comes last for the keyboard: trailer, chips, more like this, close.
+    el.replaceChildren(top, info, close);
     el.showModal();
+    el.querySelector<HTMLElement>('#card-title')!.focus({ preventScroll: true });
     hidden = hooks.tileOf(film);
     motions = motion(hidden);
     if (hidden) hidden.style.visibility = 'hidden';

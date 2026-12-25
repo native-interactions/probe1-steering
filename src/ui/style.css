@@ -22,6 +22,20 @@ button {
   outline-offset: 3px;
 }
 
+/* One answer to the pointer for everything that can be pressed. */
+button:not(.tile):hover {
+  box-shadow: inset 0 0 0 99px rgb(128 128 128 / 0.25);
+}
+
+.maps .view:hover {
+  box-shadow: none;
+  color: #fff;
+}
+
+.view:hover .thumb {
+  outline: 2px solid rgb(255 255 255 / 0.5);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -151,8 +165,8 @@ button {
   opacity: 1;
 }
 
-.tile:hover .title,
-.tile:focus-visible .title {
+button.tile:hover .title,
+button.tile:focus-visible .title {
   opacity: 0;
 }
 
@@ -217,7 +231,7 @@ button {
   border-radius: 2em;
   background: #fff;
   color: #141414;
-  font-size: 1em;
+  font-size: 1.3em;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -240,11 +254,15 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5em;
+  gap: 0.35em;
   box-sizing: border-box;
-  padding: 1em 1.4em;
+  padding: 0.6em 1em;
   background: rgb(255 255 255 / 0.04);
   border: 1px solid rgb(255 255 255 / 0.16);
+}
+
+.group .title {
+  font-size: 2.1em;
 }
 
 .group .count {
@@ -461,7 +479,7 @@ button {
 
 /* It ends where the middle tile begins, and is about half as high as the window. */
 .panel.active {
-  width: clamp(330px, 35.2vw - 12px, 560px);
+  width: clamp(306px, 35.2vw - 12px, 560px);
   height: max(60vh, 380px);
 }
 
@@ -886,11 +904,6 @@ button {
   border-radius: 10px;
   background: none;
   text-align: left;
-  font-size: 12.5px;
-}
-
-.saved-list button:hover {
-  background: rgb(255 255 255 / 0.08);
 }
 
 /* detail card, measured on probe1-detail-card.png */
@@ -906,11 +919,12 @@ main {
 }
 
 body:has(dialog[open]:not(.closing)) main {
-  filter: blur(14px) brightness(0.3);
+  filter: blur(14px);
 }
 
 .card {
-  width: 520px;
+  --base: clamp(14px, 0.35vw + 9.5px, 17px);
+  width: clamp(520px, 37vw, 640px);
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
   padding: 0;
@@ -919,6 +933,7 @@ body:has(dialog[open]:not(.closing)) main {
   overflow: hidden;
   background: #fff;
   color: #141414;
+  font-size: var(--base);
 }
 
 .card[open] {
@@ -926,8 +941,15 @@ body:has(dialog[open]:not(.closing)) main {
   flex-direction: column;
 }
 
-.card::backdrop {
-  background: transparent;
+/* Everything behind the card steps back: films, panel, trail and bar. */
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.68);
+  animation: appear 250ms ease-out;
+}
+
+dialog.closing::backdrop {
+  opacity: 0;
+  transition: opacity 200ms;
 }
 
 @supports (corner-shape: squircle) {
@@ -940,14 +962,16 @@ body:has(dialog[open]:not(.closing)) main {
 .card-top {
   position: relative;
   flex: none;
-  height: min(320px, 50vh);
+  /* The whole picture and some room for the words under it. */
+  height: min(clamp(370px, 26.5vw, 440px), 52vh);
   background: #000;
   color: #fff;
 }
 
 .card-art {
-  background-position: center;
-  background-size: cover;
+  background-position: top;
+  background-size: 100% auto;
+  background-repeat: no-repeat;
 }
 
 .card-art,
@@ -957,20 +981,22 @@ body:has(dialog[open]:not(.closing)) main {
   inset: 0;
 }
 
+/* From its top edge: many pictures carry their title low, where the card's own title stands. */
 .card-art img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 
 .card-art::after {
   content: '';
-  background: linear-gradient(transparent 35%, rgb(0 0 0 / 0.85) 75%, #000 96%);
+  background: linear-gradient(transparent 40%, rgb(0 0 0 / 0.9) 70%, #000 78%);
 }
 
 .card-head {
   position: absolute;
-  inset: auto 28px 28px;
+  inset: auto 28px 22px;
   display: flex;
   align-items: flex-end;
   gap: 16px;
@@ -981,27 +1007,18 @@ body:has(dialog[open]:not(.closing)) main {
   min-width: 0;
 }
 
-.kind {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.14);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .names h2 {
-  margin: 10px 0 6px;
-  font-size: 32px;
+  margin: 0 0 6px;
+  outline: none;
+  font-size: 30px;
   line-height: 1.1;
   text-wrap: balance;
 }
 
 .names p {
   margin: 0;
-  color: #a8a8a8;
-  font-size: 12.5px;
-  font-weight: 600;
+  color: #c4c4c4;
+  font-weight: 500;
 }
 
 .actions {
@@ -1086,35 +1103,40 @@ body:has(dialog[open]:not(.closing)) main {
 .overview {
   margin: 0;
   color: #333;
-  font-size: 12.5px;
   line-height: 1.5;
 }
 
 .row h3 {
   margin: 14px 0 6px;
-  color: #666;
-  font-size: 11px;
+  color: #5c5c5c;
+  font-size: max(0.86em, 12px);
   font-weight: 600;
 }
 
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
 }
 
+.tag,
+.plain-tag {
+  padding: 4px 11px;
+  color: #333;
+  font-size: max(0.93em, 12px);
+}
+
+/* Only what acts looks like a button. */
 .tag {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 8px;
-  background: #f2f2f2;
-  color: #555;
-  font-size: 11px;
+  border: 1px solid #c9c9c9;
+  border-radius: 15px;
+  background: #fff;
   font-weight: 500;
 }
 
-.tag:hover {
-  background: #e4e4e4;
+.plain-tag {
+  padding-inline: 2px 6px;
 }
 
 .more {
@@ -1125,7 +1147,6 @@ body:has(dialog[open]:not(.closing)) main {
   border-radius: 18px;
   background: #000;
   color: #fff;
-  font-size: 14px;
   font-weight: 600;
 }
 
@@ -1176,6 +1197,10 @@ body:has(dialog[open]:not(.closing)) main {
 
   .loading::before {
     content: none;
+  }
+
+  dialog::backdrop {
+    animation-duration: 150ms;
   }
 
   main {

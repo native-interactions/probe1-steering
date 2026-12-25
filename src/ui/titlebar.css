@@ -48,6 +48,7 @@ a.chip-bar:focus-visible {
 }
 
 .probe {
+  margin: 0;
   position: absolute;
   left: 50%;
   translate: -50%;
