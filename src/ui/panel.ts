@@ -192,6 +192,9 @@ export function createPanel(hooks: PanelHooks) {
       active(el.classList.contains('active'));
     },
     focus: () => field.focus({ preventScroll: true }),
+    get typing() {
+      return field.value !== '';
+    },
     get open() {
       return el.classList.contains('active');
     },

@@ -405,3 +405,47 @@ test('a tooltip comes soon under the pointer and on the keyboard, and goes with 
   await page.keyboard.press('Tab');
   await expect.poll(() => tip(page.getByRole('button', { name: 'Surprise me', exact: true }))).toBe('"Surprise me with a random film" 13px');
 });
+
+test('in a small window the chat makes room once a view has opened, and stays for a guess or while something is typed', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 755 });
+  const panel = page.locator('.panel');
+  const open = /active/;
+  expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(300);
+  await suggestion(page, 'Gladiator').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await expect(panel).not.toHaveClass(open);
+  await page.getByRole('button', { name: 'Show chat' }).click();
+  await expect(panel).toHaveClass(open);
+  await expect(answer(page).getByRole('button', { name: 'Undo' }).or(page.locator('.foot .undo'))).toBeVisible();
+
+  await relay(page, { kind: 'film', sure: false, label: 'Jaws', films: ['jaws-1975'], nudges: [] });
+  await ask(page, 'something with a fish');
+  await expect(page.getByRole('button', { name: 'Yes, that one' })).toBeVisible();
+  await page.waitForTimeout(100);
+  await expect(panel).toHaveClass(open);
+  await page.getByRole('button', { name: 'Yes, that one' }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
+  await expect(panel).not.toHaveClass(open);
+
+  // The next prompt is being typed while the model still reads.
+  await relay(page, { kind: 'mood', sure: true, label: 'a rainy day', films: ['up-2009', 'coco-2017', 'chef-2014'], nudges: [] }, 300);
+  await ask(page, 'for a rainy day');
+  await field(page).fill('and then');
+  await expect(page.locator('.done').last()).toBeVisible();
+  await page.waitForTimeout(100);
+  await expect(panel).toHaveClass(open);
+
+  // An earlier message leads back and makes room too, and the keyboard is not left in the hidden chat.
+  await field(page).fill('');
+  await page.locator('.done', { hasText: 'Gladiator' }).click();
+  await expect(panel).not.toHaveClass(open);
+  await expect(page.locator('#canvas :focus')).toHaveCount(1);
+});
+
+test('from 1,100 on the chat stays open when a view opens', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 755 });
+  await ask(page, 'Gladiator');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await page.waitForTimeout(100);
+  await expect(page.locator('.panel')).toHaveClass(/active/);
+});

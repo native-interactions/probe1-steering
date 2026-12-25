@@ -213,12 +213,23 @@ export async function startApp(body: HTMLElement) {
     if (left) history.go(left);
     else relabel();
   }
+  /** In a small window the conversation covers a good part of the films, so it hides once a view has opened. Not while a guess waits or something is being typed. */
+  const makeRoom = () => {
+    if (!matchMedia('(max-width: 1099px)').matches) return;
+    // After the click that opened the view, because a click on the panel makes it large.
+    setTimeout(() => {
+      if (prompt.busy || panel.typing) return;
+      if (prompt.el.contains(document.activeElement)) canvas.focusView();
+      panel.rest();
+    });
+  };
   function goTo(i: number, pan?: Pos) {
     if (i === steps.at) return canvas.moveTo(pan ?? { x: 0, y: 0 });
     prompt.settle();
     steps.go(i, pan);
     remember();
     show();
+    makeRoom();
   }
   /** From a message or the trail: its film or its name in the middle. A kind's or a mood's films may lie far from its name, so there it is where the view first opened. */
   function lead(i: number, pan?: Pos) {
@@ -244,6 +255,7 @@ export async function startApp(body: HTMLElement) {
     if (!pan) steps.open(opening(buildMap(spec, films), canvas.clear));
     if (!again) remember();
     show();
+    makeRoom();
   }
   function carryOut(move: Move) {
     if (move.do === 'pan') canvas.moveTo(move.to);
