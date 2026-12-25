@@ -19,8 +19,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: The imprint must be filled in
-        run: '! grep -q "<p>IMPRINT MISSING</p>" about/index.html'
+      - name: The page must link to the imprint
+        run: grep -q 'https://native-interactions.github.io/imprint/' about/index.html
       - run: npm ci
       - run: npm run build
         env:

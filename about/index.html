@@ -3,52 +3,81 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>About Probe 1</title>
-    <link rel="icon" href="../mark-white.svg" />
+    <title>What is this? · Probe 1: Steering · Native Interactions</title>
+    <meta name="description" content="Films that you steer by dragging and by typing. An exploratory proof of concept from Native Interactions." />
+    <meta property="og:title" content="What is this? · Probe 1: Steering · Native Interactions" />
+    <meta property="og:description" content="Films that you steer by dragging and by typing. An exploratory proof of concept from Native Interactions." />
+    <link rel="icon" href="../favicon.svg" />
+    <link rel="stylesheet" href="../src/ui/base.css" />
+    <link rel="stylesheet" href="../src/ui/titlebar.css" />
     <link rel="stylesheet" href="../src/ui/about.css" />
   </head>
-  <body>
-    <main>
-      <p><a href="../">Back to the probe</a></p>
-      <h1>About this probe</h1>
+  <body class="about-page">
+    <div class="titlebar">
+      <a class="chip-bar brand" href="https://native-interactions.github.io/" target="_blank" rel="noopener"><img src="../mark.svg" alt="" width="24" height="24" /><span class="name">Native Interactions</span></a>
+      <div class="middle">
+        <a class="chip-bar probe" href="../">Probe 1: Steering</a>
+        <span class="chip-bar tag-bar">Exploratory proof of concept</span>
+      </div>
+      <nav aria-label="Site">
+        <a class="chip-bar" id="what" href="./" aria-current="page">What is this?</a>
+        <a class="chip-bar" href="mailto:felix@kalkuhl.net?subject=Probe%201%3A%20Steering">Feedback</a>
+        <a class="chip-bar" href="https://native-interactions.github.io/#lab" target="_blank" rel="noopener">The Lab <span class="arrow" aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+    <!-- The probe shows this article as a layer. One text for both. -->
+    <article class="about">
+      <h1>What is this?</h1>
       <p class="lead">
-        This is a proof of concept: a map of films that you pan, and a search field that shows how it understood you before
-        anything moves. It tries out an idea that the essay
-        <a href="https://nativeui.substack.com/p/who-does-the-translating"><cite>Who Does the Translating?</cite></a> takes from earlier work by others: when a system guesses what
-        you meant, you should be able to see the guess and correct it in your own terms. It is an experiment and not a product,
-        and it does not measure or prove anything.
+        This is a proof of concept: a screen full of films that you steer by dragging and by typing. Type a title, a plot you half
+        remember, a person, a mood, or a direction like “darker”. What I am sure of happens at once, and you can undo it. When I am
+        only guessing which film or person you mean, I show you the guess first, and you can correct me in your own words.
       </p>
 
-      <h2>How to read the map</h2>
+      <h2>The research behind it</h2>
       <p>
-        Every map is built around one film, a person, a kind of film or a wish. The films on it tend to be close to it in seven qualities you
-        do not see: dark, romantic, tense, strange, warm, fast and grand. The map is laid out in rows. A higher row has more action.
-        Inside a row, films further right are funnier. Between two rows that holds only roughly, so a film further right can be a
-        little less funny than one in another row. The distance between two tiles says nothing, only the direction does.
+        Probe 1 belongs to <a href="https://native-interactions.github.io/" target="_blank" rel="noopener">Native Interactions</a>, a research project by Felix
+        Kalkuhl. It asks when interactions are native to people, and looks at the work you do to turn what you want into something
+        a system accepts, and to read its answer back in your own terms.
       </p>
       <p>
-        The numbers behind this are estimates. A language model scored each film twice, from what it knows about the film, and a third time where the two disagreed. Nobody
-        measured them, and some will be wrong.
+        This probe tries out one idea from the essay <a href="https://nativeui.substack.com/p/who-does-the-translating" target="_blank" rel="noopener"><cite>Who Does the Translating?</cite></a>, which takes it from earlier work by others: when a system guesses what you meant, you should be able to see the
+        guess and correct it in your own terms. It is an experiment and not a product, and it does not measure or prove anything.
+      </p>
+
+      <h2>How the films are placed</h2>
+      <p>
+        Every view is built around one film, a person, a kind of film or a mood. Around it stand the films most like it: in what they are about,
+        by TMDB’s genres and keywords, and in seven qualities you do not see: dark, romantic, tense, strange, warm, fast and grand.
+        A higher row has more action. Inside a row, films further right are funnier. Between two rows that holds only roughly. The
+        distance between two films says nothing, only the direction does.
+      </p>
+      <p>
+        For a kind of film or a mood, a language model picks up to ten films from this collection as examples. I mark those, and
+        fill the places around them with the films that are most like them on average.
+      </p>
+      <p>
+        The numbers behind this are estimates. A language model scored each film twice, from what it knows about the film, and a
+        third time where the two disagreed. Nobody measured them, and some will be wrong.
       </p>
 
       <h2>What this builds on</h2>
       <ul>
-        <!-- FELIX: word this line (task 5.2). Working text from the concept spec, Part 11. -->
         <li>
           <strong>Sherlock</strong>, by Felix Kalkuhl and Paul Schwarz (FH Potsdam, 2023), a search platform for design assets.
           Probe 1 builds on its concept, develops it and shifts it to media search.
         </li>
         <li>
           <strong>Movie Tuner</strong>, by Jesse Vig, Shilad Sen and John Riedl: moving from one film to nearby films along named
-          qualities. Described in <a href="https://doi.org/10.1145/2362394.2362395">The Tag Genome</a>, ACM Transactions on
+          qualities. Described in <a href="https://doi.org/10.1145/2362394.2362395" target="_blank" rel="noopener">The Tag Genome</a>, ACM Transactions on
           Interactive Intelligent Systems 2(3), 2012.
         </li>
         <li>
-          <a href="https://nativeui.substack.com/p/who-does-the-translating"><cite>Who Does the Translating?</cite></a>, the first essay of Native Interactions, by Felix Kalkuhl. That a system should
-          show what it knows about you comes from <a href="https://doi.org/10.1207/S15327051HCI16234_05">Victoria Bellotti and
-          Keith Edwards</a> (2001). That you should be able to correct it comes from
-          <a href="https://doi.org/10.1145/2395123.2395129">Judy Kay and Bob Kummerfeld</a> (2012) and, for a system's guesses,
-          from <a href="https://doi.org/10.1145/354401.354407">Jennifer Mankoff and colleagues</a> (2000).
+          <a href="https://nativeui.substack.com/p/who-does-the-translating" target="_blank" rel="noopener"><cite>Who Does the Translating?</cite></a>, the first essay of Native Interactions, by Felix Kalkuhl. That a system should show what it knows about you comes
+          from <a href="https://doi.org/10.1207/S15327051HCI16234_05" target="_blank" rel="noopener">Victoria Bellotti and Keith Edwards</a> (2001). That you
+          should be able to correct it comes from <a href="https://doi.org/10.1145/2395123.2395129" target="_blank" rel="noopener">Judy Kay and Bob Kummerfeld</a>
+          (2012) and, for a system’s guesses, from <a href="https://doi.org/10.1145/354401.354407" target="_blank" rel="noopener">Jennifer Mankoff and
+          colleagues</a> (2000).
         </li>
       </ul>
 
@@ -56,37 +85,32 @@
       <p><img src="../tmdb.svg" alt="TMDB" width="123" height="16" /></p>
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <p>
-        Titles, years, running times, directors, cast, descriptions, pictures and the links to trailers come from <a href="https://www.themoviedb.org/">TMDB</a>. The pictures belong to
-        their owners, usually the film studios. They are loaded from TMDB and no copy is kept here. If you own a picture and want it
-        removed, write to the address in the <a href="#imprint">imprint</a> and it will be taken out.
+        Titles, years, running times, directors, cast, descriptions, genres, keywords, pictures and the links to trailers come from
+        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. The pictures belong to their owners, usually the film studios. They are
+        loaded from TMDB and no copy is kept here. If you own a picture and want it removed, write to the address in the
+        <a href="https://native-interactions.github.io/imprint/" target="_blank" rel="noopener">imprint</a> and it will be taken out.
       </p>
 
       <h2>What leaves your browser</h2>
       <ul>
         <li>
-          <strong>What you type.</strong> Exact titles and full names from this probe are looked up in your browser. Everything else you
-          type goes to a small relay at Cloudflare, together with the name of what the map is built around, which can be your
-          earlier wish, and the film in the middle of the screen.
-          A language model that runs at Cloudflare reads it. The relay does not store what you type. It uses your IP address for a
-          moment to limit how often one visitor can ask, and it counts how many readings were made that day.
+          <strong>What you type.</strong> Titles and full names of the films here, and plain directions like “darker”, are looked up in
+          your browser, and nothing is sent. Anything else you type goes to a small relay at Cloudflare. Three things go with it: the
+          name of what the view is built around, which can be an earlier wish of yours; the film in the middle of the screen; and
+          what you typed before and how it was read, so that “no, the newer one” can be understood. A language model that runs at
+          Cloudflare reads it. The relay does not store what you type. It uses your IP address for a moment to limit how often one
+          visitor can ask, and it counts how many readings were made that day.
         </li>
         <li><strong>Pictures</strong> come from TMDB, which sees that your browser asked for them.</li>
         <li><strong>Trailers</strong> come from YouTube, and only after you press Play trailer.</li>
         <li>The page itself is served by GitHub, at native-interactions.github.io/probe1-steering.</li>
       </ul>
-      <p>This page has no analytics, no cookies and no accounts. Bookmarks are gone when you close the tab.</p>
+      <p>
+        Your views and what you typed are kept in this browser tab until you close it. Nothing is sent anywhere. Your browser also
+        remembers that you have closed the first note. This page has no analytics, no cookies and no accounts.
+      </p>
 
-      <h2 id="imprint">Imprint</h2>
-      <p>Information according to § 5 DDG (German Digital Services Act)</p>
-      <p>
-        Felix Kalkuhl, Lange Zeile 35, 90419 Nuremberg, Germany<br />
-        Email: <a href="mailto:felix@kalkuhl.net">felix@kalkuhl.net</a>
-      </p>
-      <p>Responsible for the content of this site: Felix Kalkuhl, address as above.</p>
-      <p>
-        <strong>Liability for links.</strong> This site links to external websites. I have no influence on their content, and their
-        operators are responsible for it. If you notice a problem with a link, please let me know and I will remove it.
-      </p>
-    </main>
+      <p><a href="https://native-interactions.github.io/imprint/" target="_blank" rel="noopener">Imprint</a></p>
+    </article>
   </body>
 </html>

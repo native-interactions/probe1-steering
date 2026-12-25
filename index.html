@@ -3,16 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Probe 1</title>
-    <link rel="icon" href="data:," />
+    <title>Probe 1: Steering · Native Interactions</title>
+    <meta name="description" content="Films that you steer by dragging and by typing. An exploratory proof of concept from Native Interactions." />
+    <meta property="og:title" content="Probe 1: Steering · Native Interactions" />
+    <meta property="og:description" content="Films that you steer by dragging and by typing. An exploratory proof of concept from Native Interactions." />
+    <link rel="icon" href="./favicon.svg" />
   </head>
   <body>
     <div class="titlebar">
-      <span class="chip-bar brand"><img src="/mark.svg" alt="" width="24" height="24" /><span class="name">Native Interactions</span></span>
-      <h1 class="chip-bar probe">Probe 1: Steering</h1>
+      <a class="chip-bar brand" href="https://native-interactions.github.io/" target="_blank" rel="noopener"><img src="./mark.svg" alt="" width="24" height="24" /><span class="name">Native Interactions</span></a>
+      <div class="middle">
+        <h1 class="chip-bar probe">Probe 1: Steering</h1>
+        <span class="chip-bar tag-bar">Exploratory proof of concept</span>
+      </div>
       <nav aria-label="Site">
-        <a class="chip-bar" href="about/">About</a>
-        <a class="chip-bar" href="https://native-interactions.github.io/#lab">Back to the Lab <span class="arrow" aria-hidden="true">←</span></a>
+        <a class="chip-bar" id="what" href="about/">What is this?</a>
+        <a class="chip-bar" href="mailto:felix@kalkuhl.net?subject=Probe%201%3A%20Steering">Feedback</a>
+        <a class="chip-bar" href="https://native-interactions.github.io/#lab" target="_blank" rel="noopener">The Lab <span class="arrow" aria-hidden="true">↗</span></a>
       </nav>
     </div>
     <script type="module" src="./src/main.ts"></script>

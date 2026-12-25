@@ -1,39 +1,55 @@
-@import './base.css';
-
-main {
-  max-width: 38rem;
+/* The text of "What is this?", on its own page and as a layer in the probe. */
+.about {
+  max-width: 34rem;
   margin: 0 auto;
-  padding: 3rem 1.5rem 6rem;
-  line-height: 1.6;
   color: #d6d6d6;
+  line-height: 1.6;
 }
-h1,
-h2,
-strong {
+
+.about h1,
+.about h2,
+.about strong {
   color: #fff;
   font-weight: 600;
 }
-h1 {
-  margin: 2rem 0 1rem;
+
+.about h1 {
+  margin: 0 0 1rem;
+  outline: none;
   font-size: 2rem;
+  line-height: 1.2;
 }
-h2 {
-  margin: 2.5rem 0 0.5rem;
+
+.about h2 {
+  margin: 2.25rem 0 0.5rem;
   font-size: 1.15rem;
 }
-.lead {
+
+.about .lead {
   font-size: 1.15rem;
 }
-ul {
+
+.about ul {
   padding-left: 1.2rem;
 }
-li + li {
+
+.about li + li {
   margin-top: 0.6rem;
 }
-a {
+
+.about a {
   color: #fff;
 }
-a:focus-visible {
+
+.about a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.about a:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
+}
+
+.about-page .about {
+  padding: 6rem 1.5rem;
 }

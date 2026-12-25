@@ -9,6 +9,8 @@ export const test = base.extend<{ outside: void }>({
     async ({ page }, use) => {
       await page.route('https://image.tmdb.org/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: PICTURE }));
       await page.route(/youtube/, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
+      // The note of the first visit has its own test.
+      await page.addInitScript(() => localStorage.setItem('probe1-note-seen', '1'));
       await use();
     },
     { auto: true },

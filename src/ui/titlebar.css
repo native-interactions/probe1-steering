@@ -35,7 +35,7 @@
 }
 
 a.chip-bar:hover {
-  text-decoration: underline;
+  background: #dcdcdc;
 }
 
 a.chip-bar:focus-visible {
@@ -47,27 +47,45 @@ a.chip-bar:focus-visible {
   gap: 9px;
 }
 
-.probe {
-  margin: 0;
+.middle {
   position: absolute;
   left: 50%;
+  display: flex;
+  gap: 8px;
   translate: -50%;
+}
+
+.probe,
+.tag-bar {
+  margin: 0;
   font: 500 14px 'Pixelify Sans', sans-serif;
+}
+
+/* Dashed, as the kit draws what is not settled. */
+.tag-bar {
+  box-sizing: border-box;
+  border: 2px dashed #111;
 }
 
 .arrow {
   margin-left: 6px;
-  font-size: 10px;
+  font-size: 13px;
 }
 
-@media (max-width: 599px) {
-  .probe {
+@media (max-width: 999px) {
+  .tag-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 799px) {
+  .middle {
     display: none;
   }
 }
 
 /* The mark stays; the name is still read out. */
-@media (max-width: 459px) {
+@media (max-width: 559px) {
   .titlebar .name {
     position: absolute;
     width: 1px;

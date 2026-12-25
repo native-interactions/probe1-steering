@@ -7,6 +7,7 @@ import { createCanvas, type CanvasState } from './canvas';
 import { createCard } from './card';
 import { h } from './dom';
 import { createHistory, stepLabel } from './history';
+import { createLayer, firstNote, smallScreen } from './notes';
 import { createPanel, EXAMPLES } from './panel';
 import { createPrompt } from './prompt';
 import { suggestions } from './say';
@@ -16,7 +17,8 @@ const START = 'baby-driver-2017';
 const startSpec: MapSpec = { anchor: { kind: 'film', id: START }, nudges: [] };
 
 export async function startApp(body: HTMLElement) {
-  body.append(h('p', { class: 'note' }, 'This probe is made for a larger screen. Please open it on a computer.'));
+  const layer = createLayer(document.querySelector<HTMLAnchorElement>('#what')!);
+  body.append(smallScreen(), layer.el);
   let films: Film[];
   try {
     const response = await fetch('data/films.json');
@@ -179,13 +181,14 @@ export async function startApp(body: HTMLElement) {
     const at = (e.state as { at?: number } | null)?.at ?? 0;
     if (at === steps.at || !steps.places[at]) return;
     card.close();
+    layer.close();
     prompt.settle();
     steps.go(at);
     show();
   });
   addEventListener('pagehide', keep);
 
-  body.append(panel.el, bar.el, canvas.el, card.el);
+  body.append(panel.el, bar.el, canvas.el, card.el, ...firstNote(films.length, layer.open));
   // After a reload the browser still knows the step. A tab that comes back without it opens where it was left.
   const { at } = (history.state ?? {}) as { at?: number };
   state.pan = steps.current.pan;

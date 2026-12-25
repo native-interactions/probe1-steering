@@ -1150,6 +1150,62 @@ dialog.closing::backdrop {
   font-weight: 600;
 }
 
+/* "What is this?" as a layer */
+
+.layer {
+  width: min(44rem, calc(100vw - 48px));
+  height: calc(100vh - 72px);
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 26px;
+  overflow: hidden;
+  background: #1c1c1c;
+  color: #fff;
+}
+
+.layer .scroll {
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 3rem 2.5rem;
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+
+.layer .close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+}
+
+/* the note on the first visit */
+
+.first {
+  left: auto;
+  right: 20px;
+  bottom: 18px;
+  width: 340px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.first p {
+  margin: 0 0 6px;
+}
+
+.first .choices {
+  margin-top: 12px;
+}
+
 /* small screens and phones */
 
 .note,
@@ -1157,12 +1213,27 @@ dialog.closing::backdrop {
   position: fixed;
   inset: 50% 24px auto;
   translate: 0 -50%;
-  margin: 0;
+  max-width: 30rem;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.failed {
   text-align: center;
 }
 
 .note {
   display: none;
+}
+
+.note svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.note a {
+  color: #fff;
 }
 
 @media (max-width: 899px), (pointer: coarse) and (hover: none) and (max-height: 599px) {
@@ -1186,7 +1257,8 @@ dialog.closing::backdrop {
   }
 
   .panel,
-  .die svg {
+  .die svg,
+  .caption {
     transition: none;
   }
 
