@@ -8,3 +8,7 @@ test('the numbers on "What is this?" are those of the data and of the relay', ()
   expect(page).toContain(`There are ${JSON.parse(read('public/data/films.json')).length} films here.`);
   expect(page).toContain(`about ${/"DAILY_LIMIT": "(\d+)"/.exec(read('worker/wrangler.jsonc'))![1]} prompts a day`);
 });
+
+test('every link in the page files can be reached with the Tab key in Safari too', () => {
+  for (const path of ['index.html', 'about/index.html', 'privacy/index.html']) for (const [link] of read(path).matchAll(/<a\s[^>]*>/g)) expect(link).toContain('tabindex="0"');
+});
