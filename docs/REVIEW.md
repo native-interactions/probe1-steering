@@ -52,7 +52,7 @@ Measured without the model: how often is the right film among the five hints?
 | Prompts | Right film among the five | In first place |
 |---|---|---|
 | 40 ordinary ones, your three among them | **40 of 40** (aim: 32) | 40 |
-| 40 hard ones | **23 of 40** | 20 |
+| 40 hard ones | **24 of 40** | 20 |
 
 - **The first number is too kind.** Another language model wrote those prompts. It remembers the same things about a film as I do, and most of the films are famous.
 - **So I had a second set written:** lesser-known films, side scenes, other words, some details wrong. It is nearer to how people remember, but it was written by a model too. No person has tried this.
@@ -63,7 +63,7 @@ Measured without the model: how often is the right film among the five hints?
 ## What I chose
 
 **M4**
-1. The sentences are from my own knowledge. I had only titles, years and directors in front of me, no descriptions or keywords from TMDB. Some sentences will be wrong.
+1. The sentences are from my own knowledge. I had only titles, years and directors in front of me, no descriptions or keywords from TMDB. A script compared them with TMDB's descriptions afterwards. 14 shared six words or more in a row, so I wrote those anew. Some sentences will be wrong.
 2. Hints need two shared words. One is enough only in a short prompt about "the one with …".
 3. After "no, …" the words of the prompt before count half, and the film you just refused is left out.
 4. A prompt with "films", "movies" or "ones" gets no hints, because it asks for several films.

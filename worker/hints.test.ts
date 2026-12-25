@@ -15,7 +15,7 @@ test('every film has its plot in a sentence or two, and no plot is without a fil
 
 test('half-remembered plots lead to the film among the five hints', () => {
   const found = (hard: boolean) => plots.filter((c) => Boolean(c.hard) === hard && hints(c.prompt, c.last ?? '', films).includes(c.film)).length;
-  // 40 each. Reached on 2026-12-25: 40, and 23 of the hard ones.
+  // 40 each. Reached on 2026-12-25: 40, and 24 of the hard ones.
   expect(found(false)).toBeGreaterThanOrEqual(32);
   expect(found(true)).toBeGreaterThanOrEqual(20);
 });
