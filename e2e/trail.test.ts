@@ -160,7 +160,7 @@ test('New chat empties everything and opens Home, Back does not lead into it, an
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(page.locator('.turn')).toHaveCount(0);
   await expect(trail(page)).toBeHidden();
-  await expect(page.locator('.chat-row')).toBeHidden();
+  await expect(page.locator('.size')).toBeHidden();
   await expect(field(page)).toBeFocused();
   await expect(page.locator('.suggest button')).toHaveText(['Surprise me', 'Gladiator', 'a tired evening']);
   await expect.poll(() => page.evaluate(() => history.state.entry)).toBe(0);

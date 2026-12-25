@@ -30,9 +30,10 @@ export function createPanel(hooks: PanelHooks) {
   tip(exit, 'Close this view and go back');
   exit.addEventListener('click', () => hooks.close());
 
-  const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit);
-  const size = h('button', { type: 'button', class: 'size' });
-  const chat = h('div', { class: 'chat-row', hidden: '' }, size);
+  /** Hides and shows the conversation, from the first exchange on. */
+  const size = h('button', { type: 'button', class: 'size', hidden: '' }, icon('chat', 16));
+  tip(size, 'Show chat');
+  const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit, size);
   const small = (e: Event) => {
     if (!el.classList.contains('active')) return;
     e.stopPropagation(); // any other click on the panel makes it large
@@ -93,15 +94,17 @@ export function createPanel(hooks: PanelHooks) {
   back.addEventListener('click', () => hooks.lastChat());
   const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
 
-  const el = h('header', { class: 'glass panel' }, head, chat, form, words, chips, back, saved);
+  const el = h('header', { class: 'glass panel' }, head, form, words, chips, back, saved);
 
   let talked = false;
   let rests = false;
   const active = (on: boolean) => {
     const was = el.classList.contains('active');
     const large = el.classList.toggle('active', on && talked);
-    chat.hidden = !talked;
-    size.replaceChildren(large ? 'Hide chat' : 'Show chat', icon(large ? 'up' : 'down', 16));
+    size.hidden = !talked;
+    size.dataset.tip = large ? 'Hide chat' : 'Show chat';
+    size.setAttribute('aria-label', size.dataset.tip);
+    size.setAttribute('aria-expanded', String(large));
     // It always opens at the latest line.
     const talk = el.querySelector('.talk');
     if (large && !was && talk) talk.scrollTop = talk.scrollHeight;

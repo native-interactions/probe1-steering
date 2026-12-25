@@ -104,16 +104,36 @@ test('a button makes it small, a click on it makes it large again at the latest 
   expect(await atEnd()).toBe(true);
 });
 
-test('Hide chat stands under the head after the first exchange, and the free part of the head does the same', async ({ page }) => {
-  await expect(page.locator('.chat-row')).toBeHidden();
+test('a speech bubble at the right end of the head hides and shows the chat, a long name keeps clear of it, and the free part of the head does the same', async ({ page }) => {
+  await expect(page.locator('.size')).toBeHidden();
+  await ask(page, 'help');
+  // Also at Home.
+  await expect(page.locator('.here')).toHaveText('Home');
+  const chat = page.locator('.size');
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  await expect(chat).toHaveAccessibleName('Hide chat');
+  await expect(chat).toHaveAttribute('aria-expanded', 'true');
+  await expect(chat).toHaveAttribute('data-tip', 'Hide chat');
+  await chat.click();
+  await expect(chat).toHaveAccessibleName('Show chat');
+  await expect(chat).toHaveAttribute('aria-expanded', 'false');
+  await expect(chat).toHaveAttribute('data-tip', 'Show chat');
+  await chat.click();
+  await expect(page.locator(panel)).toHaveClass(/active/);
+  await ask(page, 'The Lord of the Rings: The Fellowship of the Ring');
+  await ask(page, 'darker');
+  const name = page.locator('.here');
+  expect(await name.evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(true);
+  const exit = await box(page.getByRole('button', { name: 'Close this view and go back' }));
+  const bubble = await box(chat);
+  expect(exit).toMatchObject({ width: 32, height: 32 });
+  expect(bubble).toMatchObject({ width: 32, height: 32, y: exit.y });
+  expect(bubble.x).toBeGreaterThanOrEqual(exit.x + exit.width + 8);
+  const row = await box(page.locator('.head'));
+  expect(bubble.x + bubble.width).toBeCloseTo(row.x + row.width, 1);
   await ask(page, 'Gladiator');
-  const hide = page.getByRole('button', { name: 'Hide chat' });
-  const size = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!;
-  expect((await size('Hide chat')).height).toBe(36);
-  await expect(hide).toHaveCSS('font-size', await page.locator('.suggest button').first().evaluate((b) => getComputedStyle(b).fontSize));
-  expect(await size('Close this view and go back')).toMatchObject({ width: 32, height: 32 });
   const head = (await page.locator('.head').boundingBox())!;
-  const free = [head.x + head.width - 5, head.y + head.height / 2] as const;
+  const free = [bubble.x - 8, head.y + head.height / 2] as const;
   await page.mouse.click(...free);
   await expect(page.locator(panel)).not.toHaveClass(/active/);
   // On the small panel the same place opens it, as any other does.

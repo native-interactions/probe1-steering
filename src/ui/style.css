@@ -575,7 +575,8 @@ button.tile:hover .title,
   text-overflow: ellipsis;
 }
 
-.exit {
+.exit,
+.size {
   flex: none;
   display: grid;
   place-items: center;
@@ -587,31 +588,12 @@ button.tile:hover .title,
 }
 
 .exit[hidden],
-.chat-row[hidden] {
+.size[hidden] {
   display: none;
 }
 
-/* Quiet words under the head: the conversation as a whole. */
-.chat-row {
-  display: flex;
-  flex: none;
-  justify-content: space-between;
-  margin: -4px 0 6px;
-}
-
-.chat-row button {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 36px;
-  padding: 0 8px;
-  border-radius: 18px;
-  background: none;
-  color: #d4d4d4;
-  font-size: max(0.93em, 12px);
-}
-
-.chat-row .size {
+/* At the right end of the row, whatever stands before it. */
+.size {
   margin-left: auto;
 }
 
