@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import catalogue from '../public/data/films.json';
 import type { Film } from '../src/core/types';
+import { question } from './instructions';
 import { toReading } from './reading';
 
 const films = catalogue as Film[];
@@ -39,4 +40,9 @@ test('the year the model gives picks between two films with one title', () => {
   expect(one('Gladiator (1999)')).toEqual(['gladiator-2000']);
   expect(one('Batman')).toEqual(['batman-1989']);
   expect(toReading(answer({ films: ['Batman (1989)', 'Batman Begins (2005)', 'The Dark Knight (2008)'] }), films).films).toEqual(['batman-1989', 'batman-begins-2005', 'the-dark-knight-2008']);
+});
+
+test('the last reading goes to the model only when there is one', () => {
+  expect(question('no, the newer one', 'Batman', 'Batman', '"batman" was read as: film Batman (1989)')).toContain('The last reading: "batman"');
+  expect(question('darker', 'Batman', 'Batman')).not.toContain('last reading');
 });

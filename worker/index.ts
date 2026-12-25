@@ -50,7 +50,7 @@ export default {
       const result = await env.AI.run(env.MODEL, {
         messages: [
           { role: 'system', content: system },
-          { role: 'user', content: question(prompt, field('anchor', 80), field('middle', 80)) },
+          { role: 'user', content: question(prompt, field('anchor', 80), field('middle', 80), field('last', 400)) },
         ],
         // Thinking first made answers take 10 to 30 seconds and run out of room.
         chat_template_kwargs: { enable_thinking: false },

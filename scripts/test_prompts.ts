@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import type { Reading } from '../src/core/types.ts';
 
-interface Case { prompt: string; kind: string; or?: string; film?: string; nudge?: string; label?: string }
+interface Case { prompt: string; last?: string; kind: string; or?: string; film?: string; nudge?: string; label?: string }
 const read = (path: string) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const cases: Case[] = read('worker/prompts.json');
 const films: { id: string; title: string }[] = read('public/data/films.json');
@@ -18,7 +18,7 @@ async function ask(c: Case, i: number) {
     signal: AbortSignal.timeout(20000),
     // Each prompt comes from its own made-up visitor, or the limit per visitor would stop the test. Online, Cloudflare sets this header itself.
     headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173', 'CF-Connecting-IP': `10.0.0.${i}` },
-    body: JSON.stringify({ prompt: c.prompt, anchor: 'Baby Driver', middle: 'Baby Driver' }),
+    body: JSON.stringify({ prompt: c.prompt, anchor: 'Baby Driver', middle: 'Baby Driver', last: c.last ?? '' }),
   });
   const reading = (await r.json()) as Reading;
   const titles = (reading.films ?? []).map((id) => films.find((f) => f.id === id)?.title);
@@ -38,4 +38,4 @@ const queue = cases.map((c, i) => [c, i] as const);
 await Promise.all(Array.from({ length: 5 }, async () => {
   for (let job = queue.shift(); job; job = queue.shift()) await ask(...job).catch((e) => console.log(`MISS ${job![0].prompt}: ${e.name}`));
 }));
-console.log(`\n${right} of ${cases.length} as expected (24 or more: stay on this model)`);
+console.log(`\n${right} of ${cases.length} as expected (about three in four or more: stay on this model)`);
