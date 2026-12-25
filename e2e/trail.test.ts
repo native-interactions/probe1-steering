@@ -145,7 +145,7 @@ test('the same move again leaves one line, and so does looking again after it', 
     const names = await maps(page).evaluateAll((views) => views.map((v) => v.getAttribute('aria-label')));
     expect(new Set(names).size).toBe(names.length);
   }
-  await expect(map(page, 'Bill Murray, funnier')).toHaveAttribute('aria-current', 'true');
+  await expect(maps(page).and(page.getByRole('button', { name: /^Bill Murray, funnier, \d+ films$/ }))).toHaveAttribute('aria-current', 'true');
 });
 
 test('a visit that does not fit the films any more is left behind', async ({ page }) => {

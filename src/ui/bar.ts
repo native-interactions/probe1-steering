@@ -29,7 +29,7 @@ export function createBar(films: Film[], press: (i: number) => void) {
     if (home) return card(nudges.length ? h('span', {}, stepLabel(spec, films)) : icon('home', 20));
     const art = anchor.kind === 'film' ? thumb(films.find((f) => f.id === anchor.id)!) : card(h('span', {}, anchor.label));
     // Over a picture, but under a name, which it would cut in half.
-    if (nudges.length) (art.querySelector('.card-name') ?? art).append(h('span', { class: 'word' }, once(nudges).map(nudgeWord).join(', ')));
+    if (nudges.length) (art.querySelector('.card-name') ?? art).append(' ', h('span', { class: 'word' }, once(nudges).map(nudgeWord).join(', ')));
     return art;
   }
 
@@ -38,8 +38,9 @@ export function createBar(films: Film[], press: (i: number) => void) {
     for (let i = buttons.length; i < places.length; i++) {
       const { spec } = places[i];
       const full = stepLabel(spec, films);
-      const under = spec.home ? full : spec.anchor.kind === 'group' ? `${spec.anchor.ids.length} ${spec.anchor.ids.length === 1 ? 'film' : 'films'}` : anchorLabel(spec.anchor, films);
-      const button = h('button', { type: 'button', class: 'view', title: full, 'aria-label': full }, picture(spec), h('span', { class: 'name' }, under));
+      const count = spec.anchor.kind === 'group' ? `${spec.anchor.ids.length} ${spec.anchor.ids.length === 1 ? 'film' : 'films'}` : '';
+      const under = spec.home ? full : count || anchorLabel(spec.anchor, films);
+      const button = h('button', { type: 'button', class: 'view', title: full, 'aria-label': count ? `${full}, ${count}` : full }, picture(spec), ' ', h('span', { class: 'name' }, under));
       button.addEventListener('click', () => {
         // Not every browser focuses a clicked button.
         button.focus({ preventScroll: true });
