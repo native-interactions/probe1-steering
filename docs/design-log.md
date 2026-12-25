@@ -177,3 +177,19 @@ Tiles in the page: 258 to 265 before, 49 to 52 after. Empty tiles met on the fir
 That one frame was followed up. The case repeated four times: 27 of 28 runs clean, one frame of 50 ms. Twenty scrolls against twenty rounds with nothing moving: two frames over 20 ms while scrolling (25 and 126 ms), none at rest. In a recording of 65 scrolls, the two slow moments were tasks of 16 to 20 ms on the clock with 4 to 12 ms of computing in them, so the page was waiting for a busy Mac. None of the frames over 100 ms fell into a recording, so their cause is not known. About one frame in a few thousand is still late.
 
 **Checked.** Types and lint, 36 unit tests, 75 browser tests in Chrome's engine, 74 of 75 in Safari's (its Tab rule), the build. Not tried: the real model, Firefox, a phone, a screen reader, scrolling speed in Safari.
+
+## Round 6, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round6.md`, K1 to K8, and `e1a-probe1-privacy-gaps.md`. Local commits only.
+
+**K1, vague prompts can be read.** The cause was found in the model's raw answers, with the two prompts from the review. It named a film that is not here (Cast Away), corrected itself in prose and wrote a second and third JSON object, so nothing could be read. One of five answers also ran into the 600 tokens. The request now carries a JSON schema, so the model can write one answer and nothing else. No second request was needed. A model that was reached but gave nothing usable is a failure of its own now, with its own sentence. Five vague prompts, five runs: 25 of 25 readable. All 41 test prompts, one run: 39 as expected. The two misses are plots that the model also misses without the schema.
+
+**K2 to K6.** Opening the conversation starts the count of dragging anew. The trail and the messages share one way back. "Hide chat", "Show chat" and "New chat" are words in a row under the head. "New chat" also goes back to the browser's first step of the visit, so Back does not lead into a view that is gone. If the browser's Forward still finds an old step, the page returns to the first one. Three buttons have tooltips of our own.
+
+**K7, K8.** Every gap on the privacy page has its text. Film pictures load only after a yes. All addresses of pictures are made in one function in `src/ui/pictures.ts`, which gives none without that yes. A test scrolls, opens views, uses the trail and opens a card, and counts the requests to TMDB: none before the choice, after "Continue without pictures", and after hiding.
+
+**What broke on the way.** A second relay beside one that was already running locked the local database. The switch at the lower right would have pushed the label on the left aside in a low window, so only what covers the left half counts for it now.
+
+**Measured again,** same script: 8.3 to 8.4 ms on average in all 28 runs, the longest frame 16.7 ms, none over 20 ms, 49 to 51 tiles in the page.
+
+**Checked.** Types and lint, 37 unit tests, 80 browser tests in Chrome's engine, 78 of 80 in Safari's (its Tab rule), the build. Compared with the four pictures of round 8 at 1512 by 740. Not tried: Firefox, a phone, a screen reader, the deployed relay.

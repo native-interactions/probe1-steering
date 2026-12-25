@@ -16,7 +16,7 @@ What the visitor touches is real. What only supports it is as simple as it can b
 - **The model can only answer with films in the catalogue.** Never let it invent a film.
 - **No tracking.** No analytics, no cookies, no prompt log, in the page or in the relay.
 - **Keys:** never in the repo, its history or the chat. Felix types them into the terminal himself. Never ask for a password, key or token in chat.
-- **Pictures:** loaded from TMDB's image server, never copied into the repo. Every tile has the colour-tile fallback. TMDB's notice and logo go on the About page.
+- **Pictures:** loaded from TMDB's image server, only after the visitor agreed, never copied into the repo. Every tile has the colour-tile fallback. TMDB's notice and logo go on the About page.
 - **Scores are a model's estimates** and the About page says so.
 - **Credit, don't coin.** Sherlock (Felix Kalkuhl and Paul Schwarz, FH Potsdam 2023; Felix words the line), Movie Tuner (Vig, Sen & Riedl 2012) and the essay N1 are credited on the About page. Nothing is described as new.
 - **The mark** is the Native Interactions pixel "n" (`mark-white.svg`). No other brand's logo appears anywhere. The probe keeps its own look and takes nothing else from the programme's site.
@@ -51,4 +51,4 @@ He is a designer, not a developer. He judges behaviour and look, not code. He wa
 ## Commands
 `npm run dev` · `npm run check` (types and lint) · `npm test` · `npm run test:e2e` · `npm run build`
 
-`npm run relay` (the relay on this Mac, needs `npx wrangler login`) · `npm run prompts` (the 37 test prompts, relay must run; uses about 3,100 of the 10,000 free Neurons a day) · `npm run catalogue` (rebuilds `films.json`, needs `TMDB_API_KEY` in `.env`) · `npm run sheets` (scale sheets)
+`npm run relay` (the relay on this Mac, needs `npx wrangler login`) · `npm run prompts` (the 41 test prompts, relay must run; uses about 3,500 of the 10,000 free Neurons a day) · `npm run catalogue` (rebuilds `films.json`, needs `TMDB_API_KEY` in `.env`) · `npm run sheets` (scale sheets)
