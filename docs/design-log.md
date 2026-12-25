@@ -209,3 +209,21 @@ Work order: `e1a-probe1-workorder-round7.md`, L1 to L10. Local commits only.
 **The day's readings ran out on the local relay** during this round, partly through about 20 test prompts of the build. So the model still gets "Baby Driver" as the middle at Home, as it did in the 41 test prompts. "Nothing yet" could not be tried enough.
 
 **Checked.** Types and lint, 39 unit tests, 90 browser tests in Chrome's engine, 88 of 90 in Safari's (its Tab rule), the build. Not tried: Firefox, a phone, a screen reader, the deployed relay, the 41 test prompts, the scrolling speed. Nothing was added to what is drawn while scrolling.
+
+## Round 8, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round8.md`, M1 to M8. Local commits only.
+
+**M1 to M3, TMDB and privacy.** TMDB's notice in the wording of the terms. The day of the last fetch is kept in `data/tmdb-fetched.txt`, and a test asks for a renewal after 5 months. The privacy page says what GitHub decides itself, and has a section on email.
+
+**M4, plots.** 744 sentences written by Claude from its own knowledge, in `data/plots.json`. The relay finds shared words and gives the model up to five titles. Two other agents wrote the test prompts without seeing the sentences. The first 40 were found in all 40 cases, which was too good to say much: a model remembers what a model writes. So a harder set followed, and there it is 23 of 40. Changing the search moved that by two at most. What is missing there is not in the sentences. Not measured with the model: the day's readings were used up.
+
+**M5 and M6, where a view opens.** What broke: the first version counted three rows, but a tall window shows five, so an empty row at the top went unseen. The second version chose the place while the chat still covered the left side. Then the chat hid, and the empty places behind it came out. Now the chat makes room first, and the places are counted as the window shows them.
+
+**M7, Safari's Tab key.** `tabindex="0"` on every button and link. All tests pass in both engines, for the first time.
+
+**M8.** axe found one serious kind of fault: names that are read out differed from what is written, on marked films and in the trail. The mark of a film is read out now. The phone view and the two text pages fit at 390 wide.
+
+**Measured again,** same script: 8.3 to 8.4 ms on average in all 28 runs, the longest frame 16.1 ms, none over 20 ms, 49 or 50 tiles in the page.
+
+**Checked.** Types and lint, 46 unit tests, 99 browser tests in Chrome's engine and in Safari's, the build. Not tried: the model with the hints, the 41 test prompts, Firefox, VoiceOver, a real phone, the deployed relay.

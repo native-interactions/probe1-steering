@@ -51,4 +51,4 @@ He is a designer, not a developer. He judges behaviour and look, not code. He wa
 ## Commands
 `npm run dev` · `npm run check` (types and lint) · `npm test` · `npm run test:e2e` · `npm run build`
 
-`npm run relay` (the relay on this Mac, needs `npx wrangler login`) · `npm run prompts` (the 41 test prompts, relay must run; uses about 3,500 of the 10,000 free Neurons a day) · `npm run catalogue` (rebuilds `films.json`, needs `TMDB_API_KEY` in `.env`) · `npm run sheets` (scale sheets)
+`npm run relay` (the relay on this Mac, needs `npx wrangler login`) · `npm run prompts` (the 41 test prompts, relay must run; uses about 3,500 of the 10,000 free Neurons a day; `npm run prompts sample` takes 25 readings: 15 plots and 10 of the 41) · `npm run catalogue` (rebuilds `films.json`, needs `TMDB_API_KEY` in `.env`) · `npm run sheets` (scale sheets)
