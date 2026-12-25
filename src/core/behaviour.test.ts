@@ -4,7 +4,7 @@ import { EXAMPLES } from '../ui/panel';
 import { STORED } from '../ui/stored';
 import { anchorScores, buildMap, limits, tileAt, unlike } from './map';
 import { nudgeWord, once, plan, readDirections, spent, toGroup } from './plan';
-import { plainSearch, sameTitle } from './search';
+import { isNamed, plainSearch, sameTitle } from './search';
 import { SCALES, type Anchor, type Film, type MapSpec, type Move, type Pos, type Reading, type Scale } from './types';
 
 const films = catalogue as Film[];
@@ -79,6 +79,21 @@ test('a name inside a longer prompt is a guess, so that the model can read the w
     expect(plainSearch(plot, films), plot).toMatchObject({ kind: 'person', sure: false });
   // Two names: the first one typed, and not as a certainty.
   expect(plainSearch('Tom Hanks and Meg Ryan', films)).toMatchObject({ label: 'Tom Hanks', sure: false });
+});
+
+test('a title or a name can be missing, a description cannot', () => {
+  // What the model called them, tried on the relay.
+  for (const [prompt, label] of [['Sharknado', 'Sharknado'], ['sharknado', 'sharknado'], ['braking bad', 'Breaking Bad'], ['do you have Breaking Bad', 'Breaking Bad'], ['lars and the real girl', 'Lars and the Real Girl'], ['movies with zbigniew nobody', 'zbigniew nobody']])
+    expect(isNamed(label, prompt), prompt).toBe(true);
+  for (const [prompt, label] of [
+    ['the movie where they plan to rob three casinos at once', 'rob three casinos'],
+    ['Rob three casinos', 'Rob three casinos'],
+    ['woman finds a talking fridge', 'woman finds a talking fridge'],
+    ['a man alone on an island talks to a volleyball', 'man alone on an island with a volleyball'],
+    ['the guy stuck on an island with a volleyball', 'Cast Away'],
+    ['volleyball on an island', ''],
+  ])
+    expect(isNamed(label, prompt), prompt).toBe(false);
 });
 
 test('two films with one name: the article and the year tell them apart, and the other one stays a choice', () => {

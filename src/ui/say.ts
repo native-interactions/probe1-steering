@@ -52,6 +52,8 @@ export const guess = (reading: Reading, films: Film[]) =>
   `This could be ${quote(reading.kind === 'person' ? reading.label : titleOf(films.find((f) => f.id === reading.films[0])!, films))}. It is a guess.`;
 export const unknown = (label: string, films: Film[]) => `I don’t know ${quote(label)}. It isn’t among the ${films.length} films here.`;
 export const UNREADABLE = 'I couldn’t make sense of that. Try a title, a person, a mood, or a direction like ‘darker’.';
+/** Something was described, and no film came of it. */
+export const NOT_FOUND = 'I couldn’t work out which film you mean. Tell me one more thing about it.';
 export const HELP = 'Drag to look around, click a film to read about it, or type. You could try one of these.';
 export const AT_START = 'This is where you started. There is nothing before it.';
 export const TELL_ME = 'Then tell me what you meant.';
@@ -64,7 +66,7 @@ export const failure = (error: string) =>
     : error === 'day is used up'
       ? `This is a proof of concept, and lots of people tried it today, so the free readings are used up. Titles and names still work. Moods, plots and directions are back at ${dayStarts()}.`
       : error === 'no reading'
-        ? 'I couldn’t work out which film you mean. Tell me one more thing about it.'
+        ? NOT_FOUND
         : 'The reading did not come through. Titles and names still work. Try again.';
 
 /** What could be typed next, fitting what is shown. Directions already taken or used up and people with one film here are left out. */

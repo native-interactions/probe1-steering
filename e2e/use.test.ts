@@ -143,6 +143,13 @@ test('an unknown film and an unreadable prompt get different answers', async ({ 
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
 });
 
+test('a description that led to no film is not called a missing title', async ({ page }) => {
+  await relay(page, { kind: 'none', sure: false, label: 'rob three casinos', films: ['ocean-s-eleven-2001'], nudges: [] });
+  await ask(page, 'the movie where they plan to rob three casinos at once');
+  await expect(answer(page)).toHaveText('I couldn’t work out which film you mean. Tell me one more thing about it.');
+  await expect(suggestion(page, 'Ocean\'s Eleven')).toBeVisible();
+});
+
 test('four failures, four texts, and a name that was found is still offered', async ({ page }) => {
   const day = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   for (const [status, error, text] of [

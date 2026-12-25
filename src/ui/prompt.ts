@@ -1,6 +1,6 @@
 import { plan, readDirections } from '../core/plan';
 import { tileAt } from '../core/map';
-import { plainSearch } from '../core/search';
+import { isNamed, plainSearch } from '../core/search';
 import { isScale, type Film, type FilmMap, type Move, type Pos, type Reading } from '../core/types';
 import { h } from './dom';
 import { stepLabel } from './history';
@@ -240,10 +240,9 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     const r = { ...reading, label: reading.label || prompt.slice(0, 60), films: known(reading) };
     if (r.kind === 'none' || (r.kind !== 'nudge' && !r.films.length)) {
       last = `"${prompt}" was not understood`;
-      // A sentence is no title that could be missing here.
-      return reading.label && (r.films.length || reading.label.split(' ').length <= 7)
-        ? note(prompt, say.unknown(reading.label, films), r.films.length ? r.films.map(named) : say.AFTER_NOTHING)
-        : note(prompt, say.UNREADABLE, say.AFTER_NOTHING);
+      // Only a title or a name can be missing here. A few words without a label are nonsense, more of them a description.
+      const text = isNamed(reading.label, prompt) ? say.unknown(reading.label, films) : reading.label || prompt.split(/\s+/).length > 3 ? say.NOT_FOUND : say.UNREADABLE;
+      return note(prompt, text, r.films.length ? r.films.map(named) : say.AFTER_NOTHING);
     }
     // Only a film or a name can be the wrong one. A kind, a mood or a direction shows what it is, and Undo is there.
     if (!r.sure && (r.kind === 'film' || r.kind === 'person')) return wait(r, prompt);

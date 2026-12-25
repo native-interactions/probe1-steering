@@ -22,6 +22,20 @@ export const sameTitle = (film: Film, films: Film[]) => films.some((f) => f !== 
 // Words that ask for a person's films and say nothing about a story.
 const ASKS = new Set('a all any anything by directed everything film films from just me more movie movies of only please s show some something starring the with'.split(' '));
 
+// Words that stay small inside a title.
+const SMALL = new Set('a an and as at but by de for from in into la le of on or over the to up upon vs with'.split(' '));
+
+/**
+ * Whether a title or a name was typed, which can then be named as missing. For a description the model gives
+ * some of its words, in lower case ("rob three casinos"), or a title that the visitor never typed ("Cast Away").
+ */
+export function isNamed(label: string, prompt: string): boolean {
+  const words = label.split(/\s+/).filter(Boolean);
+  if (!words.length || (words.length > 2 && words.some((w) => /^\p{Ll}/u.test(w) && !SMALL.has(w)))) return false;
+  // Misspelled or in another language it is not in the prompt as it is, but then hardly anything else is.
+  return ` ${plain(prompt)} `.includes(` ${plain(label)} `) || plain(prompt).split(' ').filter((w) => !ASKS.has(w)).length <= words.length;
+}
+
 /**
  * Finds titles and names without a model. Returns null when nothing matches.
  * The match is sure only when the whole title or name was typed.
