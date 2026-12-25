@@ -91,7 +91,7 @@ test('an end under the panel stays silent until the panel makes room', async ({ 
 });
 
 /** The size of the words on each edge, in px: top, bottom, right, left. */
-const sizes = (page: Page) => page.locator('.edge:not(.hint)').evaluateAll((all) => all.map((l) => 12 * Number((l as HTMLElement).style.scale || 1)));
+const sizes = (page: Page) => page.locator('.edge').evaluateAll((all) => all.map((l) => 12 * Number((l as HTMLElement).style.scale || 1)));
 /** Scrolls by these steps, in tiles, one per frame, and returns the sizes after each. */
 const wheel = (page: Page, steps: [number, number][]) =>
   page.evaluate(async (steps) => {
@@ -99,7 +99,7 @@ const wheel = (page: Page, steps: [number, number][]) =>
     for (const [x, y] of steps) {
       document.querySelector('#canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaX: x * 370, deltaY: -y * 225, bubbles: true, cancelable: true }));
       for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-      seen.push([...document.querySelectorAll<HTMLElement>('.edge:not(.hint)')].map((l) => 12 * Number(l.style.scale || 1)));
+      seen.push([...document.querySelectorAll<HTMLElement>('.edge')].map((l) => 12 * Number(l.style.scale || 1)));
     }
     return seen;
   }, steps);
@@ -179,17 +179,12 @@ test('the film a view is about has a ring, and a pointer leads back when it is o
   expect(shown).toBeGreaterThanOrEqual(3);
 });
 
-test('title and year show under the pointer, and Drag to move goes with the first drag', async ({ page }) => {
+test('title and year show under the pointer', async ({ page }) => {
   const tile = page.locator('[data-film="baby-driver-2017"]');
   await expect(tile.locator('.caption')).toHaveCSS('opacity', '0');
   await tile.hover();
   await expect(tile.locator('.caption')).toHaveCSS('opacity', '1');
   await expect(tile.locator('.caption')).toHaveText('Baby Driver, 2017');
-  await expect(page.getByText('Drag to move')).toBeVisible();
-  await page.mouse.down();
-  await page.mouse.move(600, 420, { steps: 4 });
-  await page.mouse.up();
-  await expect(page.getByText('Drag to move')).toHaveCount(0);
 });
 
 /** "See more like this" on a neighbour of the middle, and where its tile is drawn shortly after and at rest. */

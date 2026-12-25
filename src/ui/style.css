@@ -470,11 +470,6 @@ button.tile:hover .title,
     scale 150ms;
 }
 
-/* It would lie under the one that grows. */
-.grown ~ .hint {
-  opacity: 0;
-}
-
 .edge.over {
   opacity: 0;
 }
@@ -494,13 +489,6 @@ button.tile:hover .title,
 .top {
   top: 8px;
   transform-origin: top;
-}
-
-.edge.hint {
-  left: calc(50% + 62px);
-  translate: none;
-  background: #dfeedd;
-  color: #0f1f1a;
 }
 
 .bottom {

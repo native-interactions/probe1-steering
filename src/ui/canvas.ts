@@ -131,12 +131,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     ['right', 'Funnier →'],
     ['left', '← More serious'],
   ].map(([side, text]) => h('p', { class: `edge ${side}` }, text));
-  const hint = h('p', { class: 'edge top hint' }, 'Drag to move');
-  const el = h('main', {}, root, ...labels, hint, pointer, notice);
-  const travelled = (px: number) => {
-    hint.remove();
-    hooks.dragged(px / area.width);
-  };
+  const el = h('main', {}, root, ...labels, pointer, notice);
+  const travelled = (px: number) => hooks.dragged(px / area.width);
 
   let items: Item[] = [];
   /** Until then the films are on their way, and nothing says where they end. */
@@ -177,7 +173,6 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       const y = label.offsetTop - [0, h - label.offsetHeight, h / 2, h / 2][i];
       return new DOMRect(area.left + x, area.top + y, w, h);
     });
-    words.push(...seen([hint]));
     // Out of sight it has no size, and keeps the last one.
     if (pointer.offsetWidth) sign = { w: pointer.offsetWidth, h: pointer.offsetHeight };
     root.style.setProperty('--w', `${380 * unit()}px`);
@@ -189,7 +184,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   /** What lies over the canvas: the panel, the trail and the switch for the pictures. Everything on it keeps clear of them. */
   function keepClear(...nodes: HTMLElement[]) {
     covers = nodes;
-    for (const node of [root, pointer, hint, ...labels, ...covers]) sizes.observe(node);
+    for (const node of [root, pointer, ...labels, ...covers]) sizes.observe(node);
   }
 
   const unit = () => area.width / 1280;
