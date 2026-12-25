@@ -61,7 +61,6 @@ The line "After that, titles and names still work" is true. A test uses up the d
 ## Still open from before
 
 - O2, TMDB's terms and the licence line. O5, the first paragraph of "What is this?" and the preview text: yours to word.
-- "What is this?" says "Every view is built around one film, a person, a kind of film or a mood." At Home nothing shows that now. You may want to add half a sentence.
 - The TMDB line under "Countries outside the EU" is the least certain one on the privacy page.
 - Whether you need an agreement with GitHub, and whether mails by the Feedback link belong on the privacy page.
 
