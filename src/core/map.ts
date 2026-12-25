@@ -6,9 +6,9 @@ export const NUDGE_STEP = 40;
 
 const clamp = (v: number) => Math.min(99, Math.max(0, v));
 
-/** What a film is about, against the seven moods: tuned on ten well-known films, so that both weigh about the same (docs/REVIEW.md). */
+/** What a film is about, against the seven moods: tuned on ten well-known films. Keywords raised from 200 in round 3 (docs/REVIEW.md). */
 const GENRES = 100;
-const KEYWORDS = 200;
+const KEYWORDS = 300;
 /** A mood the visitor has asked for more or less of counts this much more, or the genres would hold the films where they are. */
 const ASKED = 2;
 
