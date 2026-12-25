@@ -161,13 +161,18 @@ button:not(.tile):hover {
 }
 
 .tile:hover .caption,
-.tile:focus-visible .caption {
+#canvas:not(.quiet) .tile:focus-visible .caption {
   opacity: 1;
 }
 
 button.tile:hover .title,
-button.tile:focus-visible .title {
+#canvas:not(.quiet) button.tile:focus-visible .title {
   opacity: 0;
+}
+
+/* After a typed prompt the focus is there, but shows only once the keyboard is used to move. */
+.quiet .tile:focus-visible {
+  outline: none;
 }
 
 /* What the view is about: a thin ring in the probe's green, not the white one of the keyboard's focus. */
@@ -180,8 +185,9 @@ button.tile:focus-visible .title {
   pointer-events: none;
 }
 
-.anchor:focus-visible::after {
-  content: none;
+/* The white ring of the focus goes around the green one. */
+.anchor:focus-visible {
+  outline-offset: 9px;
 }
 
 @supports (corner-shape: squircle) {
@@ -202,16 +208,36 @@ button.tile:focus-visible .title {
 
 .pointer {
   position: absolute;
-  top: calc(50% - 18px);
-  left: calc(50% - 18px);
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 280px;
+  height: 44px;
+  padding: 0 14px 0 12px;
   border: 2px solid #7fae8f;
   box-sizing: border-box;
-  border-radius: 50%;
+  border-radius: 22px;
   background: rgb(20 20 20 / 0.9);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pointer svg {
+  flex: none;
+}
+
+.pointer .thumb {
+  flex: none;
+  width: 50px;
+  border-radius: 6px;
+}
+
+.pointer span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pointer[hidden] {
@@ -288,29 +314,48 @@ button.tile:focus-visible .title {
   font-size: max(0.78em, 12px);
 }
 
-.tile.chips {
-  display: flex;
-  justify-content: center;
-  align-items: end;
-  flex-wrap: wrap;
-  align-content: end;
-  gap: 0.5em;
-  padding-bottom: 1em;
-  box-sizing: border-box;
+/* What the view is built around says so on its top edge. */
+.over-middle {
+  z-index: 1;
   background: none;
   pointer-events: none;
 }
 
-.chips .chip {
-  pointer-events: auto;
-  font-size: 0.95em;
+.over-middle .sign {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.2em;
+  width: max-content;
+  max-width: 92%;
+  box-sizing: border-box;
+  padding: 0.3em 0.95em;
+  border: 0;
+  border-radius: 1.1em;
+  background: #7fae8f;
+  color: #0f1f1a;
+  font-size: 0.9em;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
-.chip {
-  padding: 0.25em 0.65em;
-  border-radius: 2em;
-  background: rgb(0 0 0 / 0.55);
-  border: 1px solid rgb(255 255 255 / 0.2);
+.over-middle button {
+  border-radius: 0.4em;
+  background: none;
+  pointer-events: auto;
+}
+
+.over-middle button:hover {
+  box-shadow: none;
+  text-decoration: underline;
+}
+
+.over-middle :focus-visible {
+  outline-offset: 1px;
 }
 
 /* beyond the films */

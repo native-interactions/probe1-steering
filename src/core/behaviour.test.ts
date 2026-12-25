@@ -3,7 +3,7 @@ import catalogue from '../../public/data/films.json';
 import { EXAMPLES } from '../ui/panel';
 import { STORED } from '../ui/stored';
 import { anchorScores, buildMap, limits, tileAt, unlike } from './map';
-import { nudgeWord, plan, readDirections, spent, toGroup } from './plan';
+import { nudgeWord, once, plan, readDirections, spent, toGroup } from './plan';
 import { plainSearch, sameTitle } from './search';
 import { SCALES, type Anchor, type Film, type MapSpec, type Move, type Pos, type Reading, type Scale } from './types';
 
@@ -154,6 +154,11 @@ test('a direction that cannot go further is recognised', () => {
   const calm = buildMap(around('Clueless', { nudges: [{ scale: 'tense', dir: -1 }] }), films);
   expect(plan(nudge(['tense', -1]), calm, centre, films)).toBeNull();
   expect(plan(nudge(['tense', 1]), calm, centre, films)).toMatchObject({ do: 'map' });
+});
+
+test('a direction asked twice is named once', () => {
+  const nudges = (['dark', 'comedy', 'dark'] as const).map((scale) => ({ scale, dir: 1 as const }));
+  expect(once([...nudges, { scale: 'dark', dir: -1 }]).map(nudgeWord)).toEqual(['darker', 'funnier', 'lighter']);
 });
 
 test('the eighteen direction words are read without the model, and none of them is a title', () => {

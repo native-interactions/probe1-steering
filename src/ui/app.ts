@@ -1,5 +1,5 @@
 import { buildMap, opening } from '../core/map';
-import { plan, sameSpec, toGroup } from '../core/plan';
+import { isSpent, sameNudge, sameSpec, toGroup } from '../core/plan';
 import { filmsWith } from '../core/search';
 import type { Film, MapSpec, Move, Pos } from '../core/types';
 import { createBar } from './bar';
@@ -43,9 +43,10 @@ export async function startApp(body: HTMLElement) {
       canvas.focusView();
     },
     openFilm: (film) => card.open(film),
-    removeNudge: (index) => {
+    removeNudge: (nudge) => {
       const { spec } = state.map;
-      visit({ ...spec, nudges: spec.nudges.filter((_, i) => i !== index) }, state.pan);
+      visit({ ...spec, nudges: spec.nudges.filter((n) => !sameNudge(n, nudge)) }, state.pan);
+      canvas.focusView();
     },
     // After about a screen of dragging with nothing pending the panel makes room.
     dragged: (px) => {
@@ -76,13 +77,13 @@ export async function startApp(body: HTMLElement) {
     },
     scale: (scale, film) => {
       const { anchor } = state.map.spec;
-      const isAnchor = anchor.kind === 'film' && anchor.id === film.id;
-      // "More of this" is about this film: a hidden quality looks around it.
-      if (scale !== 'comedy' && scale !== 'action' && !isAnchor)
-        return () => visit({ anchor: { kind: 'film', id: film.id }, nudges: [{ scale, dir: 1 }] });
-      const at = state.map.tiles.find((t) => t.film.id === film.id) ?? state.pan;
-      const move = plan({ kind: 'nudge', sure: true, label: '', films: [], nudges: [{ scale, dir: 1 }] }, state.map, at, films);
-      return move && (() => carryOut(move));
+      // The film the view is built around keeps the directions it already has.
+      const from = anchor.kind === 'film' && anchor.id === film.id ? state.map : buildMap({ anchor: { kind: 'film', id: film.id }, nudges: [] }, films);
+      if (isSpent({ scale, dir: 1 }, from, films)) return null;
+      return () => {
+        visit({ ...from.spec, nudges: [...from.spec.nudges, { scale, dir: 1 }] });
+        canvas.focusView();
+      };
     },
   });
 
@@ -125,7 +126,7 @@ export async function startApp(body: HTMLElement) {
     suggest: panel.suggest,
     talking: panel.talking,
     focusField: panel.focus,
-    focusView: () => canvas.focusView(),
+    focusView: () => canvas.focusView(true),
     resting: panel.resting,
   });
   panel.hold(prompt.el);
@@ -187,6 +188,9 @@ export async function startApp(body: HTMLElement) {
     show();
   });
   addEventListener('pagehide', keep);
+  // What lies on the canvas keeps clear of the panel and the trail, also when those change their size.
+  const sizes = new ResizeObserver(() => canvas.render());
+  for (const glass of [panel.el, bar.el]) sizes.observe(glass);
 
   body.append(panel.el, bar.el, canvas.el, card.el, ...firstNote(films.length, layer.open));
   // After a reload the browser still knows the step. A tab that comes back without it opens where it was left.

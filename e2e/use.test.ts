@@ -103,7 +103,7 @@ test('when nothing is left that way the page looks again at once and says so', a
     if ((await answer(page).textContent())!.includes('Nothing is left')) break;
   }
   await expect(answer(page)).toContainText('Nothing is left toward funnier here, so I looked again: films like ‘Baby Driver’, but funnier.');
-  await expect(page.locator('.chips')).toContainText('funnier');
+  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Films like this, but funnier ×');
   await expect(page.locator('.here')).toHaveText('Baby Driver, funnier');
 });
 
@@ -156,10 +156,41 @@ test('a name inside a plot goes to the model, and its films stay the answer when
   await expect(answer(page)).toContainText('This could be ‘Tom Hanks’. It is a guess.');
 });
 
-test('a quality chip on another film looks around that film', async ({ page }) => {
+test('every quality on a card builds a view around that film, also around the one in the middle', async ({ page }) => {
   await page.locator('[data-film="point-break-1991"]').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Tense +: show more tense films' }).click();
-  await expect(page.locator('.here')).toHaveText('Point Break, more tense');
+  await page.getByRole('dialog').getByRole('button', { name: 'Action-packed +: show films like this, but with more action' }).click();
+  await expect(page.locator('.here')).toHaveText('Point Break, more action');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'point-break-1991');
+  await page.locator('[data-film="point-break-1991"]').click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Tense \+/ }).click();
+  await expect(page.locator('.here')).toHaveText('Point Break, more action, more tense');
+});
+
+test('a direction asked twice is named once and taken away at once', async ({ page }) => {
+  await ask(page, 'Notting Hill');
+  await ask(page, 'darker');
+  await ask(page, 'darker');
+  await expect(page.locator('.here')).toHaveText('Notting Hill, darker');
+  await expect(page.locator('.sign button')).toHaveText(['darker ×']);
+  await expect(page.locator('.view[aria-current] .word')).toHaveText('darker');
+  await page.getByRole('button', { name: 'Remove darker' }).click();
+  await expect(page.locator('.here')).toHaveText('Notting Hill');
+});
+
+test('after a typed prompt the focus is in the middle but shows only once the keyboard moves', async ({ page }) => {
+  await ask(page, 'Gladiator');
+  const tile = page.locator('[data-film="gladiator-2000"]');
+  await expect(tile).toBeFocused();
+  await expect(tile).toHaveCSS('outline-style', 'none');
+  await expect(tile.locator('.caption')).toHaveCSS('opacity', '0');
+  const ring = () => tile.evaluate((t) => getComputedStyle(t, '::after').borderTopColor);
+  expect(await ring()).toBe('rgb(127, 174, 143)');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(tile).toBeFocused();
+  await expect(tile).toHaveCSS('outline-style', 'solid');
+  await expect(tile.locator('.caption')).toHaveCSS('opacity', '1');
+  expect(await ring()).toBe('rgb(127, 174, 143)');
 });
 
 test('YouTube is asked only after the click, and no bookmark is to be seen', async ({ page }) => {

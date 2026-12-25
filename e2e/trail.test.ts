@@ -76,11 +76,11 @@ test('a visit that does not fit the films any more is left behind', async ({ pag
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
 });
 
-test('removing a chip adds a view', async ({ page }) => {
+test('taking a direction away adds a view', async ({ page }) => {
   await ask(page, 'darker');
   await page.getByRole('button', { name: 'Remove darker' }).click();
   await expect(maps(page)).toHaveCount(3);
-  await expect(page.locator('.chips')).toHaveCount(0);
+  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Films like this');
 });
 
 for (const width of [1280, 900])

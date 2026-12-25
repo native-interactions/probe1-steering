@@ -18,6 +18,9 @@ const MORE: Record<string, [string, string]> = {
   grand: ['grander', 'smaller'],
 };
 export const nudgeWord = (n: Nudge) => MORE[n.scale][n.dir === 1 ? 0 : 1];
+/** Asked twice a direction goes further, but it is named once. */
+export const once = (nudges: Nudge[]) => nudges.filter((n, i) => nudges.findIndex((m) => sameNudge(m, n)) === i);
+export const sameNudge = (a: Nudge, b: Nudge) => a.scale === b.scale && a.dir === b.dir;
 
 export const anchorLabel = (anchor: Anchor, films: Film[]) =>
   anchor.kind === 'film' ? (films.find((f) => f.id === anchor.id)?.title ?? '') : anchor.label;
@@ -67,16 +70,14 @@ export function toGroup(of: 'person' | 'category' | 'mood', label: string, ids: 
 const isVisible = (n: Nudge) => VISIBLE.includes(n.scale);
 const between = (a: Pos, b: Pos) => radius({ x: a.x - b.x, y: a.y - b.y });
 
-/** The directions on hidden qualities that cannot go further: the same films would come back. */
-export function spent(nudges: Nudge[], map: FilmMap, films: Film[]): Nudge[] {
-  const now = anchorScores(map.spec, films);
+/** Whether a direction cannot go further from what a view is built around: the same films would come back. */
+export function isSpent(n: Nudge, map: FilmMap, films: Film[]): boolean {
   const held = (m: FilmMap) => m.tiles.map((t) => t.film.id).sort().join();
-  return nudges.filter(
-    (n) =>
-      !isVisible(n) &&
-      (now[SCALES.indexOf(n.scale)] === (n.dir === 1 ? 99 : 0) || held(buildMap({ ...map.spec, nudges: [...map.spec.nudges, n] }, films)) === held(map)),
-  );
+  return anchorScores(map.spec, films)[SCALES.indexOf(n.scale)] === (n.dir === 1 ? 99 : 0) || held(buildMap({ ...map.spec, nudges: [...map.spec.nudges, n] }, films)) === held(map);
 }
+
+/** The directions on hidden qualities that cannot go further. Funnier and more action move the view first. */
+export const spent = (nudges: Nudge[], map: FilmMap, films: Film[]) => nudges.filter((n) => !isVisible(n) && isSpent(n, map, films));
 
 /** One of the eighteen direction words, or several of them, read without the model. */
 export function readDirections(prompt: string): Reading | null {

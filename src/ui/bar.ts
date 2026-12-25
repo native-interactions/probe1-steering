@@ -1,6 +1,6 @@
-import { anchorLabel, nudgeWord } from '../core/plan';
+import { anchorLabel, nudgeWord, once } from '../core/plan';
 import type { Film } from '../core/types';
-import { colourOf } from './canvas';
+import { thumb } from './canvas';
 import { h } from './dom';
 import { stepLabel, type Place } from './history';
 
@@ -23,19 +23,8 @@ export function createBar(films: Film[], press: (i: number) => void) {
 
   /** The film's picture, or a card with the name of a person, a kind or a mood. */
   function picture({ anchor, nudges }: Place['spec']) {
-    const art = h('span', { class: 'thumb', 'aria-hidden': 'true' });
-    if (anchor.kind === 'group') art.append(h('span', { class: 'card-name' }, anchor.label));
-    else {
-      const film = films.find((f) => f.id === anchor.id)!;
-      art.style.backgroundColor = colourOf(film.id);
-      if (film.picture) {
-        const img = h('img', { alt: '', draggable: 'false' });
-        img.addEventListener('error', () => img.remove());
-        img.src = `https://image.tmdb.org/t/p/w300${film.picture}`;
-        art.append(img);
-      }
-    }
-    if (nudges.length) art.append(h('span', { class: 'word' }, nudges.map(nudgeWord).join(', ')));
+    const art = anchor.kind === 'film' ? thumb(films.find((f) => f.id === anchor.id)!) : h('span', { class: 'thumb', 'aria-hidden': 'true' }, h('span', { class: 'card-name' }, anchor.label));
+    if (nudges.length) art.append(h('span', { class: 'word' }, once(nudges).map(nudgeWord).join(', ')));
     return art;
   }
 

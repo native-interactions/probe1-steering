@@ -68,8 +68,25 @@ test('the film a view is about has a ring, and a pointer leads back when it is o
   await expect(pointer).toBeHidden();
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await expect(pointer).toBeVisible();
+  await expect(pointer.locator('.thumb')).toBeVisible();
   const box = (await pointer.boundingBox())!;
   expect(box.x).toBeLessThan(640);
+  // Wherever the middle lies, the button is whole and covers nothing that is in its way.
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
+    await page.keyboard.press(key);
+    const hit = await page.evaluate(() => {
+      const p = document.querySelector('.pointer')!.getBoundingClientRect();
+      if (!p.width) return '';
+      if (p.left < 0 || p.right > innerWidth || p.top < 43 || p.bottom > innerHeight) return 'window';
+      return [...document.querySelectorAll('.glass, .edge')].filter((n) => {
+        const r = n.getBoundingClientRect();
+        return r.width && p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom > r.top;
+      }).map((n) => n.className).join();
+    });
+    expect(hit, key).toBe('');
+  }
+  await page.mouse.wheel(1500, 0);
+  await expect(pointer).toBeVisible();
   await pointer.click();
   await expect.poll(async () => pan(page)).toEqual([0, 0]);
   await expect(pointer).toBeHidden();

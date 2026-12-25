@@ -1,9 +1,10 @@
 import { project, STEP_X, STEP_Y, type Box } from '../core/geometry';
 import { freePlaces, limits, marked, radius } from '../core/map';
-import { anchorLabel, edge, nudgeWord } from '../core/plan';
-import type { Anchor, Film, FilmMap, Pos, Tile } from '../core/types';
+import { anchorLabel, edge, nudgeWord, once } from '../core/plan';
+import type { Anchor, Film, FilmMap, Nudge, Pos, Tile } from '../core/types';
 import { h } from './dom';
 import { icon } from './icons';
+import { but } from './say';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
 const RING_MS = 75;
@@ -32,7 +33,7 @@ export interface CanvasState {
 
 export interface CanvasHooks {
   openFilm: (film: Film) => void;
-  removeNudge: (index: number) => void;
+  removeNudge: (nudge: Nudge) => void;
   /** A new map around this film, from the end of the map. */
   newMap: (film: Film) => void;
   /** The visitor has dragged or scrolled this far, in px. */
@@ -43,6 +44,19 @@ export function colourOf(id: string) {
   let n = 0;
   for (const c of id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   return COLOURS[n % COLOURS.length];
+}
+
+/** The film's small picture, on its colour. */
+export function thumb(film: Film) {
+  const art = h('span', { class: 'thumb', 'aria-hidden': 'true' });
+  art.style.backgroundColor = colourOf(film.id);
+  if (film.picture) {
+    const img = h('img', { alt: '', draggable: 'false' });
+    img.addEventListener('error', () => img.remove());
+    img.src = `https://image.tmdb.org/t/p/w300${film.picture}`;
+    art.append(img);
+  }
+  return art;
 }
 
 interface Item {
@@ -90,7 +104,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   /** The words in the dashed outline that is near the middle of the window. */
   const speaker = h('div', { class: 'tile end' });
   /** Leads back to what the view is about when that is out of sight. */
-  const pointer = h('button', { type: 'button', class: 'pointer', hidden: '' }, icon('send', 18));
+  const pointer = h('button', { type: 'button', class: 'pointer', hidden: '' });
+  const arrow = icon('send', 18);
   pointer.addEventListener('click', () => {
     moveTo({ x: 0, y: 0 });
     focusView();
@@ -144,21 +159,34 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   /** At the window's edge, on the way to the middle of the view, clear of the labels, the panel and the trail. */
   function point() {
     const box = offsetBox({ x: 0, y: 0 });
-    const half = { x: innerWidth / 2, y: root.clientHeight / 2 };
-    const out = Math.abs(box.x) - box.w / 2 > half.x || Math.abs(box.y) - box.h / 2 > half.y;
+    const area = root.getBoundingClientRect();
+    const half = { x: area.width / 2, y: area.height / 2 };
+    const glass = [...document.querySelectorAll('.glass')].map((node) => node.getBoundingClientRect()).filter((r) => r.width);
+    /** The middle of the part that is inside the window. */
+    const seen = (at: number, size: number, edge: number) => (Math.max(-edge, at - size / 2) + Math.min(edge, at + size / 2)) / 2;
+    const mid = { x: seen(box.x, box.w, half.x) + half.x + area.left, y: seen(box.y, box.h, half.y) + half.y + area.top };
+    // Out of sight: past the window's edge, or what is left of it lies under the panel or the trail.
+    const out =
+      Math.abs(box.x) - box.w / 2 > half.x ||
+      Math.abs(box.y) - box.h / 2 > half.y ||
+      glass.some((r) => mid.x > r.left && mid.x < r.right && mid.y > r.top && mid.y < r.bottom);
     pointer.hidden = !out;
     if (!out) return;
-    const k = Math.min((half.x - 28) / Math.abs(box.x), (half.y - 28) / Math.abs(box.y));
-    let x = box.x * k;
-    let y = box.y * k;
-    if (Math.abs(x) > half.x - 120 && Math.abs(y) < 40) y = y < 0 ? -40 : 40;
-    if (Math.abs(y) > half.y - 50 && Math.abs(x) < 160) x = x < 0 ? -160 : 160;
-    const top = root.getBoundingClientRect().top;
-    for (const glass of document.querySelectorAll('.glass')) {
-      const r = glass.getBoundingClientRect();
-      if (r.width && x + half.x < r.right + 24 && y + half.y + top > r.top - 24 && y + half.y + top < r.bottom + 24) x = r.right + 24 - half.x;
-    }
-    pointer.style.transform = `translate(${x}px, ${y}px) rotate(${Math.atan2(box.x - x, y - box.y)}rad)`;
+    // Half its size and some air, on every side.
+    const w = pointer.offsetWidth / 2 + 10;
+    const tall = pointer.offsetHeight / 2 + 10;
+    const k = Math.min(1, (half.x - w) / Math.abs(box.x), (half.y - tall) / Math.abs(box.y));
+    const best = { x: box.x * k, y: box.y * k };
+    const taken = [...glass, ...labels.map((label) => label.getBoundingClientRect())].map((r) => ({ left: r.left - area.left - half.x - w, right: r.right - area.left - half.x + w, top: r.top - area.top - half.y - tall, bottom: r.bottom - area.top - half.y + tall }));
+    // The free place nearest to there: right on the way, or beside something that is in the way.
+    const free = [best.x, ...taken.flatMap((r) => [r.left, r.right])]
+      .flatMap((x) => [best.y, ...taken.flatMap((r) => [r.top, r.bottom])].map((y) => ({ x, y })))
+      .filter((p) => Math.abs(p.x) <= half.x - w + 0.5 && Math.abs(p.y) <= half.y - tall + 0.5)
+      .filter((p) => !taken.some((r) => p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom));
+    const away = (p: Pos) => Math.hypot(p.x - best.x, p.y - best.y);
+    const { x, y } = free.reduce((a, b) => (away(b) < away(a) ? b : a), free[0] ?? best);
+    pointer.style.translate = `calc(${x}px - 50%) calc(${y}px - 50%)`;
+    arrow.style.rotate = `${Math.atan2(box.x - x, y - box.y)}rad`;
   }
 
   function render() {
@@ -297,7 +325,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const old = items;
     const delay = (at: Pos) => `${start + Math.round(Math.min(radius(at), LAST_RING) * RING_MS)}ms`;
     const { spec, tiles } = state.map;
-    const { anchor, nudges } = spec;
+    const { anchor } = spec;
+    const nudges = once(spec.nudges);
     const centre = { x: 0, y: 0 };
     items = [...tiles]
       .sort((a, b) => radius(a) - radius(b) || b.y - a.y || a.x - b.x)
@@ -314,14 +343,15 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     spots = items.map((i) => i.at);
     clamp = limits(spots);
     for (const { node, at } of items) node.style.setProperty('--delay', delay(at));
-    if (nudges.length) {
+    if (nudges.length || anchor.kind === 'film') {
       // Laid over the middle tile, not inside it: a button cannot hold buttons.
-      const chips = nudges.map((n, i) => {
-        const chip = h('button', { type: 'button', class: 'chip', 'aria-label': `Remove ${nudgeWord(n)}` }, `${nudgeWord(n)} ×`);
-        chip.addEventListener('click', () => hooks.removeNudge(i));
-        return chip;
+      const ways = nudges.map((n) => {
+        const way = h('button', { type: 'button', 'aria-label': `Remove ${nudgeWord(n)}` }, `${but([n])} ×`);
+        way.addEventListener('click', () => hooks.removeNudge(n));
+        return way;
       });
-      items.splice(1, 0, { node: h('div', { class: 'tile chips' }, ...chips), at: centre });
+      const text = `Films like ${anchor.kind === 'film' ? 'this' : 'these'}${ways.length ? ', but ' : ''}`;
+      items.splice(1, 0, { node: h('div', { class: 'tile over-middle' }, h('div', { class: 'sign' }, h('span', {}, text), ...ways)), at: centre });
     }
     const empty = freePlaces(state.map).map(({ x, y, ring }) => {
       const node = h('div', { class: `tile empty${ring === 1 ? ' rim' : ''}`, 'aria-hidden': 'true' });
@@ -339,8 +369,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     items = [...empty, ...items];
     state.pan = clamp(state.pan);
     const name = anchorLabel(anchor, films);
-    pointer.setAttribute('aria-label', `Back to ${name}`);
-    pointer.title = `Back to ${name}`;
+    pointer.replaceChildren(arrow, ...(anchor.kind === 'film' ? [thumb(films.find((f) => f.id === anchor.id)!)] : []), h('span', {}, `Back to ${name}`));
     root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
     // Appended, not replaced: a tile put in again would start its fade anew.
     root.append(...items.map((i) => i.node), speaker);
@@ -460,6 +489,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       items.find((i) => i.at === next && i.node.matches('button, .group'))?.node.focus({ preventScroll: true });
   });
 
+  addEventListener('keydown', (e) => (e.key === 'Tab' || e.key.startsWith('Arrow')) && root.classList.remove('quiet'), true);
   addEventListener('resize', render);
 
   /** Puts the keyboard on the film at a place, after a button that is gone has moved the map. */
@@ -469,8 +499,12 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     films.sort((a, b) => far(a.at) - far(b.at))[0]?.node.focus({ preventScroll: true });
   }
 
-  /** Puts the keyboard on what the view is about: the name tile or the film in the middle. When the view opens elsewhere, on the film there. */
-  function focusView() {
+  /**
+   * Puts the keyboard on what the view is about: the name tile or the film in the middle. When the view opens elsewhere, on the film there.
+   * After a typed prompt it does so quietly: the focus shows once the keyboard is used to move.
+   */
+  function focusView(quiet = false) {
+    root.classList.toggle('quiet', quiet);
     if (radius(state.pan) > 2) return focusAt(state.pan);
     const { anchor } = state.map.spec;
     root.querySelector<HTMLElement>(anchor.kind === 'film' ? `[data-film="${anchor.id}"]` : '.tile.group')?.focus({ preventScroll: true });
@@ -483,5 +517,5 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return node && box && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight ? node : null;
   }
 
-  return { el, build, moveTo, focusView, tileOf };
+  return { el, build, render, moveTo, focusView, tileOf };
 }

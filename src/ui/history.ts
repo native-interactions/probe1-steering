@@ -1,8 +1,8 @@
-import { anchorLabel, nudgeWord } from '../core/plan';
+import { anchorLabel, nudgeWord, once } from '../core/plan';
 import type { Film, MapSpec, Pos } from '../core/types';
 
 export const stepLabel = (spec: MapSpec, films: Film[]) =>
-  [anchorLabel(spec.anchor, films), ...spec.nudges.map(nudgeWord)].join(', ');
+  [anchorLabel(spec.anchor, films), ...once(spec.nudges).map(nudgeWord)].join(', ');
 
 export interface Place {
   spec: MapSpec;

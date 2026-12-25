@@ -1,14 +1,14 @@
-import { nudgeWord } from '../core/plan';
 import { SCALES, type Film, type Scale } from '../core/types';
 import { colourOf, still } from './canvas';
 import { h } from './dom';
 import { icon } from './icons';
+import { but } from './say';
 
 export interface CardHooks {
   isSaved: (film: Film) => boolean;
   toggleSaved: (film: Film) => void;
   person: (name: string) => void;
-  /** What "more of this" does from this film, or null when there is no more of it. */
+  /** Opens the view around this film with more of the quality, or null when that would bring no new films. */
   scale: (scale: Scale, film: Film) => (() => void) | null;
   moreLike: (film: Film) => void;
   /** Whether "See more like this" would lead anywhere new. */
@@ -199,7 +199,7 @@ export function createCard(hooks: CardHooks) {
       h('p', { class: 'overview' }, film.overview),
       row('Strongest qualities', why(film).map((s) => {
         const act = hooks.scale(s, film);
-        return act ? chip(`${QUALITY[s]} +`, `show ${s === 'action' ? 'films with more action' : `${nudgeWord({ scale: s, dir: 1 })} films`}`, act) : h('span', { class: 'plain-tag' }, QUALITY[s]);
+        return act ? chip(`${QUALITY[s]} +`, `show films like this, but ${but([{ scale: s, dir: 1 }])}`, act) : h('span', { class: 'plain-tag' }, QUALITY[s]);
       })),
       row('Cast and crew', people.map((p) => chip(p, 'show films with or by them', () => hooks.person(p)))),
     );
