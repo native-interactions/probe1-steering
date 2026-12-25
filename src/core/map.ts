@@ -183,6 +183,16 @@ export function freePlaces(map: FilmMap): (Pos & { ring: number })[] {
   return places;
 }
 
+/** Where a view opens: on its middle, or on the film beside it when almost all films lie to one side. */
+export function opening({ tiles }: FilmMap): Pos {
+  const seen = (p: Pos) => tiles.filter((t) => Math.abs(t.x - p.x) <= 2 && Math.abs(t.y - p.y) <= 1).length;
+  const middle = { x: 0, y: 0 };
+  // Twelve films stand around the middle where nothing is missing.
+  if (seen(middle) >= 9) return middle;
+  const best = tiles.filter((t) => radius(t) > 0 && radius(t) <= 1).reduce<Pos>((a, b) => (seen(b) > seen(a) ? b : a), middle);
+  return { x: best.x, y: best.y };
+}
+
 /** The film in the middle of the window: prompts are read from here, not from the anchor. */
 export function tileAt(map: FilmMap, pan: Pos): Tile | undefined {
   const d = (t: Pos) => radius({ x: t.x - pan.x, y: t.y - pan.y });

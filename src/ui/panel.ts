@@ -74,7 +74,11 @@ export function createPanel(hooks: PanelHooks) {
   const el = h('header', { class: 'glass panel' }, h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit), form, words, chips, saved);
 
   let talked = false;
-  const active = (on: boolean) => el.classList.toggle('active', on && talked);
+  let rests = false;
+  const active = (on: boolean) => {
+    const large = el.classList.toggle('active', on && talked);
+    field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : large ? 'Say more, or something new…' : 'Say more…';
+  };
   // Any click on the small panel brings the conversation back.
   el.addEventListener('click', () => active(true));
   field.addEventListener('focus', () => active(true));
@@ -115,12 +119,12 @@ export function createPanel(hooks: PanelHooks) {
     hold: (talk: HTMLElement) => form.before(talk),
     talking: () => {
       talked = true;
-      field.placeholder = 'Say more, or something new…';
       active(true);
     },
     rest: () => active(false),
     resting: (on: boolean) => {
-      field.placeholder = on ? 'Try a title or a name…' : 'Say more, or something new…';
+      rests = on;
+      active(true);
     },
     focus: () => field.focus({ preventScroll: true }),
   };

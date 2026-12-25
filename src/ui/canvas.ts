@@ -1,8 +1,9 @@
 import { project, STEP_X, STEP_Y, type Box } from '../core/geometry';
 import { freePlaces, limits, marked, radius } from '../core/map';
-import { edge, nudgeWord } from '../core/plan';
+import { anchorLabel, edge, nudgeWord } from '../core/plan';
 import type { Anchor, Film, FilmMap, Pos, Tile } from '../core/types';
 import { h } from './dom';
+import { icon } from './icons';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
 const RING_MS = 75;
@@ -15,12 +16,12 @@ const FLY_LATER = 80;
 const BUILD_AT = 300;
 const BUILD_MS = 700;
 const FADE_MS = { dim: 250, cross: 200 };
-const TWEEN_MS = 250;
-/** How near the view must be to a free place beside the map for it to say that the map ends there. */
-const END_NEAR = 1.7;
-/** How much nearer another such place must be before the dashed tile jumps to it. */
-const END_HOLD = 0.35;
-const EMPTY_OPACITY = [0.9, 0.45, 0.18];
+/** A move glides, longer the further it goes. Only a rebuild lets films fly and appear. */
+const glideMs = (tiles: number) => Math.min(650, 200 + 100 * tiles);
+/** How near the middle of the window a free place beside the films must be to speak. */
+const END_NEAR = 0.6;
+/** Free places further out are drawn fainter. The first ring is a dashed outline. */
+const EMPTY_OPACITY = [1, 0.3, 0.12];
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -83,26 +84,37 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   const root = h('div', {
     id: 'canvas',
     role: 'group',
-    'aria-label': 'Film map. Further up has more action. Further right in a row is funnier, between rows only roughly. Arrow keys pan.',
+    'aria-label': 'Films. Further up has more action. Further right in a row is funnier, between rows only roughly. Arrow keys move.',
   });
   const notice = h('p', { class: 'sr-only', role: 'status' });
-  /** The one dashed tile: it takes the place of an empty tile next to the view. */
-  const dashed = h('div', { class: 'tile end' });
+  /** The words in the dashed outline that is near the middle of the window. */
+  const speaker = h('div', { class: 'tile end' });
+  /** Leads back to what the view is about when that is out of sight. */
+  const pointer = h('button', { type: 'button', class: 'pointer', hidden: '' }, icon('send', 18));
+  pointer.addEventListener('click', () => {
+    moveTo({ x: 0, y: 0 });
+    focusView();
+  });
   const labels = [
     ['top', '↑ More action'],
     ['bottom', '↓ Less action'],
     ['right', 'Funnier →'],
     ['left', '← More serious'],
   ].map(([side, text]) => h('p', { class: `edge ${side}` }, text));
-  const el = h('main', {}, root, ...labels, notice);
+  const hint = h('p', { class: 'edge top hint' }, 'Drag to move');
+  const el = h('main', {}, root, ...labels, hint, pointer, notice);
+  const travelled = (px: number) => {
+    hint.remove();
+    hooks.dragged(px);
+  };
 
   let items: Item[] = [];
-  /** Until then the map is building, and nothing says where it ends. */
+  /** Until then the films are on their way, and nothing says where they end. */
   let ready = 0;
   let building = 0;
   /** Every place that holds a tile, the text tile included. */
   let spots: Pos[] = [];
-  /** The free places next to a film: the arrow keys reach them and the dashed tile can stand there. */
+  /** The free places next to a film: the arrow keys reach them and can say what lies beside them. */
   let ends: { node: HTMLElement; at: Pos }[] = [];
   let end: (typeof ends)[number] | null = null;
   let frame = 0;
@@ -115,22 +127,38 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   }
 
   function showEnd(next: typeof end) {
-    if (end) end.node.hidden = false;
     end = next;
-    dashed.hidden = !next;
-    if (!next) {
-      notice.textContent = '';
-      return;
-    }
-    next.node.hidden = true;
-    const { film, text, button } = edge(state.map, next.at, films);
-    dashed.replaceChildren(h('p', { class: 'small' }, 'End of this map'), h('p', { class: 'says' }, text));
+    speaker.hidden = !next;
+    notice.textContent = '';
+    if (!next) return;
+    const { film, text, button } = edge(state.map, next.at);
+    speaker.replaceChildren(h('p', { class: 'says' }, text));
     if (button) {
-      const go = h('button', { type: 'button' }, `New map from ${film.title}`);
+      const go = h('button', { type: 'button' }, `More like ${film.title}`);
       go.addEventListener('click', () => hooks.newMap(film));
-      dashed.append(go);
+      speaker.append(go);
     }
     notice.textContent = text;
+  }
+
+  /** At the window's edge, on the way to the middle of the view, clear of the labels, the panel and the trail. */
+  function point() {
+    const box = offsetBox({ x: 0, y: 0 });
+    const half = { x: innerWidth / 2, y: root.clientHeight / 2 };
+    const out = Math.abs(box.x) - box.w / 2 > half.x || Math.abs(box.y) - box.h / 2 > half.y;
+    pointer.hidden = !out;
+    if (!out) return;
+    const k = Math.min((half.x - 28) / Math.abs(box.x), (half.y - 28) / Math.abs(box.y));
+    let x = box.x * k;
+    let y = box.y * k;
+    if (Math.abs(x) > half.x - 120 && Math.abs(y) < 40) y = y < 0 ? -40 : 40;
+    if (Math.abs(y) > half.y - 50 && Math.abs(x) < 160) x = x < 0 ? -160 : 160;
+    const top = root.getBoundingClientRect().top;
+    for (const glass of document.querySelectorAll('.glass')) {
+      const r = glass.getBoundingClientRect();
+      if (r.width && x + half.x < r.right + 24 && y + half.y + top > r.top - 24 && y + half.y + top < r.bottom + 24) x = r.right + 24 - half.x;
+    }
+    pointer.style.transform = `translate(${x}px, ${y}px) rotate(${Math.atan2(box.x - x, y - box.y)}rad)`;
   }
 
   function render() {
@@ -160,9 +188,14 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const far = (p: Pos) => radius({ x: p.x - x, y: p.y - y }) + Math.abs(p.y - y) / 20;
     let next: typeof end = ends.reduce((a, b) => (far(b.at) < far(a.at) ? b : a));
     if (now < ready || far(next.at) > END_NEAR) next = null;
-    else if (end && far(end.at) <= END_NEAR && far(next.at) > far(end.at) - END_HOLD) next = end;
     if (next !== end) showEnd(next);
-    if (end) draw(dashed, offsetBox(end.at));
+    if (end) draw(speaker, offsetBox(end.at));
+    // A direction with nothing left that way steps back.
+    const { tiles } = state.map;
+    const near = tiles.filter((t) => Math.abs(t.y - y) <= 1);
+    const left = [tiles.some((t) => t.y > y + 0.5), tiles.some((t) => t.y < y - 0.5), near.some((t) => t.x > x + 0.5), near.some((t) => t.x < x - 0.5)];
+    labels.forEach((label, i) => label.classList.toggle('over', !left[i]));
+    point();
   }
 
   /** Free places between films can be crossed. Only the outer edge stops the view. */
@@ -185,8 +218,9 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     if (still()) return set(goal);
     const from = state.pan;
     const start = performance.now();
+    const ms = glideMs(radius({ x: goal.x - from.x, y: goal.y - from.y }));
     const step = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - start) / TWEEN_MS));
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
       const e = 1 - (1 - t) ** 3;
       set({ x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e });
       if (t < 1) frame = requestAnimationFrame(step);
@@ -196,7 +230,10 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
 
   function filmTile({ film, x, y }: Tile, art = face(film)) {
     const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, art);
+    // Not every picture says which film it is. Under the pointer and on the keyboard's focus every one does.
+    button.append(h('span', { class: 'caption' }, `${film.title}, ${film.year}`));
     const { anchor } = state.map.spec;
+    if (anchor.kind === 'film' && anchor.id === film.id) button.classList.add('anchor');
     if (anchor.kind === 'group') {
       if (anchor.ids.includes(film.id)) button.append(h('span', { class: 'own' }, anchor.label));
       else button.classList.add('dim');
@@ -218,7 +255,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   function nameTile(anchor: Extract<Anchor, { kind: 'group' }>) {
     const own = marked(state.map).sort((a, b) => a.film.year - b.film.year);
     const count = `${own.length} ${own.length === 1 ? 'film' : 'films'} here, marked`;
-    const node = h('div', { class: 'tile group', tabindex: '-1', role: 'group', 'aria-label': `${anchor.label}: ${count}` }, h('span', { class: 'title' }, anchor.label), h('span', { class: 'count' }, count));
+    const node = h('div', { class: 'tile group anchor', tabindex: '-1', role: 'group', 'aria-label': `${anchor.label}: ${count}` }, h('span', { class: 'title' }, anchor.label), h('span', { class: 'count' }, count));
     if (anchor.of === 'person')
       node.append(
         h(
@@ -287,7 +324,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       items.splice(1, 0, { node: h('div', { class: 'tile chips' }, ...chips), at: centre });
     }
     const empty = freePlaces(state.map).map(({ x, y, ring }) => {
-      const node = h('div', { class: 'tile empty', 'aria-hidden': 'true' });
+      const node = h('div', { class: `tile empty${ring === 1 ? ' rim' : ''}`, 'aria-hidden': 'true' });
       node.style.opacity = String(EMPTY_OPACITY[ring - 1]);
       node.style.setProperty('--delay', delay({ x, y }));
       return { node, at: { x, y }, ring };
@@ -297,13 +334,16 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       if (shared.has(item)) item.node.remove();
       else leave(item.node, calm ? FADE_MS.cross : FADE_MS.dim);
     end = null;
-    dashed.hidden = true;
+    speaker.hidden = true;
     notice.textContent = '';
     items = [...empty, ...items];
     state.pan = clamp(state.pan);
+    const name = anchorLabel(anchor, films);
+    pointer.setAttribute('aria-label', `Back to ${name}`);
+    pointer.title = `Back to ${name}`;
     root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
     // Appended, not replaced: a tile put in again would start its fade anew.
-    root.append(...items.map((i) => i.node), dashed);
+    root.append(...items.map((i) => i.node), speaker);
     for (const node of calm ? items.map((i) => i.node) : []) node.animate([{ opacity: 0, offset: 0 }], FADE_MS.cross);
     // The words on the edges come back last.
     if (!calm) for (const label of labels) label.animate({ opacity: [0, 1] }, { delay: start + 500, duration: 200, fill: 'backwards' });
@@ -348,7 +388,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     drag = null;
     root.classList.remove('dragging');
     if (!moved) return;
-    hooks.dragged(Math.hypot(e.clientX - x, e.clientY - y));
+    travelled(Math.hypot(e.clientX - x, e.clientY - y));
     const first = trail[0];
     const last = trail.at(-1);
     let v = { x: 0, y: 0 };
@@ -393,7 +433,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       const k = e.deltaMode === 1 ? 16 : 1;
       const d = travel(e.deltaX * k, e.deltaY * k);
       set(clamp({ x: state.pan.x + d.x, y: state.pan.y + d.y }));
-      hooks.dragged(Math.hypot(e.deltaX * k, e.deltaY * k));
+      travelled(Math.hypot(e.deltaX * k, e.deltaY * k));
     },
     { passive: false },
   );

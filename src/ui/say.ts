@@ -1,6 +1,6 @@
-import { anchorLabel, nudgeWord, spent } from '../core/plan';
+import { anchorLabel, nudgeWord, plan, readDirections, spent } from '../core/plan';
 import { sameTitle } from '../core/search';
-import type { Film, FilmMap, MapSpec, Move, Nudge, Reading } from '../core/types';
+import type { Film, FilmMap, MapSpec, Move, Nudge, Pos, Reading } from '../core/types';
 
 /** The words of the conversation. Felix's texts from the work order of round 2. */
 
@@ -58,14 +58,16 @@ export const failure = (error: string) =>
       ? `This is a proof of concept, and lots of people tried it today, so the free readings are used up. Titles and names still work. Moods, plots and directions are back at ${dayStarts()}.`
       : 'The reading did not come through. Titles and names still work. Try again.';
 
-/** What could be typed next, fitting what is shown. Directions already taken and people with one film here are left out. */
-export function suggestions({ spec }: FilmMap, films: Film[]): string[] {
-  const { anchor, nudges } = spec;
-  const taken = new Set(nudges.map((n) => n.scale));
-  const directions = ([['comedy', 'funnier'], ['dark', 'darker'], ['warm', 'warmer'], ['romantic', 'more romantic']] as const).filter(([scale]) => !taken.has(scale)).slice(0, 2);
+/** What could be typed next, fitting what is shown. Directions already taken or used up and people with one film here are left out. */
+export function suggestions({ map, pan }: { map: FilmMap; pan: Pos }, films: Film[]): string[] {
+  const { anchor, nudges } = map.spec;
+  const directions = ['funnier', 'darker', 'warmer', 'more romantic'].filter((word) => {
+    const reading = readDirections(word)!;
+    return !nudges.some((n) => n.scale === reading.nudges[0].scale) && plan(reading, map, pan, films);
+  });
   const film = films.find((f) => f.id === (anchor.kind === 'film' ? anchor.id : anchor.ids[0]))!;
   const person = film.cast.find((name) => name !== anchorLabel(anchor, films) && films.some((f) => f !== film && f.cast.includes(name)));
-  return [...directions.map(([, word]) => word), ...(person ? [person] : [])];
+  return [...directions.slice(0, 2), ...(person ? [person] : [])];
 }
 export const AFTER_NOTHING = ['Jaws', 'Bill Murray', 'a tired evening', 'darker'];
 export const WITHOUT_MODEL = ['Jaws', 'Bill Murray', 'funnier'];

@@ -66,7 +66,7 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
 
   const known = (r: Reading) => r.films.filter((id) => films.some((f) => f.id === id));
   const named = (id: string) => say.titleOf(films.find((f) => f.id === id)!, films);
-  const suggestions = () => say.suggestions(state.map, films);
+  const suggestions = () => say.suggestions(state, films);
 
   /** Undo and buttons belong to the latest line only. */
   function settle() {

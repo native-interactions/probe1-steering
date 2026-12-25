@@ -44,20 +44,48 @@ test('with reduced motion an arrow key jumps at once', async ({ page }) => {
   expect((await pan(page))[0]).toBe(1);
 });
 
-test('panning past the last film of a row shows the end of the map, and a way on', async ({ page }) => {
+test('past the last film of a row stand outlines, and the one in the middle speaks and leads on', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const end = page.locator('.tile.end');
   await expect(end).toBeHidden();
+  expect(await page.locator('.rim').count()).toBeGreaterThan(10);
   for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
-  await expect(end).toBeVisible();
-  await expect(end).toContainText('End of this map');
-  await expect(end).toContainText(/nothing around Baby Driver is funnier than /i);
+  await expect(end).toContainText(/^Nothing here is funnier than /);
   await expect(page.getByRole('status').filter({ hasText: 'is funnier than' })).toHaveCount(1);
+  await expect(page.locator('.edge.right')).toHaveClass(/over/);
+  await expect(page.locator('.edge.left')).not.toHaveClass(/over/);
   const go = end.getByRole('button');
-  const title = (await go.textContent())!.replace('New map from ', '');
+  const title = (await go.textContent())!.replace('More like ', '');
+  await expect(end).toContainText(`than ${title}`);
   await go.click();
-  await expect(canvas(page)).not.toHaveAttribute('data-anchor', 'baby-driver-2017');
-  await expect(page.locator('button.tile:focus')).toHaveAccessibleName(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `));
+  await expect(page.locator('.here')).toHaveText(title);
+});
+
+test('the film a view is about has a ring, and a pointer leads back when it is out of view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.tile.anchor')).toHaveAttribute('data-film', 'baby-driver-2017');
+  const pointer = page.getByRole('button', { name: 'Back to Baby Driver' });
+  await expect(pointer).toBeHidden();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await expect(pointer).toBeVisible();
+  const box = (await pointer.boundingBox())!;
+  expect(box.x).toBeLessThan(640);
+  await pointer.click();
+  await expect.poll(async () => pan(page)).toEqual([0, 0]);
+  await expect(pointer).toBeHidden();
+});
+
+test('title and year show under the pointer, and Drag to move goes with the first drag', async ({ page }) => {
+  const tile = page.locator('[data-film="baby-driver-2017"]');
+  await expect(tile.locator('.caption')).toHaveCSS('opacity', '0');
+  await tile.hover();
+  await expect(tile.locator('.caption')).toHaveCSS('opacity', '1');
+  await expect(tile.locator('.caption')).toHaveText('Baby Driver, 2017');
+  await expect(page.getByText('Drag to move')).toBeVisible();
+  await page.mouse.down();
+  await page.mouse.move(600, 420, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByText('Drag to move')).toHaveCount(0);
 });
 
 /** "See more like this" on a neighbour of the middle, and where its tile is drawn shortly after and at rest. */

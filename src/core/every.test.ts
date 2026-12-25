@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import catalogue from '../../public/data/films.json';
-import { anchorScores, buildMap, freePlaces, radius, unlike } from './map';
+import { anchorScores, buildMap, freePlaces, opening, radius, unlike } from './map';
 import { edge, plan, toGroup } from './plan';
 import { filmsWith } from './search';
 import type { Anchor, Film, MapSpec, Reading } from './types';
@@ -57,7 +57,8 @@ test('every person in the catalogue gets such a map, it holds all their films, a
   for (const f of films) for (const name of new Set([...f.director.split(', '), ...f.cast])) people.set(name, [...(people.get(name) ?? []), f.id]);
   expect(filmsWith('Heath Ledger', films).map((f) => f.id)).toEqual(people.get('Heath Ledger'));
   const unseen: string[] = [];
-  for (const [name, ids] of people) {
+  // People with the same films get the same view, so each set of films is built once.
+  for (const [name, ids] of new Map([...people].map(([name, ids]) => [ids.join(), [name, ids] as const])).values()) {
     const tiles = check({ anchor: { kind: 'group', of: 'person', label: name, ids }, nudges: [] }, name);
     if (!ids.every((i) => tiles.some((t) => t.film.id === i))) unseen.push(`${name}: not all on the map`);
     const { pan = { x: 0, y: 0 } } = toGroup('category', name, ids, films);
@@ -66,20 +67,22 @@ test('every person in the catalogue gets such a map, it holds all their films, a
   expect(unseen).toEqual([]);
 });
 
-test('the end of the map says what is true of its films, whatever it is built around', () => {
+test('a free place beside the films names the film next to it, and what it says holds in that row', () => {
   const specs: MapSpec[] = [...films.map((f): MapSpec => ({ anchor: { kind: 'film', id: f.id }, nudges: [] })), { anchor: ledger, nudges: [] }];
-  const untrue: string[] = [];
+  const wrong: string[] = [];
   for (const spec of specs) {
     const map = buildMap(spec, films);
+    const { x, y } = opening(map);
+    if (radius({ x, y }) > 1) wrong.push(`${JSON.stringify(spec.anchor)} opens too far away`);
     for (const place of freePlaces(map).filter((p) => p.ring === 1)) {
-      expect(map.tiles.some((t) => radius({ x: t.x - place.x, y: t.y - place.y }) < 0.5)).toBe(false);
-      const { film, text } = edge(map, place, films);
-      const [i, dir] = /funnier/.test(text) ? [0, 1] : /serious/.test(text) ? [0, -1] : /more action/.test(text) ? [1, 1] : [1, -1];
-      const among = text.startsWith('With') ? map.tiles.filter((t) => t.y === place.y) : map.tiles;
-      if (among.some((t) => dir * (t.film.scores[i] - film.scores[i]) > 0)) untrue.push(text);
+      const { film, text } = edge(map, place);
+      const beside = map.tiles.find((t) => t.film === film)!;
+      const dir = /funnier/.test(text) ? 1 : /serious/.test(text) ? -1 : 0;
+      if (dir && map.tiles.some((t) => t.y === beside.y && dir * (t.film.scores[0] - film.scores[0]) > 0)) wrong.push(text);
+      if (map.tiles.some((t) => Math.abs(t.x - place.x) < Math.abs(beside.x - place.x) && t.y === beside.y)) wrong.push(`${text} is not beside it`);
     }
   }
-  expect([...new Set(untrue)]).toEqual([]);
+  expect([...new Set(wrong)]).toEqual([]);
 });
 
 test('a direction always ends on a film, whatever the shape of the map', () => {

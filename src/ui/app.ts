@@ -1,4 +1,4 @@
-import { buildMap } from '../core/map';
+import { buildMap, opening } from '../core/map';
 import { plan, sameSpec, toGroup } from '../core/plan';
 import { filmsWith } from '../core/search';
 import type { Film, MapSpec, Move, Pos } from '../core/types';
@@ -141,7 +141,7 @@ export async function startApp(body: HTMLElement) {
     canvas.build();
     panel.show(steps.at ? stepLabel(spec, films) : 'Home', !steps.at);
     bar.show(steps.places, steps.at);
-    panel.suggest(!steps.at && !turns.length ? EXAMPLES : suggestions(state.map, films));
+    panel.suggest(!steps.at && !turns.length ? EXAMPLES : suggestions(state, films));
     keep();
   }
   const keep = () => keepVisit({ ...steps.keep(), turns });
@@ -166,7 +166,7 @@ export async function startApp(body: HTMLElement) {
     // What is shown already only comes back to the middle.
     if (sameSpec(spec, state.map.spec)) return canvas.moveTo(pan ?? { x: 0, y: 0 });
     prompt.settle();
-    steps.push(spec, pan);
+    steps.push(spec, pan ?? opening(buildMap(spec, films)));
     remember();
     show();
   }
