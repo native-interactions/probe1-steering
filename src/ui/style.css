@@ -777,12 +777,23 @@ button.tile:hover .title,
   font-weight: 600;
 }
 
-.pill.undo {
+/* Undo on the left, "New chat" on the right, also when it stands alone. */
+.foot {
+  display: flex;
+  margin-top: -4px;
+}
+
+.foot .pill {
   min-height: 28px;
   padding: 2px 11px;
 }
 
+.foot .new-chat {
+  margin-left: auto;
+}
+
 .undo svg,
+.new-chat svg,
 .last-chat svg {
   margin-right: 5px;
   vertical-align: -1px;

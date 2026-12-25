@@ -15,7 +15,6 @@ export interface PanelHooks {
   /** Closes the current view and returns to the one before. */
   close: () => void;
   open: (film: Film) => void;
-  newChat: () => void;
   lastChat: () => void;
   /** The conversation has become large. */
   grown: () => void;
@@ -33,10 +32,7 @@ export function createPanel(hooks: PanelHooks) {
 
   const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit);
   const size = h('button', { type: 'button', class: 'size' });
-  /** From the first exchange on. */
-  const fresh = h('button', { type: 'button' }, icon('plus', 16), 'New chat');
-  fresh.addEventListener('click', () => hooks.newChat());
-  const chat = h('div', { class: 'chat-row', hidden: '' }, fresh, size);
+  const chat = h('div', { class: 'chat-row', hidden: '' }, size);
   const small = (e: Event) => {
     if (!el.classList.contains('active')) return;
     e.stopPropagation(); // any other click on the panel makes it large

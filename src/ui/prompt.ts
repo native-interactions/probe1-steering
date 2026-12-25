@@ -59,13 +59,18 @@ export interface PromptHooks {
   focusView: () => void;
   /** The model cannot be asked: titles and names are what works. */
   resting: (on: boolean) => void;
+  newChat: () => void;
   turns: Turn[];
 }
 
 /** The conversation: what was typed, and what came of it. Sure readings act at once and can be undone, guesses wait for a yes. */
-export function createPrompt({ films, state, act, here, goTo, back, suggest, talking, focusField, focusView, resting, turns }: PromptHooks) {
+export function createPrompt({ films, state, act, here, goTo, back, suggest, talking, focusField, focusView, resting, newChat, turns }: PromptHooks) {
   // Always in the page, so that what appears in it is read out.
   const el = h('div', { class: 'talk', role: 'log', 'aria-label': 'Conversation', 'aria-live': 'polite', tabindex: '-1' });
+  /** Under the latest message: Undo when there is one, and "New chat". */
+  const fresh = h('button', { type: 'button', class: 'pill new-chat' }, icon('plus', 12), 'New chat');
+  fresh.addEventListener('click', newChat);
+  const foot = h('div', { class: 'foot' }, fresh);
   let request: AbortController | null = null;
   let answer: HTMLElement | null = null;
   /** A guess that waits. */
@@ -93,7 +98,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
   function begin(said: string) {
     settle();
     answer = h('div', { class: 'answer' });
-    el.append(turnOf(said, answer));
+    foot.before(turnOf(said, answer));
     talking(Boolean(said));
     el.scrollTop = el.scrollHeight;
   }
@@ -190,7 +195,8 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     });
     const turn: Turn = { said: prompt, text, at: here(), ...(move.do === 'pan' && { pan: move.to }) };
     turns.push(turn);
-    reply(doneLine(turn), button);
+    reply(doneLine(turn));
+    foot.prepend(button);
     mark();
     el.scrollTop = el.scrollHeight;
   }
@@ -333,7 +339,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
   function load() {
     settle();
     last = '';
-    el.replaceChildren(...turns.map((turn) => turnOf(turn.said, h('div', { class: 'answer' }, doneLine(turn)))));
+    el.replaceChildren(...turns.map((turn) => turnOf(turn.said, h('div', { class: 'answer' }, doneLine(turn)))), foot);
   }
   load();
 

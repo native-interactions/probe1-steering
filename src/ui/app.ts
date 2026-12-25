@@ -114,7 +114,6 @@ export async function startApp(body: HTMLElement) {
     open: (film) => card.open(film),
     // From here it takes a whole screen of dragging again.
     grown: () => (way = 0),
-    newChat,
     lastChat,
   });
 
@@ -146,6 +145,7 @@ export async function startApp(body: HTMLElement) {
     focusField: panel.focus,
     focusView: () => canvas.focusView(true),
     resting: panel.resting,
+    newChat,
   });
   panel.hold(prompt.el);
 

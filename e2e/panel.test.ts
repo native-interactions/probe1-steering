@@ -277,6 +277,35 @@ test('Undo is on the latest done line only, and older lines are dimmed', async (
   expect(await colour(0)).not.toBe(await colour(1));
 });
 
+test('New chat stands right of Undo in the same style, alone when there is no Undo, under the buttons of a guess, and not while the chat is hidden', async ({ page }) => {
+  const fresh = page.getByRole('button', { name: 'New chat' });
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  await expect(fresh).toBeHidden();
+  await ask(page, 'Gladiator');
+  const undo = page.getByRole('button', { name: 'Undo' });
+  const [u, n, line] = [await box(undo), await box(fresh), await box(answer(page))];
+  expect([n.y, n.height]).toEqual([u.y, u.height]);
+  expect(n.x).toBeGreaterThan(u.x + u.width);
+  expect(u.y).toBeGreaterThanOrEqual(line.y + line.height);
+  const look = (l: Locator) => l.evaluate((b) => [getComputedStyle(b).font, getComputedStyle(b).border, getComputedStyle(b).color, getComputedStyle(b).backgroundColor]);
+  expect(await look(fresh)).toEqual(await look(undo));
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  expect((await box(fresh)).x).toBe(n.x);
+  await relay(page, { kind: 'film', sure: false, label: 'Jaws', films: ['jaws-1975'], nudges: [] });
+  await ask(page, 'something with a fish');
+  await expect(answer(page)).toContainText('It is a guess.');
+  const guess = await box(page.locator('.guess-block'));
+  expect((await box(fresh)).y).toBeGreaterThanOrEqual(guess.y + guess.height);
+  expect((await box(fresh)).x).toBe(n.x);
+  await page.getByRole('button', { name: 'Hide chat' }).click();
+  await expect(fresh).toBeHidden();
+  // Also there again after a reload, where no line has an Undo.
+  await page.reload();
+  await page.getByRole('button', { name: 'Show chat' }).click();
+  await expect(fresh).toBeVisible();
+});
+
 test('a long text grows the field up to a limit, and sending makes it small again', async ({ page }) => {
   const height = async () => (await field(page).boundingBox())!.height;
   const one = await height();

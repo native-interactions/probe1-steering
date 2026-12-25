@@ -23,7 +23,7 @@ export const at = async (page: Page) => `${await canvas(page).getAttribute('data
 export const field = (page: Page) => page.getByRole('textbox', { name: 'I am looking for' });
 export const talk = (page: Page) => page.getByRole('log', { name: 'Conversation' });
 /** The latest answer in the conversation. */
-export const answer = (page: Page) => page.locator('.turn:last-child .answer');
+export const answer = (page: Page) => page.locator('.turn').last().locator('.answer');
 export const suggestion = (page: Page, name: string) => page.locator('.suggest').getByRole('button', { name, exact: true });
 export const ask = async (page: Page, text: string) => {
   await field(page).fill(text);
