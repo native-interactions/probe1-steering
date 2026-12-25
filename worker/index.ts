@@ -1,7 +1,7 @@
 import catalogue from '../public/data/films.json';
 import type { Film } from '../src/core/types';
 import { instructions, question } from './instructions';
-import { toReading } from './reading';
+import { SHAPE, toReading } from './reading';
 
 interface Env {
   AI: { run(model: string, input: object): Promise<unknown> };
@@ -46,8 +46,9 @@ export default {
     if (count >= Number(env.DAILY_LIMIT)) return say(429, { error: 'day is used up' });
     await env.COUNT.put(day, String(count + 1), { expirationTtl: 172800 });
 
+    let result: unknown;
     try {
-      const result = await env.AI.run(env.MODEL, {
+      result = await env.AI.run(env.MODEL, {
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: question(prompt, field('anchor', 80), field('middle', 80), field('last', 400)) },
@@ -56,12 +57,17 @@ export default {
         chat_template_kwargs: { enable_thinking: false },
         max_tokens: 600,
         temperature: 0,
+        response_format: { type: 'json_schema', json_schema: { name: 'reading', schema: SHAPE, strict: true } },
       });
-      return say(200, toReading(text(result), films));
     } catch (error) {
       // Only the kind of failure and Cloudflare's error number, never the prompt.
       console.error(error instanceof Error ? `${error.name} ${/^\d{4}:/.exec(error.message)?.[0] ?? ''}` : 'failed');
       return say(503, { error: 'model not available' });
+    }
+    try {
+      return say(200, toReading(text(result), films));
+    } catch {
+      return say(502, { error: 'no reading' });
     }
   },
 };

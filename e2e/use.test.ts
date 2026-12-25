@@ -143,11 +143,12 @@ test('an unknown film and an unreadable prompt get different answers', async ({ 
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
 });
 
-test('three failures, three texts, and a name that was found is still offered', async ({ page }) => {
+test('four failures, four texts, and a name that was found is still offered', async ({ page }) => {
   const day = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   for (const [status, error, text] of [
     [429, 'too many', 'That was quick. Try again in a minute.'],
     [429, 'day is used up', `Moods, plots and directions are back at ${day}.`],
+    [502, 'no reading', 'I couldn’t work out which film you mean. Tell me one more thing about it.'],
     [503, 'model not available', 'The reading did not come through. Titles and names still work. Try again.'],
   ] as const) {
     await relay(page, { status, error });

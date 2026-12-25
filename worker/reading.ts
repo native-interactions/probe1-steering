@@ -1,7 +1,29 @@
 import { filmsWith, plainSearch } from '../src/core/search';
-import { isScale, type Film, type Nudge, type Reading } from '../src/core/types';
+import { isScale, SCALES, type Film, type Nudge, type Reading } from '../src/core/types';
 
 const KINDS = ['film', 'person', 'category', 'mood', 'nudge', 'none'];
+
+/**
+ * The model can write only this. Left free, it named a film that is not in the list, noticed that,
+ * and went on with comments and a second answer until nothing could be read.
+ */
+export const SHAPE = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: KINDS },
+    sure: { type: 'boolean' },
+    label: { type: 'string', maxLength: 60 },
+    films: { type: 'array', maxItems: 10, items: { type: 'string', maxLength: 90 } },
+    nudges: {
+      type: 'array',
+      maxItems: 3,
+      items: { type: 'object', properties: { scale: { type: 'string', enum: SCALES }, dir: { type: 'integer', enum: [1, -1] } }, required: ['scale', 'dir'], additionalProperties: false },
+    },
+  },
+  required: ['kind', 'sure', 'label', 'films', 'nudges'],
+  additionalProperties: false,
+};
+
 const nothing = (label = ''): Reading => ({ kind: 'none', sure: false, label, films: [], nudges: [] });
 
 /** Checks the model's answer against the catalogue. Whatever does not exist there is dropped. Throws when it is not an answer at all. */
@@ -29,6 +51,8 @@ export function toReading(answer: unknown, films: Film[]): Reading {
     const theirs = filmsWith(label, films).map((f) => f.id);
     return theirs.length ? { kind, sure: true, label, films: theirs, nudges: [] } : nothing(label);
   }
+  // A film was described, and only films that are not here came to mind: the label is no title that could be named as missing.
+  if (kind === 'film' && !known.length && titles.length && !titles.some((t) => bare(t) === bare(label))) throw new Error('No film from here');
   if (!known.length) return nothing(label);
   const most = { film: 4, category: 10, mood: 8, none: 3 }[kind];
   return { kind, sure: raw.sure === true, label: label || bare(titles[0]), films: known.slice(0, most), nudges: [] };

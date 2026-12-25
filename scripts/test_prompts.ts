@@ -1,21 +1,22 @@
 /**
  * Sends the test prompts, the page's own presets among them, to the relay on this Mac and counts the readings a person would expect.
  * Start the relay first: npm run relay
+ * Only the vague ones: npm run prompts vague. Another address: RELAY=http://localhost:8788
  */
 import { readFileSync } from 'node:fs';
 import type { Reading } from '../src/core/types.ts';
 
-interface Case { prompt: string; last?: string; kind: string; or?: string; film?: string; nudge?: string; label?: string }
+interface Case { prompt: string; last?: string; kind: string; or?: string; film?: string; nudge?: string; label?: string; vague?: boolean }
 const read = (path: string) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
-const cases: Case[] = read('worker/prompts.json');
+const cases = (read('worker/prompts.json') as Case[]).filter((c) => process.argv[2] !== 'vague' || c.vague);
 const films: { id: string; title: string }[] = read('public/data/films.json');
 
 let right = 0;
 async function ask(c: Case, i: number) {
   const start = Date.now();
-  const r = await fetch('http://localhost:8787/read', {
+  const r = await fetch(`${process.env.RELAY ?? 'http://localhost:8787'}/read`, {
     method: 'POST',
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(30000),
     // Each prompt comes from its own made-up visitor, or the limit per visitor would stop the test. Online, Cloudflare sets this header itself.
     headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173', 'CF-Connecting-IP': `10.0.0.${i}` },
     body: JSON.stringify({ prompt: c.prompt, anchor: 'Baby Driver', middle: 'Baby Driver', last: c.last ?? '' }),

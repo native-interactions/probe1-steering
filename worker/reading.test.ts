@@ -9,7 +9,10 @@ const answer = (more: object) => ({ kind: 'film', sure: true, label: 'x', films:
 
 test('a film that is not in the catalogue never comes through', () => {
   expect(toReading(answer({ films: ['The Film That Never Was', 'Gladiator (2000)'] }), films).films).toEqual(['gladiator-2000']);
-  expect(toReading(answer({ films: ['The Film That Never Was'] }), films)).toMatchObject({ kind: 'none', films: [] });
+  // A title that was typed is named as missing. A description that led to no film here is no reading.
+  expect(toReading(answer({ label: 'Sharknado', films: ['Sharknado'] }), films)).toMatchObject({ kind: 'none', label: 'Sharknado', films: [] });
+  expect(() => toReading(answer({ label: 'guy stuck alone', films: ['Cast Away'] }), films)).toThrow();
+  expect(toReading(answer({ label: 'guy stuck alone', films: ['Cast Away', 'The Martian'] }), films).films).toEqual(['the-martian-2015']);
 });
 
 test('a person brings the films from the catalogue, not from the model', () => {

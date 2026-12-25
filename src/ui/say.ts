@@ -63,7 +63,9 @@ export const failure = (error: string) =>
     ? 'That was quick. Try again in a minute.'
     : error === 'day is used up'
       ? `This is a proof of concept, and lots of people tried it today, so the free readings are used up. Titles and names still work. Moods, plots and directions are back at ${dayStarts()}.`
-      : 'The reading did not come through. Titles and names still work. Try again.';
+      : error === 'no reading'
+        ? 'I couldn’t work out which film you mean. Tell me one more thing about it.'
+        : 'The reading did not come through. Titles and names still work. Try again.';
 
 /** What could be typed next, fitting what is shown. Directions already taken or used up and people with one film here are left out. */
 export function suggestions({ map, pan }: { map: FilmMap; pan: Pos }, films: Film[]): string[] {

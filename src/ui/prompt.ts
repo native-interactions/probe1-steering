@@ -281,6 +281,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     const failed = (error: string) => {
       const text = say.failure(error);
       resting(error === 'day is used up');
+      if (error === 'no reading') last = `"${prompt}" was not understood`;
       if (plain) take(plain, prompt, true);
       else note(prompt, text, say.WITHOUT_MODEL);
     };
