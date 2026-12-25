@@ -168,7 +168,7 @@ test('the film a view is about has a ring, and a pointer leads back when it is o
       const p = document.querySelector('.pointer')!.getBoundingClientRect();
       if (!p.width) return '';
       if (p.left < 0 || p.right > innerWidth || p.top < 43 || p.bottom > innerHeight) return 'window';
-      return [...document.querySelectorAll('.glass, .edge')].filter((n) => {
+      return [...document.querySelectorAll('.glass, .edge, .switch')].filter((n) => {
         const r = n.getBoundingClientRect();
         return r.width && p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom > r.top;
       }).map((n) => n.className).join();

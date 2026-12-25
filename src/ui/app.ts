@@ -9,6 +9,7 @@ import { h } from './dom';
 import { createHistory, stepLabel } from './history';
 import { createLayer, firstNote, smallScreen } from './notes';
 import { createPanel, EXAMPLES } from './panel';
+import { onChoice, pictureSwitch } from './pictures';
 import { createPrompt } from './prompt';
 import { suggestions } from './say';
 import { keepVisit, readVisit, type Visit } from './visit';
@@ -257,10 +258,15 @@ export async function startApp(body: HTMLElement) {
     show();
   });
   addEventListener('pagehide', keep);
-  canvas.keepClear(panel.el, bar.el);
+  const pictures = pictureSwitch('privacy/');
+  onChoice(() => {
+    canvas.repaint();
+    bar.repaint();
+  });
+  canvas.keepClear(panel.el, bar.el, pictures.button);
 
   // The dialogs come before the canvas, so that the style sheet can blur what follows an open one.
-  body.append(panel.el, bar.el, card.el, canvas.el);
+  body.append(panel.el, bar.el, pictures.el, card.el, canvas.el);
   // After a reload the browser still knows the step. A tab that comes back without it opens where it was left.
   const now = (history.state ?? {}) as Entry;
   const at = (now.chat ?? 0) === chat ? now.at : undefined;
@@ -272,5 +278,5 @@ export async function startApp(body: HTMLElement) {
   if (turns.length) {
     panel.talking(false);
   }
-  firstNote(films.length, layer.open);
+  firstNote(films.length, layer.opens);
 }

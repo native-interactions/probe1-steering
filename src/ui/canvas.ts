@@ -4,6 +4,7 @@ import { anchorLabel, edge, nudgeWord, once } from '../core/plan';
 import type { Anchor, Film, FilmMap, Nudge, Pos, Tile } from '../core/types';
 import { h } from './dom';
 import { icon } from './icons';
+import { pictureOf } from './pictures';
 import { but, quote } from './say';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
@@ -62,10 +63,11 @@ export function colourOf(id: string) {
 export function thumb(film: Film) {
   const art = h('span', { class: 'thumb', 'aria-hidden': 'true' });
   art.style.backgroundColor = colourOf(film.id);
-  if (film.picture) {
+  const url = pictureOf(film, 300);
+  if (url) {
     const img = h('img', { alt: '', draggable: 'false' });
     img.addEventListener('error', () => img.remove());
-    img.src = `https://image.tmdb.org/t/p/w300${film.picture}`;
+    img.src = url;
     art.append(img);
   }
   return art;
@@ -90,13 +92,14 @@ function face(film: Film) {
     art.style.backgroundColor = colourOf(film.id);
     art.replaceChildren(title);
   };
-  if (!film.picture) colour();
+  const url = pictureOf(film, 780);
+  if (!url) colour();
   else {
     const img = h('img', { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
     art.classList.add('loading');
     img.addEventListener('load', () => art.classList.remove('loading'));
     img.addEventListener('error', colour);
-    img.src = `https://image.tmdb.org/t/p/w780${film.picture}`;
+    img.src = url;
     art.append(img);
     if (!film.titled) {
       art.classList.add('captioned');
@@ -164,7 +167,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const left = labels[3];
     const middle = area.top + area.height / 2;
     const tall = (left.offsetHeight * largest) / 2;
-    const beside = Math.max(0, ...glass.filter((r) => r.top < middle + tall && r.bottom > middle - tall).map((r) => r.right - area.left));
+    const beside = Math.max(0, ...glass.filter((r) => r.left < area.width / 2 && r.top < middle + tall && r.bottom > middle - tall).map((r) => r.right - area.left));
     left.style.left = beside ? `${beside + 8}px` : '';
     // The room each label takes when it is largest, so that nothing has to move when it grows.
     words = labels.map((label, i) => {
@@ -183,7 +186,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     measure();
     if (items.length) render();
   });
-  /** What lies over the canvas: the panel and the trail. Everything on it keeps clear of them. */
+  /** What lies over the canvas: the panel, the trail and the switch for the pictures. Everything on it keeps clear of them. */
   function keepClear(...nodes: HTMLElement[]) {
     covers = nodes;
     for (const node of [root, pointer, hint, ...labels, ...covers]) sizes.observe(node);
@@ -532,6 +535,21 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     for (const { node } of calm ? items : []) if (node.parentNode) node.animate([{ opacity: 0, offset: 0 }], FADE_MS.cross);
   }
 
+  /** With or without pictures: only what is on the tiles changes. */
+  function repaint() {
+    for (const { node } of items) {
+      const film = films.find((f) => f.id === node.dataset.film);
+      if (!film) continue;
+      const art = face(film);
+      // Tiles out of sight wait for their picture until they are put in.
+      if (node.parentNode) art.querySelector('img')?.setAttribute('loading', 'eager');
+      node.classList.add('travel');
+      node.querySelector('.art')!.replaceWith(art);
+    }
+    const { anchor } = state.map.spec;
+    if (anchor.kind === 'film') pointer.querySelector('.thumb')?.replaceWith(thumb(films.find((f) => f.id === anchor.id)!));
+  }
+
   /** Pointer or wheel travel in px, as pan units. Positive moves the view right and down. */
   const travel = (dx: number, dy: number): Pos => ({ x: dx / (STEP_X * unit()), y: -dy / (STEP_Y * unit()) });
 
@@ -673,5 +691,5 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return node && box && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight ? node : null;
   }
 
-  return { el, build, measure, keepClear, moveTo, focusView, tileOf, clear };
+  return { el, build, repaint, measure, keepClear, moveTo, focusView, tileOf, clear };
 }

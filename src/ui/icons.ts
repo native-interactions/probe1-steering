@@ -6,6 +6,8 @@ const PATHS = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   up: '<path d="m5 15 7-7 7 7"/>',
   down: '<path d="m5 9 7 7 7-7"/>',
+  picture: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.4"/><path d="m4.5 17 4.5-3.5 3 2 4-4 4 4"/>',
+  noPicture: '<path d="M8 5h10a2.5 2.5 0 0 1 2.5 2.5V16M17 19H6a2.5 2.5 0 0 1-2.5-2.5V6.5M4.5 17 9 13.5l3 2 1.5-1.5M3.5 3.5l17 17"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   send: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
   undo: '<path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/>',

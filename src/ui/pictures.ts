@@ -1,0 +1,84 @@
+import type { Film } from '../core/types';
+import { h } from './dom';
+import { icon } from './icons';
+
+/** Film pictures come from TMDB, and only after the visitor has said yes. Every picture's address is made here. */
+const KEY = 'probe1-pictures';
+/** The mark of the note before it asked about pictures. */
+const OLD = 'probe1-note-seen';
+const read = () => {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+};
+
+/** "on", "off", or null while the visitor has not been asked. */
+let choice = read();
+const heard: (() => void)[] = [];
+export const onChoice = (act: () => void) => heard.push(act);
+export const asked = () => choice !== null;
+
+export function choose(on: boolean) {
+  choice = on ? 'on' : 'off';
+  try {
+    localStorage.setItem(KEY, choice);
+    localStorage.removeItem(OLD);
+  } catch {
+    // Storage is switched off: the choice lasts until the page is left.
+  }
+  for (const act of heard) act();
+}
+// Changed in another tab, for example on the privacy page.
+addEventListener('storage', (e) => {
+  if (e.key !== KEY && e.key !== null) return;
+  choice = read();
+  for (const act of heard) act();
+});
+
+/** The address of a film's picture. Null when there is none or the visitor does not want any. */
+export const pictureOf = (film: Film, width: 300 | 780 | 1280) => (choice === 'on' && film.picture ? `https://image.tmdb.org/t/p/w${width}${film.picture}` : null);
+
+/** What happens when pictures are shown, wherever that is asked. */
+export const terms = (privacy: string) => [
+  'The film pictures come from TMDB, a service of Xperi in the USA. It then gets your IP address, and your data may be less protected there than in the EU. ',
+  h('a', { href: privacy, target: '_blank', rel: 'noopener' }, 'Privacy'),
+];
+
+/** "Hide film pictures" acts at once. "Show film pictures" first says what happens then. */
+export function pictureSwitch(privacy: string) {
+  const button = h('button', { type: 'button', class: 'switch' });
+  const show = h('button', { type: 'button', class: 'show' }, 'Show the films');
+  const bubble = h('div', { class: 'bubble', role: 'group', 'aria-label': 'Film pictures', tabindex: '-1', hidden: '' }, h('p', {}, ...terms(privacy)), show);
+  const el = h('div', { class: 'pictures' }, button, bubble);
+  const open = (on: boolean) => {
+    bubble.hidden = !on;
+    if (choice === 'on') button.removeAttribute('aria-expanded');
+    else button.setAttribute('aria-expanded', String(on));
+  };
+  const draw = () => {
+    const on = choice === 'on';
+    button.replaceChildren(icon(on ? 'noPicture' : 'picture', 18), `${on ? 'Hide' : 'Show'} film pictures`);
+    open(false);
+  };
+  button.addEventListener('click', () => {
+    if (choice === 'on') return choose(false);
+    open(Boolean(bubble.hidden));
+    if (!bubble.hidden) bubble.focus();
+  });
+  show.addEventListener('click', () => {
+    choose(true);
+    button.focus();
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || bubble.hidden) return;
+    e.stopPropagation(); // a guess that waits stays
+    open(false);
+    button.focus();
+  });
+  addEventListener('pointerdown', (e) => !bubble.hidden && !el.contains(e.target as Node) && open(false));
+  onChoice(draw);
+  draw();
+  return { el, button };
+}

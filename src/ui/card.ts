@@ -2,6 +2,7 @@ import { SCALES, type Film, type Scale } from '../core/types';
 import { colourOf, still } from './canvas';
 import { h } from './dom';
 import { icon } from './icons';
+import { pictureOf } from './pictures';
 import { but } from './say';
 
 export interface CardHooks {
@@ -140,12 +141,13 @@ export function createCard(hooks: CardHooks) {
     film = of;
     const art = h('div', { class: 'card-art' });
     art.style.backgroundColor = colourOf(film.id);
-    if (film.picture) {
+    const large = pictureOf(film, 1280);
+    if (large) {
       // The size the tile has loaded stands in until the large one is there.
-      art.style.backgroundImage = `url(https://image.tmdb.org/t/p/w780${film.picture})`;
+      art.style.backgroundImage = `url(${pictureOf(film, 780)})`;
       const img = h('img', { alt: '' });
       img.addEventListener('error', () => img.remove());
-      img.src = `https://image.tmdb.org/t/p/w1280${film.picture}`;
+      img.src = large;
       art.append(img);
     }
 

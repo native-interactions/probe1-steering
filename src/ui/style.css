@@ -1417,13 +1417,21 @@ dialog.closing::backdrop {
 }
 
 .first p {
-  margin: 0;
+  margin: 0 0 14px;
   color: #e4e4e4;
+}
+
+.first a {
+  color: #fff;
 }
 
 .first .choices {
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 22px;
+}
+
+.first .what {
+  margin: 18px 0 0;
 }
 
 .first .pill {
@@ -1470,6 +1478,7 @@ dialog.closing::backdrop {
 
   main,
   .glass,
+  .pictures,
   .failed {
     display: none;
   }

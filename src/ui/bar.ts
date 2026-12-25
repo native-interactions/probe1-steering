@@ -65,6 +65,11 @@ export function createBar(films: Film[], press: (i: number) => void) {
     buttons[at].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
+  /** With or without pictures. */
+  function repaint() {
+    buttons.forEach((b, i) => b.querySelector('.thumb')!.replaceWith(picture(last[0][i].spec)));
+  }
+
   /** Another chat has other views. */
   function clear() {
     for (const b of buttons.splice(0)) b.remove();
@@ -72,5 +77,5 @@ export function createBar(films: Film[], press: (i: number) => void) {
   }
 
   addEventListener('resize', () => last[0].length && show(...last));
-  return { el, show, clear };
+  return { el, show, clear, repaint };
 }

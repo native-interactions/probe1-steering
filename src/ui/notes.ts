@@ -1,5 +1,6 @@
 import { h } from './dom';
 import { icon } from './icons';
+import { asked, choose, terms } from './pictures';
 
 /** "What is this?" as a layer: the article of the page the link leads to. Without it the link is an ordinary link. */
 export function createLayer(link: HTMLAnchorElement) {
@@ -29,38 +30,42 @@ export function createLayer(link: HTMLAnchorElement) {
       location.href = link.href;
     }
   }
-  link.addEventListener('click', (e) => {
+  const opens = (link: HTMLAnchorElement) => link.addEventListener('click', (e) => {
     // A new tab or window is the visitor's own choice. On a small screen the page itself is easier to read.
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || innerWidth < 900) return;
     e.preventDefault();
     void open();
   });
-  return { el, open: () => void open(), close: () => el.close() };
+  opens(link);
+  return { el, opens, close: () => el.close() };
 }
-
-const SEEN = 'probe1-note-seen';
-const seen = () => {
-  try {
-    return localStorage.getItem(SEEN) !== null;
-  } catch {
-    return false;
-  }
-};
 
 /** The window in which the probe is shown. The same line as in style.css, turned around. */
 const SMALL = '(max-width: 899px), (pointer: coarse) and (hover: none) and (max-height: 599px)';
 
-/** Once, on the first visit: what this is and what to expect. Nothing about how to use it. Nothing else can be used before it is read. */
-export function firstNote(count: number, more: () => void) {
-  if (seen()) return;
-  const got = h('button', { type: 'button', class: 'pill yes' }, 'Okay, I understand');
-  const what = h('button', { type: 'button', class: 'pill' }, 'What is this?');
+/** Once: what this is, what to expect, and whether film pictures may load. Nothing about how to use it. Nothing else can be used before it is read. */
+export function firstNote(count: number, layer: (link: HTMLAnchorElement) => void) {
+  if (asked()) return;
+  const answer = (text: string, on: boolean) => {
+    const button = h('button', { type: 'button', class: 'pill yes' }, text);
+    button.addEventListener('click', () => {
+      small.removeEventListener('change', fit);
+      el.close();
+      el.remove();
+      choose(on);
+    });
+    return button;
+  };
+  const what = h('a', { href: 'about/' }, 'What is this?');
+  layer(what);
   const el = h(
     'dialog',
-    { class: 'first', 'aria-labelledby': 'first-title', 'aria-describedby': 'first-text' },
+    { class: 'first', 'aria-labelledby': 'first-title', 'aria-describedby': 'first-text first-pictures' },
     h('h2', { id: 'first-title', tabindex: '-1', autofocus: '' }, 'This is a probe, not a product.'),
     h('p', { id: 'first-text' }, `An exploratory proof of concept from Native Interactions. It holds ${count} films, their scores are a model’s estimates, and a small free model reads what you type. Things will break.`),
-    h('div', { class: 'choices' }, got, what),
+    h('p', { id: 'first-pictures' }, ...terms('privacy/')),
+    h('div', { class: 'choices' }, answer('Show the films', true), answer('Continue without pictures', false)),
+    h('p', { class: 'what' }, what),
   );
   // Not on a small screen, which shows its own text. When the window grows, the note is there.
   const small = matchMedia(SMALL);
@@ -68,17 +73,6 @@ export function firstNote(count: number, more: () => void) {
   // Escape does not close it. The browser would let a second one through, so the key itself is kept from it.
   el.addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault());
   el.addEventListener('cancel', (e) => e.preventDefault());
-  got.addEventListener('click', () => {
-    small.removeEventListener('change', fit);
-    el.close();
-    el.remove();
-    try {
-      localStorage.setItem(SEEN, '1');
-    } catch {
-      // Storage is switched off: the note comes back on the next visit.
-    }
-  });
-  what.addEventListener('click', more);
   small.addEventListener('change', fit);
   document.body.append(el);
   fit();

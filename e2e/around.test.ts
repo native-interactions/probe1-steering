@@ -1,4 +1,4 @@
-import { test as bare } from '@playwright/test';
+import { test as bare, type Page } from '@playwright/test';
 import { ask, canvas, expect, home, test } from './stubs';
 
 test('What is this? opens as a layer over the probe, and closing it leaves everything as it was', async ({ page }) => {
@@ -68,19 +68,115 @@ test('a small screen says what this is and shows no film pictures', async ({ pag
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
+/** What is asked of TMDB, answered by a stand-in. */
+async function tmdb(page: Page) {
+  const asked: string[] = [];
+  await page.route('https://image.tmdb.org/**', (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' });
+  });
+  return asked;
+}
+/** Everything that would show a picture: scrolling, new views, the trail, the way back, a card. */
+async function useAll(page: Page) {
+  await ask(page, 'Gladiator');
+  await ask(page, 'Bill Murray');
+  await page.mouse.move(900, 400);
+  for (const [x, y] of [[900, 0], [0, 600], [-1500, 0]]) {
+    await page.mouse.wheel(x, y);
+    await page.waitForTimeout(100);
+  }
+  await page.locator('.view').nth(1).click();
+  await page.waitForTimeout(1200);
+  await page.locator('[data-film="gladiator-2000"]').click();
+  await expect(page.locator('.card')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.card')).toBeHidden();
+}
+
+bare('nothing is asked of TMDB before the choice, after "Continue without pictures" and after hiding', async ({ page }) => {
+  const asked = await tmdb(page);
+  // Someone who closed the note before it asked about pictures.
+  await page.addInitScript(() => sessionStorage.getItem('old') ?? (sessionStorage.setItem('old', '1'), localStorage.setItem('probe1-note-seen', '1')));
+  await page.goto('/');
+  const note = page.getByRole('dialog', { name: 'This is a probe, not a product.' });
+  await expect(note).toContainText('It then gets your IP address, and your data may be less protected there than in the EU.');
+  await expect(note.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', 'privacy/');
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  await note.getByRole('button', { name: 'Continue without pictures' }).click();
+  await useAll(page);
+  await page.reload();
+  await expect(note).toHaveCount(0);
+  await expect(page.locator('.art.plain').first()).toBeVisible();
+  expect(asked).toEqual([]);
+
+  // Showing says first what happens, and changes only the tiles.
+  const state = () => page.evaluate(() => [document.querySelector<HTMLElement>('#canvas')!.dataset.x, document.querySelector('.here')!.textContent, document.querySelectorAll('.view').length, document.querySelectorAll('.turn').length].join());
+  const before = await state();
+  await page.getByRole('button', { name: 'Show film pictures' }).click();
+  await expect(page.locator('.bubble')).toContainText('It then gets your IP address');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bubble')).toBeHidden();
+  expect(asked).toEqual([]);
+  await page.getByRole('button', { name: 'Show film pictures' }).click();
+  await page.getByRole('button', { name: 'Show the films' }).click();
+  await expect.poll(() => asked.length).toBeGreaterThan(5);
+  await expect(page.locator('.view img')).not.toHaveCount(0);
+  expect(await state()).toBe(before);
+  await page.waitForTimeout(500);
+
+  await page.getByRole('button', { name: 'Hide film pictures' }).click();
+  await expect(page.locator('main img, .bar img')).toHaveCount(0);
+  expect(await state()).toBe(before);
+  await page.waitForTimeout(200);
+  asked.length = 0;
+  await useAll(page);
+  expect(asked).toEqual([]);
+});
+
+bare('the privacy page has the same switch, and what is chosen there holds in an open probe at once', async ({ page, context }) => {
+  const asked = await tmdb(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Show the films' }).click();
+  await expect.poll(() => asked.length).toBeGreaterThan(5);
+  const privacy = await context.newPage();
+  await privacy.goto('/privacy/');
+  await privacy.getByRole('button', { name: 'Hide film pictures' }).click();
+  await expect(page.locator('main img')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Show film pictures' })).toHaveCount(1);
+  await privacy.getByRole('button', { name: 'Show film pictures' }).click();
+  await privacy.getByRole('button', { name: 'Show the films' }).click();
+  await expect(privacy.getByRole('button', { name: 'Hide film pictures' })).toBeFocused();
+  await expect(page.locator('main img')).not.toHaveCount(0);
+});
+
+test('the switch stays clear of the trail and the label at every width, also at Home', async ({ page }) => {
+  await home(page);
+  for (const width of [1512, 1280, 900]) {
+    await page.setViewportSize({ width, height: 740 });
+    const box = (await page.getByRole('button', { name: 'Hide film pictures' }).boundingBox())!;
+    expect([width - box.x - box.width, 740 - box.y - box.height, box.height]).toEqual([20, 18, 40]);
+    // The label at its largest.
+    const label = (await page.locator('.edge.bottom').boundingBox())!;
+    expect(label.x + label.width * 1.5).toBeLessThan(box.x);
+  }
+});
+
 bare('the first note comes once', async ({ page }) => {
-  await page.route('https://image.tmdb.org/**', (route) => route.abort());
+  await tmdb(page);
   await page.goto('/');
   const note = page.getByRole('dialog', { name: 'This is a probe, not a product.' });
   await expect(note).toContainText('It holds 744 films');
-  // Only its first button closes it.
+  // Only its two buttons close it.
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.mouse.click(1200, 700);
   await page.mouse.click(60, 160);
   await expect(note).toBeVisible();
   const { x, width, y, height } = (await note.boundingBox())!;
   expect([Math.round(x + width / 2), Math.round((y + height / 2) / 10)]).toEqual([640, 38]);
-  await note.getByRole('button', { name: 'What is this?' }).click();
+  await note.getByRole('link', { name: 'What is this?' }).click();
   const layer = page.getByRole('dialog', { name: 'What is this?' });
   await expect(layer.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -90,7 +186,7 @@ bare('the first note comes once', async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 755 });
   await expect(note).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 755 });
-  await note.getByRole('button', { name: 'Okay, I understand' }).click();
+  await note.getByRole('button', { name: 'Show the films' }).click();
   await expect(note).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#canvas')).toBeVisible();

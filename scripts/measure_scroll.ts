@@ -102,7 +102,7 @@ const [, , onlyView, onlyChat] = process.argv;
 for (const view of ['Home', 'Bill Murray'].filter((v) => !onlyView || v === onlyView))
   for (const chat of ['closed', 'open'].filter((c) => !onlyChat || c === onlyChat)) {
     const page = await browser.newPage();
-    await page.addInitScript(() => localStorage.setItem('probe1-note-seen', '1'));
+    await page.addInitScript(() => localStorage.setItem('probe1-pictures', 'on'));
     await page.route('http://relay.test/read', (route) =>
       route.fulfill({ json: { kind: 'film', sure: false, label: 'Jaws', films: ['jaws-1975'], nudges: [] }, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' } }),
     );

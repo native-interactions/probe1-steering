@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../src/ui/base.css" />
     <link rel="stylesheet" href="../src/ui/titlebar.css" />
     <link rel="stylesheet" href="../src/ui/about.css" />
+    <link rel="stylesheet" href="../src/ui/pictures.css" />
   </head>
   <body class="about-page">
     <div class="titlebar">
@@ -92,6 +93,8 @@
         <li>Kept for: TMDB names no fixed period. It says it keeps data no longer than its business purposes, your request or legal duties need (<a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">privacy policy</a>).</li>
       </ul>
 
+      <div id="pictures"></div>
+
       <h2>Trailers: YouTube</h2>
       <p>
         Nothing is loaded from YouTube, a service of Google, before you press “Play trailer”. After that the player comes from
@@ -111,7 +114,7 @@
       <h2>What stays in your browser</h2>
       <ul>
         <li>Your views and the conversation, in this browser tab, until you close it. So a reload does not lose them. That record is not sent anywhere.</li>
-        <li>A mark that you have read the first note, so that it does not come back. It stays until you clear your browser’s data for this site.</li>
+        <li>Your choice about the film pictures, so that the page does not ask again. It stays until you clear your browser’s data for this site.</li>
       </ul>
       <p>Legal basis for storing this on your device: section 25(2) no. 2 TDDDG. It is needed for what you use here, so no consent is required.</p>
 
@@ -157,5 +160,6 @@
 
       <p>Draft of 25 December 2026.</p>
     </article>
+    <script type="module" src="../src/ui/privacy.ts"></script>
   </body>
 </html>
