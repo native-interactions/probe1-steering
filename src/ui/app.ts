@@ -155,7 +155,7 @@ export async function startApp(body: HTMLElement) {
   });
   panel.hold(prompt.el);
 
-  const bar = createBar(films, (i) => lead(i));
+  const bar = createBar(films, (i) => lead(i), newChat);
 
   /** Draws the current step. */
   function show() {

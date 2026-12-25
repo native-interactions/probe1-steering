@@ -4,15 +4,20 @@ import { thumb } from './canvas';
 import { h } from './dom';
 import { icon } from './icons';
 import { stepLabel, type Place } from './history';
+import { tip } from './tip';
 
-/** How many views the trail shows before the older ones fold into "+3". */
-const shown = () => (innerWidth < 1100 ? 3 : 5);
+/** How many views the trail shows before the older ones fold into "+3". As many as fit into its largest width beside the bin. */
+const shown = () => (innerWidth < 920 ? 2 : innerWidth < 1100 ? 3 : innerWidth < 1240 ? 4 : 5);
 
 /** The trail: one small picture per view of this visit, in the order they came. */
-export function createBar(films: Film[], press: (i: number) => void) {
+export function createBar(films: Film[], press: (i: number) => void, startFresh: () => void) {
   const more = h('button', { type: 'button', class: 'more-views' });
   const list = h('div', { class: 'maps' }, more);
-  const el = h('nav', { class: 'glass bar', 'aria-label': 'History', hidden: '' }, list);
+  // Outside the list, so that it stays in place when the views scroll.
+  const bin = h('button', { type: 'button', class: 'bin', 'aria-label': 'Clear history and start fresh' }, icon('bin', 16));
+  tip(bin, 'Clear history and start fresh');
+  bin.addEventListener('click', startFresh);
+  const el = h('nav', { class: 'glass bar', 'aria-label': 'History', hidden: '' }, bin, h('span', { class: 'line' }), list);
   const buttons: HTMLButtonElement[] = [];
   let unfolded = false;
   let last: [readonly Place[], number] = [[], 0];

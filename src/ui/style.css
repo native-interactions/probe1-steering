@@ -576,7 +576,8 @@ button.tile:hover .title,
 }
 
 .exit,
-.size {
+.size,
+.bin {
   flex: none;
   display: grid;
   place-items: center;
@@ -934,13 +935,37 @@ button.tile:hover .title,
 .bar {
   left: 20px;
   bottom: 18px;
+  display: flex;
+  align-items: center;
   /* About 45% of the window, and clear of the "Less action" label in the middle. */
   max-width: min(45vw, 50vw - 80px);
   border-radius: 24px;
 }
 
+.bar[hidden] {
+  display: none;
+}
+
+/* Its tooltip is placed from the whole bar and stands above it, clear of the pictures and of the window's edge. */
+.bin {
+  position: static;
+  margin: 0 12px;
+}
+
+.bin::after {
+  inset: auto auto calc(100% + 8px) 12px;
+}
+
+.line {
+  flex: none;
+  width: 1px;
+  height: 40px;
+  background: rgb(255 255 255 / 0.16);
+}
+
 .maps {
   display: flex;
+  min-width: 0;
   align-items: flex-end;
   gap: 8px;
   /* Room for the focus ring, which the scrolling would cut off. */

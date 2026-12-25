@@ -287,3 +287,63 @@ test('New chat empties everything and opens Home, Back does not lead into it, an
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   expect(await page.evaluate(() => history.state.entry)).toBe(0);
 });
+
+test('the bin before Home does the same as New chat, and the last chat can be brought back', async ({ page }) => {
+  const bin = page.getByRole('button', { name: 'Clear history and start fresh' });
+  await expect(bin).toBeHidden();
+  await ask(page, 'Gladiator');
+  await ask(page, 'darker');
+  // Also while the chat is hidden, where "New chat" is not to be seen.
+  await page.getByRole('button', { name: 'Hide chat' }).click();
+  await page.locator('#canvas').press('ArrowRight');
+  const left = await at(page);
+  await expect(trail(page).getByRole('button').first()).toHaveAccessibleName('Clear history and start fresh');
+  await bin.click();
+  await expect(trail(page)).toBeHidden();
+  await expect(page.locator('.here')).toHaveText('Home');
+  expect(await at(page)).toBe('0.000,0.000');
+  await expect(page.locator('.turn')).toHaveCount(0);
+  await expect(field(page)).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('probe1-pictures'))).toBe('on');
+  await expect.poll(() => page.evaluate(() => history.state.entry)).toBe(0);
+  await page.getByRole('button', { name: 'Bring the last chat back' }).click();
+  await expect(page.locator('.here')).toHaveText('Gladiator, darker');
+  expect(await at(page)).toBe(left);
+  await expect(page.locator('.said')).toHaveText(['Gladiator', 'darker']);
+  await expect(maps(page)).toHaveCount(3);
+  // By keyboard too.
+  await bin.focus();
+  await page.keyboard.press('Enter');
+  await expect(trail(page)).toBeHidden();
+  await expect(field(page)).toBeFocused();
+});
+
+for (const width of [1440, 1239, 1000, 900])
+  test(`the bin stays in place when the views unfold and scroll, and they fit beside it at ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 755 });
+    for (const title of ['Gladiator', 'Jaws', 'Alien', 'Heat', 'Up', 'Shrek', 'Troy', 'Fargo']) await ask(page, title);
+    const bin = page.getByRole('button', { name: 'Clear history and start fresh' });
+    const list = page.locator('.maps');
+    const place = (await bin.boundingBox())!;
+    expect(place).toMatchObject({ width: 32, height: 32 });
+    expect(await list.evaluate((n) => n.scrollWidth - n.clientWidth)).toBe(0);
+    await trail(page).getByRole('button', { name: /earlier/ }).click();
+    for (const end of [0, 9999]) {
+      await list.evaluate((n, x) => n.scrollTo(x, 0), end);
+      expect(await bin.boundingBox()).toEqual(place);
+    }
+    expect(await list.evaluate((n) => n.scrollLeft)).toBeGreaterThan(0);
+    const line = (await page.locator('.bar .line').boundingBox())!;
+    expect(line.x).toBeGreaterThan(place.x + place.width);
+    expect((await list.boundingBox())!.x).toBeGreaterThanOrEqual(line.x + line.width);
+    // The tooltip stands above the history, inside the window.
+    await bin.hover();
+    const tip = await bin.evaluate((n) => {
+      const s = getComputedStyle(n, '::after');
+      return { text: s.content, bottom: parseFloat(s.bottom), height: parseFloat(s.height) };
+    });
+    const bar = (await trail(page).boundingBox())!;
+    expect(tip.text).toBe('"Clear history and start fresh"');
+    expect(tip.bottom).toBeGreaterThanOrEqual(bar.height - 2);
+    expect(bar.y - tip.height - 20).toBeGreaterThan(0);
+  });
