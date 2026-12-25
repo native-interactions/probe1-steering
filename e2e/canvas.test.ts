@@ -91,25 +91,41 @@ test('an end under the panel stays silent until the panel makes room', async ({ 
 });
 
 test('the direction the view moves in lights up and settles, on a diagonal the stronger one', async ({ page }) => {
+  // Written down as it happens: it is over after a moment.
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+    const note = new MutationObserver((all) => all.forEach(({ target }) => (target as Element).classList.contains('lit') && seen.push(target.textContent!)));
+    for (const label of document.querySelectorAll('.edge')) note.observe(label, { attributes: true, attributeFilter: ['class'] });
+  });
+  const seen = () => page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen.splice(0))]);
   const lit = page.locator('.edge.lit');
   await page.mouse.move(900, 600);
   for (const [dx, dy, text] of [[120, 0, 'Funnier →'], [-120, 20, '← More serious'], [30, -120, '↑ More action'], [0, 120, '↓ Less action']] as const) {
     await page.mouse.wheel(dx, dy);
-    await expect(lit).toHaveText(text);
+    await expect.poll(seen).toEqual([text]);
     await expect(lit).toHaveCount(0);
   }
   await page.keyboard.press('ArrowRight');
-  await expect(lit).toHaveText('Funnier →');
-  await expect(lit).toHaveCSS('font-size', '16px');
+  await expect.poll(seen).toEqual(['Funnier →']);
   await expect(lit).toHaveCount(0);
+  const size = () => page.locator('.edge.right').evaluate((label) => {
+    label.classList.add('lit');
+    for (const a of label.getAnimations()) a.finish();
+    const { fontSize } = getComputedStyle(label);
+    label.classList.remove('lit');
+    return fontSize;
+  });
+  expect(await size()).toBe('16px');
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await size()).toBe('12px');
+  await seen();
   await ask(page, 'more serious');
-  await expect(lit).toHaveText('← More serious');
-  await expect(lit).toHaveCSS('font-size', '12px');
+  await expect.poll(seen).toEqual(['← More serious']);
   // A new view is not a movement.
-  await expect(lit).toHaveCount(0);
   await ask(page, 'Gladiator');
-  await expect(lit).toHaveCount(0);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await page.waitForTimeout(300);
+  expect(await seen()).toEqual([]);
 });
 
 test('the film a view is about has a ring, and a pointer leads back when it is out of view', async ({ page }) => {

@@ -45,32 +45,41 @@ const seen = () => {
   }
 };
 
-/** Once, on the first visit: what this is and what to expect. Nothing about how to use it. */
-export function firstNote(count: number, more: () => void): HTMLElement[] {
-  if (seen()) return [];
-  const got = h('button', { type: 'button', class: 'pill yes' }, 'Got it');
+/** The window in which the probe is shown. The same line as in style.css, turned around. */
+const SMALL = '(max-width: 899px), (pointer: coarse) and (hover: none) and (max-height: 599px)';
+
+/** Once, on the first visit: what this is and what to expect. Nothing about how to use it. Nothing else can be used before it is read. */
+export function firstNote(count: number, more: () => void) {
+  if (seen()) return;
+  const got = h('button', { type: 'button', class: 'pill yes' }, 'Okay, I understand');
   const what = h('button', { type: 'button', class: 'pill' }, 'What is this?');
   const el = h(
-    'aside',
-    { class: 'glass first', 'aria-label': 'About this probe' },
-    h('p', {}, h('strong', {}, 'This is a probe, not a product.')),
-    h('p', {}, `An exploratory proof of concept from Native Interactions. It holds ${count} films, their scores are a model’s estimates, and a small free model reads what you type. Things will break.`),
+    'dialog',
+    { class: 'first', 'aria-labelledby': 'first-title', 'aria-describedby': 'first-text' },
+    h('h2', { id: 'first-title', tabindex: '-1', autofocus: '' }, 'This is a probe, not a product.'),
+    h('p', { id: 'first-text' }, `An exploratory proof of concept from Native Interactions. It holds ${count} films, their scores are a model’s estimates, and a small free model reads what you type. Things will break.`),
     h('div', { class: 'choices' }, got, what),
   );
-  const done = () => {
+  // Not on a small screen, which shows its own text. When the window grows, the note is there.
+  const small = matchMedia(SMALL);
+  const fit = () => (small.matches ? el.close() : el.open || el.showModal());
+  // Escape does not close it. The browser would let a second one through, so the key itself is kept from it.
+  el.addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault());
+  el.addEventListener('cancel', (e) => e.preventDefault());
+  got.addEventListener('click', () => {
+    small.removeEventListener('change', fit);
+    el.close();
     el.remove();
     try {
       localStorage.setItem(SEEN, '1');
     } catch {
       // Storage is switched off: the note comes back on the next visit.
     }
-  };
-  got.addEventListener('click', done);
-  what.addEventListener('click', () => {
-    done();
-    more();
   });
-  return [el];
+  what.addEventListener('click', more);
+  small.addEventListener('change', fit);
+  document.body.append(el);
+  fit();
 }
 
 /** What a phone or a narrow window sees: a drawn still, no film pictures, and what this is. */

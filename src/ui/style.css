@@ -1027,7 +1027,8 @@ main {
   transition: filter 250ms ease-out;
 }
 
-body:has(dialog[open]:not(.closing)) main {
+/* The note of the first visit only dims what is behind it. */
+body:has(dialog[open]:not(.closing, .first)) main {
   filter: blur(14px);
 }
 
@@ -1297,22 +1298,44 @@ dialog.closing::backdrop {
 /* the note on the first visit */
 
 .first {
-  left: auto;
-  right: 20px;
-  bottom: 18px;
-  width: 340px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  font-size: 14px;
-  line-height: 1.45;
+  width: 500px;
+  box-sizing: border-box;
+  padding: 36px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 24px;
+  background: #1c1c1c;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.first::backdrop {
+  background: rgb(0 0 0 / 0.76);
+}
+
+.first h2 {
+  outline: none;
+  margin: 0 0 12px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .first p {
-  margin: 0 0 6px;
+  margin: 0;
+  color: #e4e4e4;
 }
 
 .first .choices {
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.first .pill {
+  min-height: 42px;
+  padding: 5px 20px;
+  border-radius: 21px;
+  font-size: 15px;
 }
 
 /* small screens and phones */

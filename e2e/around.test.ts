@@ -56,9 +56,26 @@ test('a small screen says what this is and shows no film pictures', async ({ pag
 bare('the first note comes once', async ({ page }) => {
   await page.route('https://image.tmdb.org/**', (route) => route.abort());
   await page.goto('/');
-  const note = page.getByRole('complementary', { name: 'About this probe' });
+  const note = page.getByRole('dialog', { name: 'This is a probe, not a product.' });
   await expect(note).toContainText('It holds 744 films');
-  await note.getByRole('button', { name: 'Got it' }).click();
+  // Only its first button closes it.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  await page.mouse.click(1200, 700);
+  await page.mouse.click(60, 160);
+  await expect(note).toBeVisible();
+  const { x, width, y, height } = (await note.boundingBox())!;
+  expect([Math.round(x + width / 2), Math.round((y + height / 2) / 10)]).toEqual([640, 38]);
+  await note.getByRole('button', { name: 'What is this?' }).click();
+  const layer = page.getByRole('dialog', { name: 'What is this?' });
+  await expect(layer.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(layer).toBeHidden();
+  await expect(note).toBeVisible();
+  // A small window shows its own text, and the note is there again when it grows.
+  await page.setViewportSize({ width: 700, height: 755 });
+  await expect(note).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 755 });
+  await note.getByRole('button', { name: 'Okay, I understand' }).click();
   await expect(note).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#canvas')).toBeVisible();

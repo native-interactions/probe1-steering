@@ -188,7 +188,7 @@ export async function startApp(body: HTMLElement) {
   const sizes = new ResizeObserver(() => canvas.render());
   for (const glass of [panel.el, bar.el]) sizes.observe(glass);
 
-  body.append(panel.el, bar.el, canvas.el, card.el, ...firstNote(films.length, layer.open));
+  body.append(panel.el, bar.el, canvas.el, card.el);
   // After a reload the browser still knows the step. A tab that comes back without it opens where it was left.
   const { at } = (history.state ?? {}) as { at?: number };
   state.pan = steps.current.pan;
@@ -198,4 +198,5 @@ export async function startApp(body: HTMLElement) {
   if (turns.length) {
     panel.talking(false);
   }
+  firstNote(films.length, layer.open);
 }
