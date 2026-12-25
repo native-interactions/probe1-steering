@@ -22,7 +22,7 @@ export const nudgeWord = (n: Nudge) => MORE[n.scale][n.dir === 1 ? 0 : 1];
 export const anchorLabel = (anchor: Anchor, films: Film[]) =>
   anchor.kind === 'film' ? (films.find((f) => f.id === anchor.id)?.title ?? '') : anchor.label;
 
-/** What a free place beside the films says: it names the film next to it, and more films like that one can be asked for. */
+/** What a free place beside the films says: it names a film, and more films like that one can be asked for. */
 export function edge(map: FilmMap, at: Pos): { film: Film; text: string; button: boolean } {
   const { tiles, spec } = map;
   const ys = tiles.map((t) => t.y);
@@ -30,8 +30,10 @@ export function edge(map: FilmMap, at: Pos): { film: Film; text: string; button:
   const bottom = Math.min(...ys);
   // The film beside it: in the same row, or in the row it lies above or below.
   const row = tiles.filter((t) => t.y === Math.min(top, Math.max(bottom, at.y)));
-  const { film } = row.reduce((a, b) => (Math.abs(b.x - at.x) < Math.abs(a.x - at.x) ? b : a));
-  const words = at.y > top ? 'has more action' : at.y < bottom ? 'has less action' : at.x > Math.max(...row.map((t) => t.x)) ? 'is funnier' : 'is more serious';
+  const more = at.y > top ? 1 : at.y < bottom ? -1 : 0;
+  // Beside a row the next film. Above and below, films of the row differ in action, so only its outermost one makes the sentence true.
+  const { film } = row.reduce((a, b) => ((more ? more * (b.film.scores[1] - a.film.scores[1]) > 0 : Math.abs(b.x - at.x) < Math.abs(a.x - at.x)) ? b : a));
+  const words = more > 0 ? 'has more action' : more < 0 ? 'has less action' : at.x > Math.max(...row.map((t) => t.x)) ? 'is funnier' : 'is more serious';
   return {
     film,
     text: `Nothing here ${words} than ${film.title}${/[.!?]$/.test(film.title) ? '' : '.'}`,
