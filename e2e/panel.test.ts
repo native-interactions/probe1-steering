@@ -118,6 +118,7 @@ test('a speech bubble at the right end of the head hides and shows the chat, a l
   await expect(chat).toHaveAccessibleName('Show chat');
   await expect(chat).toHaveAttribute('aria-expanded', 'false');
   await expect(chat).toHaveAttribute('data-tip', 'Show chat');
+  await expect(field(page)).toHaveAttribute('placeholder', 'Say more, or something new…');
   await chat.click();
   await expect(page.locator(panel)).toHaveClass(/active/);
   await ask(page, 'The Lord of the Rings: The Fellowship of the Ring');

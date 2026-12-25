@@ -28,7 +28,7 @@ test('the dashed label opens the same window, and on the other pages it leads th
   const label = page.locator('.titlebar').getByRole('link', { name: 'Exploratory proof of concept' });
   await expect(label).toHaveCSS('border-style', 'dashed');
   await expect(label).toHaveAttribute('href', 'about/');
-  await label.click();
+  await label.press('Enter');
   const layer = page.getByRole('dialog', { name: 'What is this?' });
   await expect(layer.getByRole('heading', { level: 2 }).first()).toHaveText('What you can expect');
   await expect(layer.getByRole('link', { name: 'Feedback' })).toHaveAttribute('href', (await page.locator('.titlebar').getByRole('link', { name: 'Feedback' }).getAttribute('href'))!);

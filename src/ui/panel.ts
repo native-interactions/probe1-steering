@@ -109,7 +109,7 @@ export function createPanel(hooks: PanelHooks) {
     const talk = el.querySelector('.talk');
     if (large && !was && talk) talk.scrollTop = talk.scrollHeight;
     if (large && !was) hooks.grown();
-    field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : large ? 'Say more, or something new…' : 'Say more…';
+    field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : 'Say more, or something new…';
   };
   // Any click on the small panel brings the conversation back.
   el.addEventListener('click', () => active(true));
