@@ -137,7 +137,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   let frame = 0;
 
   const unit = () => innerWidth / 1280;
-  const offsetBox = (at: Pos) => project({ x: at.x - state.pan.x, y: at.y - state.pan.y }, innerWidth);
+  const offsetBox = (at: Pos, pan = state.pan) => project({ x: at.x - pan.x, y: at.y - pan.y }, innerWidth);
 
   function draw(node: HTMLElement, box: Box) {
     node.style.transform = `translate(${box.x}px, ${box.y}px) scale(${box.w / (380 * unit())})`;
@@ -178,9 +178,9 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     for (const label of labels) label.classList.remove('lit');
   }
 
-  /** Whether a place is clear of the panel and the trail. */
-  function clear(at: Pos) {
-    const box = offsetBox(at);
+  /** Whether a place is clear of the panel and the trail, now or with the view at another position. */
+  function clear(at: Pos, pan?: Pos) {
+    const box = offsetBox(at, pan);
     const area = root.getBoundingClientRect();
     const x = box.x + area.left + area.width / 2;
     const y = box.y + area.top + area.height / 2;
@@ -556,5 +556,5 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return node && box && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight ? node : null;
   }
 
-  return { el, build, render, moveTo, focusView, tileOf };
+  return { el, build, render, moveTo, focusView, tileOf, clear };
 }

@@ -165,7 +165,10 @@ export async function startApp(body: HTMLElement) {
     // What is shown already only comes back to the middle.
     if (sameSpec(spec, state.map.spec)) return canvas.moveTo(pan ?? { x: 0, y: 0 });
     prompt.settle();
-    steps.push(spec, pan ?? opening(buildMap(spec, films)));
+    steps.push(spec, pan);
+    // The trail grows first: where the view opens depends on what it covers.
+    bar.show(steps.places, steps.at);
+    if (!pan) steps.go(steps.at, opening(buildMap(spec, films), canvas.clear));
     remember();
     show();
   }

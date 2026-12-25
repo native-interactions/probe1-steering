@@ -63,7 +63,9 @@ test('every person in the catalogue gets such a map, it holds all their films, a
     if (!ids.every((i) => tiles.some((t) => t.film.id === i))) unseen.push(`${name}: not all on the map`);
     const pan = opening({ spec: toGroup('category', name, ids).spec, tiles });
     const seen = (p: { x: number; y: number }) => tiles.filter((t) => ids.includes(t.film.id) && Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1).length;
-    if (!seen(pan) || tiles.some((t) => seen(t) > seen(pan))) unseen.push(`${name}: more could be in the first view`);
+    const own = tiles.filter((t) => ids.includes(t.film.id));
+    if (!own.some((t) => t.x === pan.x && t.y === pan.y)) unseen.push(`${name}: none of them in the middle`);
+    if (own.some((t) => seen(t) > seen(pan))) unseen.push(`${name}: more could be in the first view`);
   }
   expect(unseen).toEqual([]);
 });

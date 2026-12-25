@@ -87,6 +87,23 @@ test('a kind says how many examples it has, and a mood goes without a label', as
   await expect(page.locator('button.tile.dim')).toHaveCount(87);
 });
 
+for (const width of [1440, 1280])
+  test(`a mood opens on one of its films, with others clear of the panel and the trail, at ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 773 });
+    await ask(page, 'a tired evening');
+    await expect(canvas(page)).toHaveAttribute('data-anchor', 'a tired evening');
+    const { middle, free } = await page.evaluate(() => {
+      const glass = [...document.querySelectorAll('.glass')].map((n) => n.getBoundingClientRect());
+      const own = [...document.querySelectorAll('button.tile:not(.dim, [inert])')].map((n) => n.getBoundingClientRect());
+      return {
+        middle: own.some((r) => Math.abs(r.x + r.width / 2 - innerWidth / 2) < 2 && r.width > innerWidth * 0.29),
+        free: own.filter((r) => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !glass.some((g) => r.left < g.right && r.right > g.left && r.top < g.bottom && r.bottom > g.top)).length,
+      };
+    });
+    expect(middle).toBe(true);
+    expect(free).toBeGreaterThanOrEqual(2);
+  });
+
 test('a direction moves the view without the model, Undo brings it back, and the cursor stays', async ({ page }) => {
   const asked = await relay(page, { status: 503, error: '' });
   await ask(page, 'funnier');

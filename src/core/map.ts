@@ -185,16 +185,17 @@ export function freePlaces(map: FilmMap): (Pos & { ring: number })[] {
 
 /**
  * Where a view opens: on its middle, or on the film beside it when almost all films lie to one side.
- * A kind's or a mood's films lie where their comedy and action put them, so it opens where the most of them are in the first view.
+ * A kind's or a mood's films lie where their comedy and action put them, so it opens on the one of them with the most of them in the first view.
+ * `clear` says whether a place is free of the panel and the trail when the view stands at `pan`.
  * A person's name tile leads to each film, so there the name is enough.
  */
-export function opening(map: FilmMap): Pos {
+export function opening(map: FilmMap, clear: (at: Pos, pan: Pos) => boolean = () => true): Pos {
   const { tiles, spec: { anchor } } = map;
   if (anchor.kind === 'group' && anchor.of !== 'person') {
     const own = marked(map);
-    const count = (p: Pos) => own.filter((t) => Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1).length;
-    // Of two places with as many, the one nearer to the name.
-    const { x, y } = [{ x: 0, y: 0 }, ...tiles].sort((a, b) => count(b) - count(a) || radius(a) - radius(b))[0];
+    const count = (p: Pos) => own.filter((t) => Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1 && clear(t, p)).length;
+    // Of two films with as many, the one nearer to the name.
+    const { x, y } = own.map((t) => ({ x: t.x, y: t.y, n: count(t) })).sort((a, b) => b.n - a.n || radius(a) - radius(b))[0];
     return { x, y };
   }
   const seen = (p: Pos) => tiles.filter((t) => Math.abs(t.x - p.x) <= 2 && Math.abs(t.y - p.y) <= 1).length;
