@@ -61,13 +61,14 @@ test('every person in the catalogue gets such a map, it holds all their films, a
   for (const [name, ids] of new Map([...people].map(([name, ids]) => [ids.join(), [name, ids] as const])).values()) {
     const tiles = check({ anchor: { kind: 'group', of: 'person', label: name, ids }, nudges: [] }, name);
     if (!ids.every((i) => tiles.some((t) => t.film.id === i))) unseen.push(`${name}: not all on the map`);
-    const { pan = { x: 0, y: 0 } } = toGroup('category', name, ids, films);
-    if (!tiles.some((t) => ids.includes(t.film.id) && Math.abs(t.x - pan.x) <= 2 && Math.abs(t.y - pan.y) <= 1)) unseen.push(`${name}: none in the first view`);
+    const pan = opening({ spec: toGroup('category', name, ids).spec, tiles });
+    const seen = (p: { x: number; y: number }) => tiles.filter((t) => ids.includes(t.film.id) && Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1).length;
+    if (!seen(pan) || tiles.some((t) => seen(t) > seen(pan))) unseen.push(`${name}: more could be in the first view`);
   }
   expect(unseen).toEqual([]);
 });
 
-test('what a free place beside the films says is true: in its row, and above and below for every film', () => {
+test('what a free place beside the films says is true, and its button names the film beside it', () => {
   const specs: MapSpec[] = [...films.map((f): MapSpec => ({ anchor: { kind: 'film', id: f.id }, nudges: [] })), { anchor: ledger, nudges: [] }];
   const wrong: string[] = [];
   for (const spec of specs) {
@@ -79,9 +80,11 @@ test('what a free place beside the films says is true: in its row, and above and
       const beside = map.tiles.find((t) => t.film === film)!;
       const dir = /funnier/.test(text) ? 1 : /serious/.test(text) ? -1 : 0;
       if (dir && map.tiles.some((t) => t.y === beside.y && dir * (t.film.scores[0] - film.scores[0]) > 0)) wrong.push(text);
-      const up = /more action/.test(text) ? 1 : /less action/.test(text) ? -1 : 0;
-      if (up && map.tiles.some((t) => up * (t.film.scores[1] - film.scores[1]) > 0)) wrong.push(text);
-      if (dir && map.tiles.some((t) => Math.abs(t.x - place.x) < Math.abs(beside.x - place.x) && t.y === beside.y)) wrong.push(`${text} is not beside it`);
+      const up = /most action/.test(text) ? 1 : /least action/.test(text) ? -1 : 0;
+      const row = map.tiles.filter((t) => t.y === beside.y).map((t) => t.film.scores[1]);
+      if (up && map.tiles.some((t) => t.y !== beside.y && row.some((a) => up * (t.film.scores[1] - a) > 0))) wrong.push(text);
+      if (!dir === !up) wrong.push(`${text} says nothing or two things`);
+      if (map.tiles.some((t) => Math.abs(t.x - place.x) < Math.abs(beside.x - place.x) && t.y === beside.y)) wrong.push(`${text} is not beside it`);
     }
   }
   expect([...new Set(wrong)]).toEqual([]);

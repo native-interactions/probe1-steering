@@ -21,6 +21,8 @@ const FADE_MS = { dim: 250, cross: 200 };
 const glideMs = (tiles: number) => Math.min(650, 200 + 100 * tiles);
 /** How near the middle of the window a free place beside the films must be to speak. */
 const END_NEAR = 0.6;
+/** How long a direction stays lit after the last movement that way. */
+const LIT_MS = 250;
 /** Free places further out are drawn fainter. The first ring is a dashed outline. */
 const EMPTY_OPACITY = [1, 0.3, 0.12];
 
@@ -156,6 +158,37 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     notice.textContent = text;
   }
 
+  /** Where the view was when it was last drawn, and which way it has been going, in px. The last steps count most. */
+  let drawn: Pos = { x: 0, y: 0 };
+  let flow: Pos = { x: 0, y: 0 };
+  let settling = 0;
+  /** The direction the view moves in answers: it is lit while it moves and settles after. */
+  function light() {
+    const step = { x: (state.pan.x - drawn.x) * STEP_X, y: (state.pan.y - drawn.y) * STEP_Y };
+    drawn = state.pan;
+    if (Math.hypot(step.x, step.y) < 0.1) return;
+    flow = { x: flow.x * 0.8 + step.x, y: flow.y * 0.8 + step.y };
+    const way = Math.abs(flow.y) > Math.abs(flow.x) ? (flow.y > 0 ? 0 : 1) : flow.x > 0 ? 2 : 3;
+    labels.forEach((label, i) => label.classList.toggle('lit', i === way));
+    clearTimeout(settling);
+    settling = window.setTimeout(settle, LIT_MS);
+  }
+  function settle() {
+    flow = { x: 0, y: 0 };
+    for (const label of labels) label.classList.remove('lit');
+  }
+
+  /** Whether a place is clear of the panel and the trail. */
+  function clear(at: Pos) {
+    const box = offsetBox(at);
+    const area = root.getBoundingClientRect();
+    const x = box.x + area.left + area.width / 2;
+    const y = box.y + area.top + area.height / 2;
+    return ![...document.querySelectorAll('.glass')]
+      .map((node) => node.getBoundingClientRect())
+      .some((r) => r.width && x - box.w / 2 < r.right && x + box.w / 2 > r.left && y - box.h / 2 < r.bottom && y + box.h / 2 > r.top);
+  }
+
   /** At the window's edge, on the way to the middle of the view, clear of the labels, the panel and the trail. */
   function point() {
     const box = offsetBox({ x: 0, y: 0 });
@@ -177,7 +210,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const tall = pointer.offsetHeight / 2 + 10;
     const k = Math.min(1, (half.x - w) / Math.abs(box.x), (half.y - tall) / Math.abs(box.y));
     const best = { x: box.x * k, y: box.y * k };
-    const taken = [...glass, ...labels.map((label) => label.getBoundingClientRect())].map((r) => ({ left: r.left - area.left - half.x - w, right: r.right - area.left - half.x + w, top: r.top - area.top - half.y - tall, bottom: r.bottom - area.top - half.y + tall }));
+    const taken = [...glass, ...[...labels, hint].map((label) => label.getBoundingClientRect()).filter((r) => r.width)].map((r) => ({ left: r.left - area.left - half.x - w, right: r.right - area.left - half.x + w, top: r.top - area.top - half.y - tall, bottom: r.bottom - area.top - half.y + tall }));
     // The free place nearest to there: right on the way, or beside something that is in the way.
     const free = [best.x, ...taken.flatMap((r) => [r.left, r.right])]
       .flatMap((x) => [best.y, ...taken.flatMap((r) => [r.top, r.bottom])].map((y) => ({ x, y })))
@@ -215,7 +248,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     // Of two places equally near, the one in the row of the view.
     const far = (p: Pos) => radius({ x: p.x - x, y: p.y - y }) + Math.abs(p.y - y) / 20;
     let next: typeof end = ends.reduce((a, b) => (far(b.at) < far(a.at) ? b : a));
-    if (now < ready || far(next.at) > END_NEAR) next = null;
+    if (now < ready || far(next.at) > END_NEAR || !clear(next.at)) next = null;
     if (next !== end) showEnd(next);
     if (end) draw(speaker, offsetBox(end.at));
     // A direction with nothing left that way steps back.
@@ -223,6 +256,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const near = tiles.filter((t) => Math.abs(t.y - y) <= 1);
     const left = [tiles.some((t) => t.y > y + 0.5), tiles.some((t) => t.y < y - 0.5), near.some((t) => t.x > x + 0.5), near.some((t) => t.x < x - 0.5)];
     labels.forEach((label, i) => label.classList.toggle('over', !left[i]));
+    light();
     point();
   }
 
@@ -259,7 +293,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   function filmTile({ film, x, y }: Tile, art = face(film)) {
     const button = h('button', { type: 'button', class: 'tile', 'aria-label': `${film.title}, ${film.year}`, 'data-film': film.id }, art);
     // Not every picture says which film it is. Under the pointer and on the keyboard's focus every one does.
-    button.append(h('span', { class: 'caption' }, `${film.title}, ${film.year}`));
+    button.append(h('span', { class: 'caption' }, h('span', {}, `${film.title}, ${film.year}`)));
     const { anchor } = state.map.spec;
     if (anchor.kind === 'film' && anchor.id === film.id) button.classList.add('anchor');
     if (anchor.kind === 'group') {
@@ -368,6 +402,9 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     notice.textContent = '';
     items = [...empty, ...items];
     state.pan = clamp(state.pan);
+    // A new view is not a movement.
+    drawn = state.pan;
+    settle();
     const name = anchorLabel(anchor, films);
     pointer.replaceChildren(arrow, ...(anchor.kind === 'film' ? [thumb(films.find((f) => f.id === anchor.id)!)] : []), h('span', {}, `Back to ${name}`));
     root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
@@ -377,8 +414,10 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     // The words on the edges come back last.
     if (!calm) for (const label of labels) label.animate({ opacity: [0, 1] }, { delay: start + 500, duration: 200, fill: 'backwards' });
     const tick = () => {
+      // Asked before drawing, so that the view is drawn once more when it is ready.
+      const goesOn = performance.now() < ready;
       render();
-      if (performance.now() < ready) building = requestAnimationFrame(tick);
+      if (goesOn) building = requestAnimationFrame(tick);
     };
     tick();
   }

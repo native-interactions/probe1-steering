@@ -70,7 +70,7 @@ export async function startApp(body: HTMLElement) {
       return nudges.length > 0 || anchor.kind !== 'film' || anchor.id !== film.id;
     },
     moreLike: around,
-    person: (name) => open(toGroup('person', name, filmsWith(name, films).map((f) => f.id), films).spec),
+    person: (name) => open(toGroup('person', name, filmsWith(name, films).map((f) => f.id)).spec),
     scale: (scale, film) => {
       const { anchor } = state.map.spec;
       // The film the view is built around keeps the directions it already has.

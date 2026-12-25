@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './stubs';
+import { ask, expect, test, type Page } from './stubs';
 
 const canvas = (page: Page) => page.locator('#canvas');
 const pan = async (page: Page) => [
@@ -50,7 +50,7 @@ test('past the last film of a row stand outlines, and the one in the middle spea
   await expect(end).toBeHidden();
   expect(await page.locator('.rim').count()).toBeGreaterThan(10);
   for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
-  await expect(end).toContainText(/^Nothing here is funnier than /);
+  await expect(end).toContainText(/^Nothing in this row is funnier than /);
   await expect(page.getByRole('status').filter({ hasText: 'is funnier than' })).toHaveCount(1);
   await expect(page.locator('.edge.right')).toHaveClass(/over/);
   await expect(page.locator('.edge.left')).not.toHaveClass(/over/);
@@ -59,6 +59,57 @@ test('past the last film of a row stand outlines, and the one in the middle spea
   await expect(end).toContainText(`than ${title}`);
   await go.click();
   await expect(page.locator('.here')).toHaveText(title);
+});
+
+test('above and below, the end says which row this is, and its button names the film beside it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const end = page.locator('.tile.end');
+  for (const [key, text] of [['ArrowUp', 'most'], ['ArrowDown', 'least']]) {
+    for (let i = 0; i < 14; i++) await page.keyboard.press(key);
+    await expect(end).toContainText(`This is the row with the ${text} action here.`);
+    await expect(end.getByRole('button')).toHaveText(/^More like /);
+  }
+});
+
+test('an end under the panel stays silent until the panel makes room', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await ask(page, 'Gladiator');
+  const end = page.locator('.tile.end');
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('ArrowLeft');
+    if (await end.isVisible()) break;
+  }
+  await expect(end).toContainText('is more serious than');
+  // Half a tile back: the end is still the nearest one to speak, but the panel covers a part of it.
+  await page.mouse.move(900, 600);
+  await page.mouse.down();
+  await page.mouse.move(700, 600, { steps: 3 });
+  await page.mouse.up();
+  await expect(end).toBeHidden();
+  await page.getByRole('button', { name: 'Make the conversation small' }).click();
+  await expect(end).toBeVisible();
+});
+
+test('the direction the view moves in lights up and settles, on a diagonal the stronger one', async ({ page }) => {
+  const lit = page.locator('.edge.lit');
+  await page.mouse.move(900, 600);
+  for (const [dx, dy, text] of [[120, 0, 'Funnier →'], [-120, 20, '← More serious'], [30, -120, '↑ More action'], [0, 120, '↓ Less action']] as const) {
+    await page.mouse.wheel(dx, dy);
+    await expect(lit).toHaveText(text);
+    await expect(lit).toHaveCount(0);
+  }
+  await page.keyboard.press('ArrowRight');
+  await expect(lit).toHaveText('Funnier →');
+  await expect(lit).toHaveCSS('font-size', '16px');
+  await expect(lit).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await ask(page, 'more serious');
+  await expect(lit).toHaveText('← More serious');
+  await expect(lit).toHaveCSS('font-size', '12px');
+  // A new view is not a movement.
+  await expect(lit).toHaveCount(0);
+  await ask(page, 'Gladiator');
+  await expect(lit).toHaveCount(0);
 });
 
 test('the film a view is about has a ring, and a pointer leads back when it is out of view', async ({ page }) => {

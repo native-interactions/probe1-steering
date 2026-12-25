@@ -116,7 +116,7 @@ test('funnier but slower does both', () => {
 
 test('with marked films a direction goes to the next marked film that way', () => {
   const heist = ['Snatch', "Ocean's Eleven", 'Heat', 'The Sting', 'Baby Driver'].map(id);
-  const map = buildMap(toGroup('category', 'heist films', heist, films).spec, films);
+  const map = buildMap(toGroup('category', 'heist films', heist).spec, films);
   let at: Pos = { ...map.tiles.filter((t) => heist.includes(t.film.id)).reduce((a, b) => (b.film.scores[0] < a.film.scores[0] ? b : a)) };
   let before = tileAt(map, at)!.film.scores[0];
   for (let move = plan(nudge(['comedy', 1]), map, at, films); move?.do === 'pan'; move = plan(nudge(['comedy', 1]), map, at, films)) {

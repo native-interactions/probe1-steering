@@ -32,6 +32,16 @@ test('a picture leads to the middle of its view, nothing is dropped, and a new v
   await expect(maps(page).last().locator('.card-name')).toHaveText('Ridley Scott');
 });
 
+test('on a name card the direction stands under the name', async ({ page }) => {
+  await ask(page, 'Bill Murray');
+  await ask(page, 'darker');
+  const name = (await maps(page).last().locator('.card-name > span').first().boundingBox())!;
+  const word = (await maps(page).last().locator('.word').boundingBox())!;
+  const card = (await maps(page).last().locator('.thumb').boundingBox())!;
+  expect(word.y).toBeGreaterThanOrEqual(name.y + name.height);
+  expect(word.y + word.height).toBeLessThanOrEqual(card.y + card.height);
+});
+
 test('Back and Forward walk the views and where each was left, also after a reload', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   const left = await at(page);

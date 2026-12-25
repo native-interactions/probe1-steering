@@ -144,20 +144,31 @@ button:not(.tile):hover {
   margin-bottom: 0.4em;
 }
 
-/* Title and year, under the pointer and on the keyboard's focus. */
+/* Title and year, under the pointer and on the keyboard's focus. Cut to the same shape as the picture. */
 .caption {
   position: absolute;
-  inset: auto 0 0;
-  box-sizing: border-box;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.caption span {
+  flex: 1;
   padding: 2em 0.8em 0.6em;
-  border-radius: 0 0 1.6em 1.6em;
   background: linear-gradient(transparent, rgb(0 0 0 / 0.85) 55%);
   font-size: 1.7em;
   font-weight: 600;
   line-height: 1.15;
   text-wrap: balance;
-  opacity: 0;
-  transition: opacity 120ms;
+}
+
+/* Clear of the label on the lower edge. */
+.tile:has(.own) .caption span {
+  padding-bottom: 1em;
 }
 
 .tile:hover .caption,
@@ -196,7 +207,8 @@ button.tile:hover .title,
     corner-shape: squircle;
   }
 
-  .art {
+  .art,
+  .caption {
     corner-shape: squircle;
   }
 
@@ -244,12 +256,12 @@ button.tile:hover .title,
   display: none;
 }
 
-/* A person's, a kind's or a mood's own films carry its name, on the tile's upper edge, clear of the title in the picture. */
+/* A person's, a kind's or a mood's own films carry its name, on the tile's lower edge. */
 .own {
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 50%;
-  translate: -50% -50%;
+  translate: -50% 50%;
   max-width: 80%;
   box-sizing: border-box;
   overflow: hidden;
@@ -369,10 +381,10 @@ button.tile:hover .title,
   display: none;
 }
 
-/* The free places right beside the films: outlines that stay where they are. */
+/* The free places right beside the films: lighter than those further out, with a dashed outline. */
 .tile.rim {
-  background: none;
-  border: 1px dashed rgb(255 255 255 / 0.2);
+  background: #262626;
+  border: 1.5px dashed rgb(255 255 255 / 0.42);
   box-sizing: border-box;
 }
 
@@ -452,7 +464,26 @@ button.tile:hover .title,
 }
 
 .edge {
-  transition: opacity 200ms;
+  transition:
+    opacity 200ms,
+    font-size 200ms,
+    padding 200ms,
+    background-color 200ms,
+    color 200ms;
+}
+
+/* While the view moves this way. */
+.edge.lit {
+  padding: 6px 14px;
+  background: #dfeedd;
+  color: #0f1f1a;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* It would lie under the one that grows. */
+.lit ~ .hint {
+  opacity: 0;
 }
 
 .edge.over {
@@ -931,8 +962,9 @@ button.tile:hover .title,
 }
 
 .card-name {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
@@ -946,6 +978,21 @@ button.tile:hover .title,
   line-height: 1.1;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+/* With a direction under it the name keeps to one line. */
+.card-name:has(.word) span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card-name .word {
+  position: static;
+  margin-top: 2px;
+  padding: 0;
+  background: none;
+  font-weight: 400;
 }
 
 .saved {
@@ -1327,6 +1374,13 @@ dialog.closing::backdrop {
   .die:hover svg,
   .die:focus-visible svg {
     rotate: none;
+  }
+
+  /* Only the colour answers. */
+  .edge.lit {
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: inherit;
   }
 
   .loading::before {

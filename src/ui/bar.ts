@@ -23,8 +23,9 @@ export function createBar(films: Film[], press: (i: number) => void) {
 
   /** The film's picture, or a card with the name of a person, a kind or a mood. */
   function picture({ anchor, nudges }: Place['spec']) {
-    const art = anchor.kind === 'film' ? thumb(films.find((f) => f.id === anchor.id)!) : h('span', { class: 'thumb', 'aria-hidden': 'true' }, h('span', { class: 'card-name' }, anchor.label));
-    if (nudges.length) art.append(h('span', { class: 'word' }, once(nudges).map(nudgeWord).join(', ')));
+    const art = anchor.kind === 'film' ? thumb(films.find((f) => f.id === anchor.id)!) : h('span', { class: 'thumb', 'aria-hidden': 'true' }, h('span', { class: 'card-name' }, h('span', {}, anchor.label)));
+    // Over a picture, but under a name, which it would cut in half.
+    if (nudges.length) (art.querySelector('.card-name') ?? art).append(h('span', { class: 'word' }, once(nudges).map(nudgeWord).join(', ')));
     return art;
   }
 

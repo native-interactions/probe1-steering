@@ -25,7 +25,7 @@ export const sameNudge = (a: Nudge, b: Nudge) => a.scale === b.scale && a.dir ==
 export const anchorLabel = (anchor: Anchor, films: Film[]) =>
   anchor.kind === 'film' ? (films.find((f) => f.id === anchor.id)?.title ?? '') : anchor.label;
 
-/** What a free place beside the films says: it names a film, and more films like that one can be asked for. */
+/** What a free place beside the films says, and the film beside it: more films like that one can be asked for. */
 export function edge(map: FilmMap, at: Pos): { film: Film; text: string; button: boolean } {
   const { tiles, spec } = map;
   const ys = tiles.map((t) => t.y);
@@ -33,13 +33,11 @@ export function edge(map: FilmMap, at: Pos): { film: Film; text: string; button:
   const bottom = Math.min(...ys);
   // The film beside it: in the same row, or in the row it lies above or below.
   const row = tiles.filter((t) => t.y === Math.min(top, Math.max(bottom, at.y)));
-  const more = at.y > top ? 1 : at.y < bottom ? -1 : 0;
-  // Beside a row the next film. Above and below, films of the row differ in action, so only its outermost one makes the sentence true.
-  const { film } = row.reduce((a, b) => ((more ? more * (b.film.scores[1] - a.film.scores[1]) > 0 : Math.abs(b.x - at.x) < Math.abs(a.x - at.x)) ? b : a));
-  const words = more > 0 ? 'has more action' : more < 0 ? 'has less action' : at.x > Math.max(...row.map((t) => t.x)) ? 'is funnier' : 'is more serious';
+  const { film } = row.reduce((a, b) => (Math.abs(b.x - at.x) < Math.abs(a.x - at.x) ? b : a));
+  const beside = () => `Nothing in this row is ${at.x > Math.max(...row.map((t) => t.x)) ? 'funnier' : 'more serious'} than ${film.title}${/[.!?]$/.test(film.title) ? '' : '.'}`;
   return {
     film,
-    text: `Nothing here ${words} than ${film.title}${/[.!?]$/.test(film.title) ? '' : '.'}`,
+    text: at.y > top ? 'This is the row with the most action here.' : at.y < bottom ? 'This is the row with the least action here.' : beside(),
     // Without nudges the films around the anchor are the ones already here.
     button: spec.anchor.kind !== 'film' || spec.anchor.id !== film.id || spec.nudges.length > 0,
   };
@@ -56,15 +54,9 @@ function within(map: FilmMap, from: Pos, to: Pos): Pos {
   return { x: keep(to.x, to.y === from.y ? [...xs, from.x] : xs), y };
 }
 
-/**
- * The way to a person's, a kind's or a mood's films. They lie where their comedy and action put them. A person's name tile
- * leads to each of them, so the view opens there. For the others it opens at the nearest film when none would be in the first view.
- */
-export function toGroup(of: 'person' | 'category' | 'mood', label: string, ids: string[], films: Film[]): Extract<Move, { do: 'map' }> {
-  const spec: MapSpec = { anchor: { kind: 'group', of, label, ids }, nudges: [] };
-  const own = marked(buildMap(spec, films)).sort((a, b) => radius(a) - radius(b));
-  if (of === 'person' || !own.length || own.some((t) => Math.abs(t.x) <= 2 && Math.abs(t.y) <= 1)) return { do: 'map', spec };
-  return { do: 'map', spec, pan: { x: own[0].x, y: own[0].y } };
+/** The way to a person's, a kind's or a mood's films. */
+export function toGroup(of: 'person' | 'category' | 'mood', label: string, ids: string[]): Extract<Move, { do: 'map' }> {
+  return { do: 'map', spec: { anchor: { kind: 'group', of, label, ids }, nudges: [] } };
 }
 
 const isVisible = (n: Nudge) => VISIBLE.includes(n.scale);
@@ -130,7 +122,7 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): Mo
   const known = reading.films.filter((id) => films.some((f) => f.id === id));
   if (!known.length) return null;
   if (reading.kind === 'film') return { do: 'map', spec: { anchor: { kind: 'film', id: known[0] }, nudges: [] } };
-  return toGroup(reading.kind, reading.label, known, films);
+  return toGroup(reading.kind, reading.label, known);
 }
 
 export const sameSpec = (a: MapSpec, b: MapSpec) => JSON.stringify(a) === JSON.stringify(b);
