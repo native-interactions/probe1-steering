@@ -18,7 +18,9 @@ export function createLayer(link: HTMLAnchorElement) {
       const response = await fetch(link.href);
       const article = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('.about');
       if (!article) throw new Error('No text');
+      // Written for the page the article comes from, so its addresses are read from there.
       for (const img of article.querySelectorAll('img')) img.src = new URL(img.getAttribute('src')!, link.href).href;
+      for (const a of article.querySelectorAll('a')) a.href = new URL(a.getAttribute('href')!, link.href).href;
       const title = article.querySelector('h1')!;
       title.tabIndex = -1;
       scroll.replaceChildren(document.adoptNode(article));
@@ -91,6 +93,6 @@ export function smallScreen() {
     'div',
     { class: 'note' },
     still.content.firstChild!,
-    h('p', {}, 'Probe 1 is a map of films that you steer by dragging and by typing. It needs a wide screen. Open this link on a computer, or ', h('a', { href: 'about/' }, 'read what it is about'), '.'),
+    h('p', {}, 'Probe 1 is a screen full of films that you steer by dragging and by typing. It needs a wide screen. Open this link on a computer, or ', h('a', { href: 'about/' }, 'read what it is about'), '.'),
   );
 }

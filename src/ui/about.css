@@ -50,6 +50,13 @@
   outline-offset: 3px;
 }
 
+.about .gap {
+  padding: 0.1em 0.4em;
+  border: 1px dashed currentColor;
+  background: none;
+  color: #ffd479;
+}
+
 .about-page .about {
   padding: 6rem 1.5rem;
 }

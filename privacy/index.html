@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · Probe 1: Steering · Native Interactions</title>
+    <meta name="description" content="What the proof of concept Probe 1: Steering does with your data." />
+    <meta property="og:title" content="Privacy · Probe 1: Steering · Native Interactions" />
+    <meta property="og:description" content="What the proof of concept Probe 1: Steering does with your data." />
+    <link rel="icon" href="../favicon.svg" />
+    <link rel="stylesheet" href="../src/ui/base.css" />
+    <link rel="stylesheet" href="../src/ui/titlebar.css" />
+    <link rel="stylesheet" href="../src/ui/about.css" />
+  </head>
+  <body class="about-page">
+    <div class="titlebar">
+      <a class="chip-bar brand" href="https://native-interactions.github.io/" target="_blank" rel="noopener"><img src="../mark.svg" alt="" width="24" height="24" /><span class="name">Native Interactions</span></a>
+      <div class="middle">
+        <a class="chip-bar probe" href="../">Probe 1: Steering</a>
+        <span class="chip-bar tag-bar">Exploratory proof of concept</span>
+      </div>
+      <nav aria-label="Site">
+        <a class="chip-bar" id="what" href="../about/">What is this?</a>
+        <a class="chip-bar" href="mailto:felix@kalkuhl.net?subject=Probe%201%3A%20Steering">Feedback</a>
+        <a class="chip-bar" href="https://native-interactions.github.io/#lab" target="_blank" rel="noopener">The Lab <span class="arrow" aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+    <!-- A draft by Claude Code. Felix words it and fills the gaps. The list of gaps is in docs/REVIEW.md. -->
+    <article class="about">
+      <h1>Privacy</h1>
+      <p class="lead">
+        This probe has no accounts and no analytics, and it sets no cookies. Some data still leaves your browser, because the page, the
+        pictures and the language model come from other services. This page says what, to whom and why.
+      </p>
+
+      <h2>Who is responsible</h2>
+      <p>
+        Felix Kalkuhl, Lange Zeile 35, 90419 Nuremberg, Germany. Email: <a href="mailto:felix@kalkuhl.net">felix@kalkuhl.net</a>. The same
+        details are in the <a href="https://native-interactions.github.io/imprint/" target="_blank" rel="noopener">imprint</a>.
+      </p>
+
+      <h2>When you open the page: GitHub</h2>
+      <p>
+        The page is served by GitHub Pages, a service of GitHub, Inc. (USA). By
+        <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" target="_blank" rel="noopener">GitHub’s documentation</a>,
+        the IP address of every visitor is logged and stored for security purposes. More is in
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub’s privacy statement</a>.
+      </p>
+      <ul>
+        <li>Purpose: to deliver the page and keep it secure.</li>
+        <li>Legal basis: <mark class="gap">Gap: to be named.</mark></li>
+        <li>Kept for: <mark class="gap">Gap: GitHub’s documentation gives no period.</mark></li>
+      </ul>
+
+      <h2>When you type: Cloudflare</h2>
+      <p>
+        Titles and full names of the films here, and plain directions like “darker”, are looked up in your browser, and nothing is sent.
+        Anything else you type goes to a small relay that I run at Cloudflare, Inc. (USA), where a language model reads it. Three things go with it:
+      </p>
+      <ul>
+        <li>the name of what the view is built around, which can be an earlier wish of yours,</li>
+        <li>the title of the film in the middle of the screen,</li>
+        <li>what you typed before and how it was read, so that “no, the newer one” can be understood.</li>
+      </ul>
+      <p>
+        The relay does not store what you type. By
+        <a href="https://developers.cloudflare.com/workers-ai/platform/privacy/" target="_blank" rel="noopener">Cloudflare’s documentation</a>, inputs and outputs are not
+        kept after they are processed, apart from limited exceptions such as legal obligations, and they are not used to train models.
+        Technical data about a request, such as its time and size, may be kept, without its content.
+      </p>
+      <p>
+        The relay uses your IP address for a moment to limit how often one visitor can ask, at most ten times a minute. It also counts how many
+        readings were made that day, for everyone together, without names or prompts. That number is deleted after two days. More is in
+        <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare’s privacy policy</a>.
+      </p>
+      <p>Please do not type anything about yourself or others that you want to keep private.</p>
+      <ul>
+        <li>Purpose: to understand what you are looking for, and to keep the free readings from being used up by one visitor.</li>
+        <li>Legal basis: <mark class="gap">Gap: to be named, for the reading and for the use of the IP address.</mark></li>
+        <li>Kept for: the relay does not keep what you type. <mark class="gap">Gap: how long Cloudflare keeps technical data.</mark></li>
+      </ul>
+
+      <h2>Pictures: TMDB</h2>
+      <p>
+        The film pictures are loaded from the servers of TMDB, as soon as the
+        page opens. For that your browser sends TMDB your IP address and the usual details of a web request, so TMDB can see which pictures were asked for.
+        More is in <a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">TMDB’s privacy policy</a>.
+      </p>
+      <ul>
+        <li>Purpose: to show the films.</li>
+        <li>Legal basis: <mark class="gap">Gap: to be named.</mark></li>
+        <li>Kept for: <mark class="gap">Gap: how long TMDB keeps this data.</mark></li>
+      </ul>
+
+      <h2>Trailers: YouTube</h2>
+      <p>
+        Nothing is loaded from YouTube, a service of Google, before you press “Play trailer”. After that the player comes from
+        youtube-nocookie.com. YouTube then gets your IP address and learns which trailer you play, and may store data in your browser. More is in
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google’s privacy policy</a>.
+      </p>
+      <ul>
+        <li>Purpose: to play the trailer you asked for.</li>
+        <li>Legal basis: <mark class="gap">Gap: to be named, also whether pressing “Play trailer” is enough as consent.</mark></li>
+        <li>Kept for: <mark class="gap">Gap: how long Google keeps this data.</mark></li>
+      </ul>
+
+      <h2>What stays in your browser</h2>
+      <ul>
+        <li>Your views and the conversation, in this browser tab, until you close it. So a reload does not lose them. That record is not sent anywhere.</li>
+        <li>A mark that you have read the first note, so that it does not come back. It stays until you clear your browser’s data for this site.</li>
+      </ul>
+      <p>Legal basis for storing this on your device: <mark class="gap">Gap: to be named, or why none is needed.</mark></p>
+
+      <h2>Countries outside the EU</h2>
+      <p>
+        GitHub and Cloudflare are companies in the USA. <mark class="gap">Gap: where TMDB and, for visitors in the EU, YouTube process the data.</mark>
+        <mark class="gap">Gap: on what basis data may go to each of these countries.</mark>
+      </p>
+
+      <h2>Your rights</h2>
+      <p>
+        Under the General Data Protection Regulation (GDPR) you can ask me what data about you I process and get a copy of it, have it corrected or
+        deleted, have its use restricted, object to its use, and receive data you gave me in a form you can take elsewhere. Where the use rests on your
+        consent, you can take the consent back at any time. What was done before that stays lawful. Write to the address above.
+      </p>
+      <p>
+        You can also complain to a data protection supervisory authority. <mark class="gap">Gap: which authority is responsible for me.</mark>
+      </p>
+      <p>
+        You do not have to give any data. Without typing, the films can still be looked at by dragging. No decisions about you are made
+        automatically.
+      </p>
+
+      <p>Draft of 25 December 2026.</p>
+    </article>
+  </body>
+</html>

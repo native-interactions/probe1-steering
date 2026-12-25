@@ -10,6 +10,9 @@ test('What is this? opens as a layer over the probe, and closing it leaves every
   await expect(layer).toContainText('This product uses the TMDB API but is not endorsed or certified by TMDB.');
   expect(await layer.getByRole('img', { name: 'TMDB' }).evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0);
   for (const link of await layer.getByRole('link').all()) await expect(link).toHaveAttribute('target', '_blank');
+  const privacy = layer.getByRole('link', { name: 'Privacy', exact: true });
+  expect(new URL(await privacy.evaluate((a: HTMLAnchorElement) => a.href)).pathname).toBe('/privacy/');
+  await expect(layer).toContainText('That record is not sent anywhere.');
   await expect(layer.getByRole('link', { name: 'Imprint', exact: true })).toHaveAttribute('href', 'https://native-interactions.github.io/imprint/');
   await page.keyboard.press('Escape');
   await expect(layer).toBeHidden();
@@ -23,6 +26,17 @@ test('the same text has its own page with the title bar', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is this?');
   await page.locator('.titlebar').getByRole('link', { name: 'Probe 1: Steering' }).click();
   await expect(canvas(page)).toBeVisible();
+});
+
+test('privacy has its own page with the title bar', async ({ page }) => {
+  await page.goto('/about/');
+  await expect(page.getByRole('link', { name: 'Privacy' })).toHaveCount(1);
+  await page.goto('/privacy/');
+  await expect(page).toHaveTitle('Privacy · Probe 1: Steering · Native Interactions');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
+  await expect(page.getByRole('link', { name: 'imprint', exact: true })).toHaveAttribute('href', 'https://native-interactions.github.io/imprint/');
+  await page.locator('.titlebar').getByRole('link', { name: 'What is this?' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is this?');
 });
 
 test('the title bar', async ({ page }) => {
@@ -45,7 +59,7 @@ test('the title bar', async ({ page }) => {
 test('a small screen says what this is and shows no film pictures', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
-  await expect(page.locator('.note')).toContainText('It needs a wide screen.');
+  await expect(page.locator('.note')).toContainText('Probe 1 is a screen full of films that you steer by dragging and by typing. It needs a wide screen.');
   await expect(page.locator('.note svg')).toBeVisible();
   await expect(page.locator('#canvas, .panel')).toHaveCount(2);
   for (const hidden of ['#canvas', '.panel']) await expect(page.locator(hidden)).toBeHidden();
