@@ -272,8 +272,10 @@ export async function startApp(body: HTMLElement) {
   const now = (history.state ?? {}) as Entry;
   const at = (now.chat ?? 0) === chat ? now.at : undefined;
   entry = now.entry ?? 0;
+  // Before the first exchange there is nothing to return to.
+  if (!turns.length) steps.open({ x: 0, y: 0 });
   state.pan = steps.current.pan;
-  if (at !== undefined && steps.places[at]) steps.go(at);
+  if (at !== undefined && at !== steps.at && steps.places[at]) steps.go(at);
   relabel();
   show();
   if (turns.length) {

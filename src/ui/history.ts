@@ -54,11 +54,11 @@ export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { pla
     replace(spec: MapSpec, pan: Pos = { x: 0, y: 0 }, start = pan) {
       places[at] = { ...places[at], spec, pan, start };
     },
-    /** To a map that is there already, where it was left or at a given place in it. Nothing is dropped. */
+    /** To a map that is there already, where it was left or at a given place in it. Home always opens in the middle. Nothing is dropped. */
     go(i: number, pan?: Pos) {
       leave();
       at = i;
-      places[at] = { ...places[at], undone: false, pan: pan ?? places[at].pan };
+      places[at] = { ...places[at], undone: false, pan: pan ?? (at ? places[at].pan : { x: 0, y: 0 }) };
     },
     undo() {
       places[at] = { ...places[at], undone: true };

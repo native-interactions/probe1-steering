@@ -44,14 +44,13 @@ test('on a name card the direction stands under the name', async ({ page }) => {
 
 test('Back and Forward walk the views and where each was left, also after a reload', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
-  const left = await at(page);
   await ask(page, 'Gladiator');
   await ask(page, 'Ridley Scott');
   await page.goBack();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   await page.goBack();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  expect(await at(page)).toBe(left);
+  expect(await at(page)).toBe('0.000,0.000');
   await page.goForward();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   await page.keyboard.press('ArrowRight');
@@ -65,6 +64,38 @@ test('Back and Forward walk the views and where each was left, also after a relo
   await page.goForward();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'Ridley Scott');
   expect(new URL(page.url()).search + new URL(page.url()).hash).toBe('');
+});
+
+test('Home opens in the middle, whichever way leads there', async ({ page }) => {
+  const button = (name: string) => page.locator('.panel').getByRole('button', { name, exact: true });
+  const middle = '0.000,0.000';
+  const ways: Record<string, () => Promise<unknown>> = {
+    'the Home button': () => button('Home').first().click(),
+    'the trail': () => map(page, 'Home').click(),
+    'the ×': () => button('Close this view and go back').click(),
+    'Back': () => page.goBack(),
+    'Undo': () => button('Undo').click(),
+    'New chat': () => button('New chat').click(),
+  };
+  for (const [name, go] of Object.entries(ways)) {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowUp');
+    expect(await at(page), name).not.toBe(middle);
+    await ask(page, 'Gladiator');
+    await expect(canvas(page), name).toHaveAttribute('data-anchor', 'gladiator-2000');
+    await go();
+    await expect(page.locator('.here'), name).toHaveText('Home');
+    expect(await at(page), name).toBe(middle);
+    await page.locator('#canvas button.tile:not([inert])').first().focus();
+  }
+  // Before the first exchange a reload opens it in the middle too. After it the view stays where it was.
+  await page.keyboard.press('ArrowRight');
+  await page.reload();
+  await expect(canvas(page)).toHaveAttribute('data-x', '0.000');
+  await ask(page, 'funnier');
+  await expect.poll(() => at(page)).toBe('2.000,0.000');
+  await page.reload();
+  await expect(canvas(page)).toHaveAttribute('data-x', '2.000');
 });
 
 test('what was undone leaves the trail, and Forward brings it back', async ({ page }) => {

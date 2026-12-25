@@ -17,7 +17,8 @@ describe('history', () => {
     expect(steps.current).toMatchObject({ from: 0, pan: { x: 2, y: 0 } });
     pan = { x: 4, y: 0 };
     steps.go(0);
-    expect(steps.current.pan).toEqual({ x: 1, y: 0 });
+    // Home alone opens in the middle.
+    expect(steps.current.pan).toEqual({ x: 0, y: 0 });
     pan = { x: 5, y: 0 };
     steps.push(spec('c'));
     expect([steps.places.length, steps.at, steps.current.from]).toEqual([4, 3, 0]);

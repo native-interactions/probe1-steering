@@ -3,10 +3,8 @@ import { answer, ask, at, canvas, expect, field, home, relay, suggestion, test }
 test.beforeEach(({ page }) => home(page));
 const undo = 'Undo';
 
-test('an exact title needs no relay, acts at once, and Undo goes back to exactly where the visitor was', async ({ page }) => {
+test('an exact title needs no relay, acts at once, and Undo goes back to where the visitor was', async ({ page }) => {
   const asked = await relay(page, { status: 503, error: '' });
-  await page.keyboard.press('ArrowRight');
-  const before = await at(page);
   await ask(page, 'Gladiator');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   await expect(answer(page)).toContainText('Films like ‘Gladiator’.');
@@ -16,9 +14,25 @@ test('an exact title needs no relay, acts at once, and Undo goes back to exactly
   await page.keyboard.press('ArrowLeft');
   await page.getByRole('button', { name: undo }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  expect(await at(page)).toBe(before);
   await expect(page.getByRole('navigation', { name: 'History' })).toBeHidden();
   await expect(page.getByRole('button', { name: undo })).toHaveCount(0);
+  // From any view but Home it is the exact place.
+  await ask(page, 'Gladiator');
+  await page.keyboard.press('ArrowLeft');
+  const before = await at(page);
+  await ask(page, 'Jaws');
+  await page.getByRole('button', { name: undo }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  expect(await at(page)).toBe(before);
+  // And at Home too, when a direction only moved the films there.
+  await page.locator('.panel').getByRole('button', { name: 'Home', exact: true }).click();
+  await page.locator('#canvas button.tile:not([inert])').first().focus();
+  await page.keyboard.press('ArrowLeft');
+  const left = await at(page);
+  await ask(page, 'funnier');
+  await expect(answer(page)).toContainText('Moved toward funnier.');
+  await page.getByRole('button', { name: undo }).click();
+  await expect.poll(() => at(page)).toBe(left);
   expect(asked).toEqual([]);
 });
 
