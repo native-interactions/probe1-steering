@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import catalogue from '../../public/data/films.json';
-import { anchorScores, buildMap, freePlaces, opening, radius, unlike } from './map';
+import { STORED } from '../ui/stored';
+import { anchorScores, buildMap, freePart, freePlaces, marked, opening, radius, unlike } from './map';
 import { edge, plan, toGroup } from './plan';
 import { filmsWith } from './search';
-import type { Anchor, Film, MapSpec, Reading } from './types';
+import type { Anchor, Film, FilmMap, MapSpec, Pos, Reading } from './types';
 
 // The slow tests: each goes through every film or person of the catalogue.
 const films = catalogue as Film[];
@@ -51,6 +52,46 @@ test('every map holds the closest films in rows without holes, ordered by action
   }
 });
 
+/** What is wrong with where a kind's or a mood's view opens. `clear` says which places the panel and the trail leave free. */
+function opensBadly(map: FilmMap, clear: (at: Pos, pan: Pos) => boolean = () => true): string[] {
+  const name = JSON.stringify(map.spec.anchor);
+  const pan = opening(map, clear);
+  const own = marked(map);
+  const seen = (p: Pos) => own.filter((t) => Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1 && clear(t, p)).length;
+  const enough = (p: Pos) => seen(p) * 3 >= Math.max(...own.map(seen)) * 2;
+  const wrong = [];
+  if (!enough(pan)) wrong.push(`${name}: too few of its own films in the first view`);
+  if (freePart(map, pan, clear) > 0.25) {
+    if (map.tiles.some((t) => enough(t) && freePart(map, t, clear) <= 0.25)) wrong.push(`${name}: opens near the edge`);
+  } else if (!own.some((t) => t.x === pan.x && t.y === pan.y) && own.some((t) => enough(t) && freePart(map, t, clear) <= 0.25)) wrong.push(`${name}: none of them in the middle`);
+  return wrong;
+}
+
+// What a model may answer to the kinds and moods in worker/prompts.json.
+const WISHES: Record<string, string[]> = {
+  'something light for a tired evening': ['Paddington 2', 'Chef', 'Amélie', 'About Time', 'Notting Hill', 'The Grand Budapest Hotel', 'My Neighbor Totoro', 'The School of Rock'],
+  'I want to cry a little but end up hopeful': ['Coco', 'Up', 'Life Is Beautiful', 'About Time', 'The Intouchables', "It's a Wonderful Life", 'CODA', 'Good Will Hunting'],
+  'date night, nothing cheesy': ['Before Sunrise', 'Eternal Sunshine of the Spotless Mind', 'When Harry Met Sally...', 'Knives Out', 'La La Land', 'Midnight in Paris', "Ocean's Eleven", 'Her'],
+  "make me feel like I'm on holiday in Italy": ['Roman Holiday', 'Call Me by Your Name', 'Luca', 'Cinema Paradiso', 'Life Is Beautiful'],
+  'heist movies': ["Ocean's Eleven", 'Heat', 'Reservoir Dogs', 'Baby Driver', 'The Killing', 'Inception', 'Now You See Me', 'The Sting', 'Dog Day Afternoon', 'Red Notice'],
+  'old westerns': ['Stagecoach', 'High Noon', 'The Searchers', 'Rio Bravo', 'The Good, the Bad and the Ugly', 'Once Upon a Time in the West', 'A Fistful of Dollars', 'The Wild Bunch', 'Butch Cassidy and the Sundance Kid', 'For a Few Dollars More'],
+  'something by Studio Ghibli': ['Spirited Away', 'My Neighbor Totoro', 'Princess Mononoke', "Howl's Moving Castle", 'Grave of the Fireflies', "Kiki's Delivery Service", 'Castle in the Sky'],
+  'the ones where the plan fails': ['Reservoir Dogs', 'The Killing', 'Dog Day Afternoon', 'Fargo', 'Heat', 'Uncut Gems', 'Burn After Reading', 'Snatch'],
+};
+
+test('a mood or a kind opens on its own films and not near the edge, also beside the open panel', () => {
+  const lists = [...Object.values(WISHES).map((titles) => titles.map(id)), STORED['a tired evening'].films];
+  // The conversation covers the upper left, the trail the lower left.
+  const beside = (at: Pos, pan: Pos) => at.x - pan.x > -1;
+  for (const ids of lists) {
+    const map = buildMap(toGroup('mood', 'a wish', ids).spec, films);
+    for (const clear of [undefined, beside]) {
+      expect(opensBadly(map, clear)).toEqual([]);
+      expect(freePart(map, opening(map, clear), clear)).toBeLessThanOrEqual(0.25);
+    }
+  }
+});
+
 test('every person in the catalogue gets such a map, it holds all their films, and it opens where one of them can be seen', () => {
   // Gathered once: looking each of some thousand names up in every film takes too long.
   const people = new Map<string, string[]>();
@@ -61,11 +102,7 @@ test('every person in the catalogue gets such a map, it holds all their films, a
   for (const [name, ids] of new Map([...people].map(([name, ids]) => [ids.join(), [name, ids] as const])).values()) {
     const tiles = check({ anchor: { kind: 'group', of: 'person', label: name, ids }, nudges: [] }, name);
     if (!ids.every((i) => tiles.some((t) => t.film.id === i))) unseen.push(`${name}: not all on the map`);
-    const pan = opening({ spec: toGroup('category', name, ids).spec, tiles });
-    const seen = (p: { x: number; y: number }) => tiles.filter((t) => ids.includes(t.film.id) && Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1).length;
-    const own = tiles.filter((t) => ids.includes(t.film.id));
-    if (!own.some((t) => t.x === pan.x && t.y === pan.y)) unseen.push(`${name}: none of them in the middle`);
-    if (own.some((t) => seen(t) > seen(pan))) unseen.push(`${name}: more could be in the first view`);
+    unseen.push(...opensBadly({ spec: toGroup('category', name, ids).spec, tiles }));
   }
   expect(unseen).toEqual([]);
 });
