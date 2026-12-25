@@ -24,7 +24,8 @@ describe('history', () => {
     expect(steps.places.map((p) => p.pan.x)).toEqual([5, 4, 3, 0]);
     // A direction asked again: another map in the same place, which came from the same one.
     steps.replace(spec('d'), { x: 6, y: 0 });
-    expect(steps.current).toEqual({ spec: spec('d'), pan: { x: 6, y: 0 }, from: 0 });
+    expect(steps.current).toEqual({ spec: spec('d'), pan: { x: 6, y: 0 }, start: { x: 6, y: 0 }, from: 0 });
+    steps.open({ x: 7, y: 0 });
     expect([steps.places.length, steps.at]).toEqual([4, 3]);
     // Taken back it leaves the trail, and it is there again when Forward leads to it.
     steps.undo();
@@ -32,5 +33,7 @@ describe('history', () => {
     expect(steps.places[3].undone).toBe(true);
     steps.go(3);
     expect(steps.places[3].undone).toBe(false);
+    // Where it was left changes, where it first opened does not.
+    expect(steps.current).toMatchObject({ pan: { x: 5, y: 0 }, start: { x: 7, y: 0 } });
   });
 });

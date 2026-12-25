@@ -97,22 +97,36 @@ test('a button makes it small, a click on it makes it large again at the latest 
   expect(await atEnd()).toBe(true);
 });
 
-test('the conversation is the history: a line brings its view back where it was left, and nothing is added or removed', async ({ page }) => {
+test('the conversation is the history: a line and what was typed bring the film back to the middle, and nothing is added or removed', async ({ page }) => {
   const line = (text: string) => talk(page).getByRole('button', { name: text, exact: true });
   await ask(page, 'Gladiator');
   await ask(page, 'funnier');
   await expect(answer(page)).toContainText('Moved toward funnier.');
   const moved = await at(page);
   await page.mouse.wheel(0, -200);
+  await expect.poll(() => at(page)).not.toBe(moved);
   const left = await at(page);
   await ask(page, 'Jaws');
   await expect(line('Films like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
-  await line('Films like ‘Gladiator’.').click();
+  // The browser's Back still leads to where a view was left.
+  await page.goBack();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   expect(await at(page)).toBe(left);
+  await page.goForward();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
+  await line('Films like ‘Gladiator’.').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  expect(await at(page)).toBe('0.000,0.000');
+  await line('Films like ‘Jaws’.').click();
+  const said = (text: string) => page.locator('.said').getByText(text, { exact: true });
+  await said('Gladiator').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  expect(await at(page)).toBe('0.000,0.000');
+  await expect(said('Gladiator')).toHaveCSS('cursor', 'pointer');
+  const middle = await at(page);
   // The arrow keys go on moving the view.
   await page.keyboard.press('ArrowDown');
-  expect(await at(page)).not.toBe(left);
+  expect(await at(page)).not.toBe(middle);
   await expect(line('Films like ‘Gladiator’.')).toHaveAttribute('aria-current', 'true');
   await expect(talk(page).locator('[aria-current]')).toHaveCount(1);
   // Only that line is white, the latest one is not.
@@ -132,6 +146,33 @@ test('the conversation is the history: a line brings its view back where it was 
   await expect(line('Films like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
   await line('Films like ‘Gladiator’.').click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+});
+
+test('a mood comes back where it first opened, a person on the name, and a message that opened no view is plain text', async ({ page }) => {
+  const said = (text: string) => page.locator('.said').getByText(text, { exact: true });
+  await ask(page, 'a tired evening');
+  const first = await at(page);
+  expect(first).not.toBe('0.000,0.000');
+  await page.keyboard.press('ArrowRight');
+  await ask(page, 'Bill Murray');
+  await page.keyboard.press('ArrowRight');
+  await said('a tired evening').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'a tired evening');
+  expect(await at(page)).toBe(first);
+  await said('Bill Murray').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Bill Murray');
+  expect(await at(page)).toBe('0.000,0.000');
+  await ask(page, 'help');
+  await said('help').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Bill Murray');
+  await expect(said('help')).not.toHaveCSS('cursor', 'pointer');
+  // One stop for the keyboard in each exchange.
+  await expect(page.locator('.turn').first().getByRole('button')).toHaveCount(1);
+  // Undone, it leads nowhere any more.
+  await ask(page, 'funnier');
+  await expect(said('funnier')).toHaveCSS('cursor', 'pointer');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(said('funnier')).not.toHaveCSS('cursor', 'pointer');
 });
 
 test('a view opened from a card gets a line without a bubble, keeps the panel as it is, and can be undone', async ({ page }) => {

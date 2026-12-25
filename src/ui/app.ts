@@ -109,11 +109,12 @@ export async function startApp(body: HTMLElement) {
       const from = state.pan;
       const was = steps.at;
       const { spec } = state.map;
+      const { start } = steps.current;
       carryOut(move);
       return () => {
         if (steps.at === was) {
           if (sameSpec(spec, state.map.spec)) return canvas.moveTo(from);
-          steps.replace(spec, from);
+          steps.replace(spec, from, start);
           return show();
         }
         steps.undo();
@@ -121,7 +122,11 @@ export async function startApp(body: HTMLElement) {
       };
     },
     here: () => steps.at,
-    goTo,
+    // Its film or its name in the middle. A kind's or a mood's films may lie far from its name, so there it is where the view first opened.
+    goTo: (at, pan) => {
+      const { spec: { anchor }, start } = steps.places[at];
+      goTo(at, pan ?? (anchor.kind === 'group' && anchor.of !== 'person' ? start : { x: 0, y: 0 }));
+    },
     back,
     suggest: panel.suggest,
     talking: panel.talking,
@@ -177,7 +182,7 @@ export async function startApp(body: HTMLElement) {
     // The trail grows first: where the view opens depends on what it covers.
     bar.show(steps.places, steps.at);
     canvas.measure();
-    if (!pan) steps.go(steps.at, opening(buildMap(spec, films), canvas.clear));
+    if (!pan) steps.open(opening(buildMap(spec, films), canvas.clear));
     if (!again) remember();
     show();
   }

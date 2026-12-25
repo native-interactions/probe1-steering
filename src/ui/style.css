@@ -660,6 +660,15 @@ button.tile:hover .title,
   background: rgb(255 255 255 / 0.16);
 }
 
+/* What was typed leads back to its view, like the line under it. */
+.leads .said {
+  cursor: pointer;
+}
+
+.leads .said:hover {
+  background: rgb(255 255 255 / 0.26);
+}
+
 /* Only the line of the view that is shown is white. */
 .turn:not(.now) {
   color: #b0b0b0;

@@ -48,7 +48,7 @@ export interface PromptHooks {
   act: (move: Move) => () => void;
   /** Which place of the visit is shown. */
   here: () => number;
-  /** Brings a view of the visit back, where it was left or at a given place in it. */
+  /** Brings a view of the visit back, with what it is about in the middle or at a given place in it. */
   goTo: (at: number, pan?: Pos) => void;
   /** One view back. False on the first one. */
   back: () => boolean;
@@ -117,8 +117,15 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     return h('p', {}, button);
   }
 
+  // What was typed leads back like the answer to it. For the keyboard and when read out the two are one button, the answer.
+  el.addEventListener('click', (e) => {
+    const said = (e.target as Element).closest('.said');
+    said?.closest('.turn')!.querySelector<HTMLElement>('.done')?.click();
+  });
+
   /** Marks the line of the view that is shown: the latest one that opened it. */
   function mark() {
+    for (const turn of el.querySelectorAll('.turn')) turn.classList.toggle('leads', turn.querySelector('.done') !== null);
     const now = [...el.querySelectorAll<HTMLElement>(`[data-view="${here()}"]`)].at(-1);
     for (const node of el.querySelectorAll('.done')) {
       if (node === now) node.setAttribute('aria-current', 'true');
@@ -174,6 +181,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
       reply(line(over));
       last = '';
       undo();
+      mark();
       suggest(suggestions());
       focusField();
     });

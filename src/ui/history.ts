@@ -7,6 +7,8 @@ export const stepLabel = (spec: MapSpec, films: Film[]) =>
 export interface Place {
   spec: MapSpec;
   pan: Pos;
+  /** Where the view first opened. */
+  start: Pos;
   /** The place this map was built from, -1 for Home. */
   from: number;
   /** Taken back with Undo: out of the trail, and there again when the browser's Forward leads to it. */
@@ -15,7 +17,7 @@ export interface Place {
 
 /** Every map of the visit, in the order they were built. The first is Home. */
 export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { places: Place[]; at: number }) {
-  const places: Place[] = kept?.places ?? [{ spec: home, pan: { x: 0, y: 0 }, from: -1 }];
+  const places: Place[] = kept?.places ?? [{ spec: home, pan: { x: 0, y: 0 }, start: { x: 0, y: 0 }, from: -1 }];
   let at = kept?.at ?? 0;
   /** The map being left keeps its position. */
   const leave = () => {
@@ -35,11 +37,15 @@ export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { pla
     /** A new map, built from the current one. */
     push(spec: MapSpec, pan: Pos = { x: 0, y: 0 }) {
       leave();
-      at = places.push({ spec, pan, from: at }) - 1;
+      at = places.push({ spec, pan, start: pan, from: at }) - 1;
+    },
+    /** The current map opens here. */
+    open(pan: Pos) {
+      places[at] = { ...places[at], pan, start: pan };
     },
     /** Another map in the place of the current one, which keeps where it came from. */
-    replace(spec: MapSpec, pan: Pos = { x: 0, y: 0 }) {
-      places[at] = { ...places[at], spec, pan };
+    replace(spec: MapSpec, pan: Pos = { x: 0, y: 0 }, start = pan) {
+      places[at] = { ...places[at], spec, pan, start };
     },
     /** To a map that is there already, where it was left or at a given place in it. Nothing is dropped. */
     go(i: number, pan?: Pos) {
