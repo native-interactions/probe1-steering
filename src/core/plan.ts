@@ -126,3 +126,5 @@ export function plan(reading: Reading, map: FilmMap, at: Pos, films: Film[]): Mo
 }
 
 export const sameSpec = (a: MapSpec, b: MapSpec) => JSON.stringify(a) === JSON.stringify(b);
+/** The same directions around the same middle, however often each was asked: the two views have one name. */
+export const sameName = (a: MapSpec, b: MapSpec) => sameSpec({ ...a, nudges: once(a.nudges) }, { ...b, nudges: once(b.nudges) });

@@ -37,6 +37,10 @@ export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { pla
       leave();
       at = places.push({ spec, pan, from: at }) - 1;
     },
+    /** Another map in the place of the current one, which keeps where it came from. */
+    replace(spec: MapSpec, pan: Pos = { x: 0, y: 0 }) {
+      places[at] = { ...places[at], spec, pan };
+    },
     /** To a map that is there already, where it was left or at a given place in it. Nothing is dropped. */
     go(i: number, pan?: Pos) {
       leave();

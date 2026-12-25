@@ -79,6 +79,44 @@ test('what was undone leaves the trail, and Forward brings it back', async ({ pa
   await expect(maps(page)).toHaveCount(3);
 });
 
+test('a direction asked again takes the place of the step before, and Undo goes back one step', async ({ page }) => {
+  const lines = () => page.locator('.answer p').allTextContents();
+  const films = () => page.locator('button.tile:not([inert])').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.film).sort().join());
+  await ask(page, 'Notting Hill');
+  await ask(page, 'darker');
+  await page.keyboard.press('ArrowRight');
+  const once = { at: await at(page), films: await films(), lines: await lines() };
+  await ask(page, 'darker');
+  await expect(maps(page)).toHaveCount(3);
+  expect(await films()).not.toBe(once.films);
+  expect(await lines()).toEqual(once.lines);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(maps(page)).toHaveCount(3);
+  expect(await films()).toBe(once.films);
+  expect(await at(page)).toBe(once.at);
+  expect(await lines()).toEqual([...once.lines, 'Films like ‘Notting Hill’, but darker. Undone.']);
+  await expect(page.locator('.done[aria-current]')).toHaveText('Films like ‘Notting Hill’, but darker.');
+  // The browser's Back leads to the view before, not to the same name again.
+  await ask(page, 'darker');
+  await page.reload();
+  await expect(maps(page)).toHaveCount(3);
+  await page.goBack();
+  await expect(map(page, 'Notting Hill')).toHaveAttribute('aria-current', 'true');
+});
+
+test('the same move again leaves one line, and so does looking again after it', async ({ page }) => {
+  await ask(page, 'Bill Murray');
+  for (let i = 0; i < 12; i++) {
+    await ask(page, 'funnier');
+    // Only lines that lead somewhere are steps.
+    const all = await page.locator('.done').allTextContents();
+    expect(new Set(all).size, all.join(' | ')).toBe(all.length);
+    const names = await maps(page).evaluateAll((views) => views.map((v) => v.getAttribute('aria-label')));
+    expect(new Set(names).size).toBe(names.length);
+  }
+  await expect(map(page, 'Bill Murray, funnier')).toHaveAttribute('aria-current', 'true');
+});
+
 test('a visit that does not fit the films any more is left behind', async ({ page }) => {
   await ask(page, 'Gladiator');
   await page.addInitScript(() => sessionStorage.setItem('probe1-visit', '{"places":[{"spec":{"anchor":{"kind":"film","id":"gone"},"nudges":[]},"pan":{"x":0,"y":0},"from":-1}],"at":0,"turns":[]}'));

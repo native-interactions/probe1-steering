@@ -151,13 +151,26 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
   function finish(move: Move, prompt: string, text: string) {
     // Empty from here on: another view settles what is still open.
     answer!.replaceChildren();
+    const was = here();
+    const { map } = state;
     const undo = act(move);
+    // A direction asked again takes the place of the step before: of all lines of a view that was replaced, or of the same move just before.
+    const replaced = here() === was && state.map !== map;
+    const before = [...turns];
+    const gone = before.flatMap((t, i) => {
+      const node = el.children[i];
+      return t.at === was && here() === was && (replaced || (i === before.length - 1 && t.text === text && t.pan)) ? [{ t, node, next: node.nextSibling }] : [];
+    });
+    for (const { t, node } of gone) {
+      turns.splice(turns.indexOf(t), 1);
+      node.remove();
+    }
     const button = h('button', { type: 'button', class: 'pill undo' }, icon('undo', 12), 'Undo');
     button.addEventListener('click', () => {
       settle();
-      turns.pop();
       const over = `${text} Undone.`;
-      turns.push({ said: prompt, text: over });
+      turns.splice(0, turns.length, ...before, { said: prompt, text: over });
+      for (const { node, next } of gone.reverse()) el.insertBefore(node, next);
       reply(line(over));
       last = '';
       undo();

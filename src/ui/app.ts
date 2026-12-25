@@ -1,5 +1,5 @@
 import { buildMap, opening } from '../core/map';
-import { isSpent, sameNudge, sameSpec, toGroup } from '../core/plan';
+import { isSpent, sameName, sameNudge, sameSpec, toGroup } from '../core/plan';
 import { filmsWith } from '../core/search';
 import type { Film, MapSpec, Move, Pos } from '../core/types';
 import { createBar } from './bar';
@@ -108,9 +108,14 @@ export async function startApp(body: HTMLElement) {
     act: (move) => {
       const from = state.pan;
       const was = steps.at;
+      const { spec } = state.map;
       carryOut(move);
       return () => {
-        if (steps.at === was) return canvas.moveTo(from);
+        if (steps.at === was) {
+          if (sameSpec(spec, state.map.spec)) return canvas.moveTo(from);
+          steps.replace(spec, from);
+          return show();
+        }
         steps.undo();
         history.back();
       };
@@ -165,11 +170,14 @@ export async function startApp(body: HTMLElement) {
     // What is shown already only comes back to the middle.
     if (sameSpec(spec, state.map.spec)) return canvas.moveTo(pan ?? { x: 0, y: 0 });
     prompt.settle();
-    steps.push(spec, pan);
+    // A direction asked again takes the place of the step before, or two steps would look the same.
+    const again = sameName(spec, state.map.spec);
+    if (again) steps.replace(spec, pan);
+    else steps.push(spec, pan);
     // The trail grows first: where the view opens depends on what it covers.
     bar.show(steps.places, steps.at);
     if (!pan) steps.go(steps.at, opening(buildMap(spec, films), canvas.clear));
-    remember();
+    if (!again) remember();
     show();
   }
   function carryOut(move: Move) {
