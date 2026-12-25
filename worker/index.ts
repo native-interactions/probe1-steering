@@ -1,5 +1,6 @@
 import catalogue from '../public/data/films.json';
 import type { Film } from '../src/core/types';
+import { hints } from './hints';
 import { instructions, question } from './instructions';
 import { SHAPE, toReading } from './reading';
 
@@ -46,12 +47,13 @@ export default {
     if (count >= Number(env.DAILY_LIMIT)) return say(429, { error: 'day is used up' });
     await env.COUNT.put(day, String(count + 1), { expirationTtl: 172800 });
 
+    const last = field('last', 400);
     let result: unknown;
     try {
       result = await env.AI.run(env.MODEL, {
         messages: [
           { role: 'system', content: system },
-          { role: 'user', content: question(prompt, field('anchor', 80), field('middle', 80), field('last', 400)) },
+          { role: 'user', content: question(prompt, field('anchor', 80), field('middle', 80), last, hints(prompt, last, films)) },
         ],
         // Thinking first made answers take 10 to 30 seconds and run out of room.
         chat_template_kwargs: { enable_thinking: false },
