@@ -262,6 +262,12 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return !glass.some((r) => x - box.w / 2 < r.right && x + box.w / 2 > r.left && y - box.h / 2 < r.bottom && y + box.h / 2 > r.top);
   }
 
+  /** Whether a place can be seen: clear of them, and at least a quarter of the way into the window. */
+  const visible = (at: Pos, pan?: Pos) => {
+    const box = offsetBox(at, pan);
+    return Math.abs(box.x) - box.w / 4 < area.width / 2 && Math.abs(box.y) - box.h / 4 < area.height / 2 && clear(at, pan);
+  };
+
   /** At the window's edge, on the way to the middle of the view, clear of the labels, the panel and the trail. */
   function point() {
     // At Home nothing is what the view is about.
@@ -406,6 +412,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       if (anchor.ids.includes(film.id)) {
         button.classList.add('marked');
         button.append(h('span', { class: 'own' }, anchor.label));
+        // The mark is read out too.
+        button.setAttribute('aria-label', `${film.title}, ${film.year}, ${anchor.label}`);
       } else button.classList.add('dim');
     }
     button.addEventListener('click', () => {
@@ -691,5 +699,5 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return node && box && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight ? node : null;
   }
 
-  return { el, build, repaint, measure, keepClear, moveTo, focusView, tileOf, clear };
+  return { el, build, repaint, measure, keepClear, moveTo, focusView, tileOf, visible };
 }

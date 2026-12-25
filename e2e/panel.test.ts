@@ -442,6 +442,21 @@ test('in a small window the chat makes room once a view has opened, and stays fo
   await expect(page.locator('#canvas :focus')).toHaveCount(1);
 });
 
+test('in a small window a mood opens with at most a quarter of what can be seen empty', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 740 });
+  await ask(page, 'a tired evening');
+  await expect(page.locator('.panel')).not.toHaveClass(/active/);
+  await page.waitForTimeout(700);
+  const inside = (what: string) => page.locator(what).evaluateAll((nodes) => nodes.filter((n) => {
+    const r = n.getBoundingClientRect();
+    const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+    return n.checkVisibility() && x > 0 && x < innerWidth && y > 43 && y < innerHeight;
+  }).length);
+  const [films, empty] = [await inside('.tile[data-film]:not([inert])'), await inside('.empty')];
+  expect(films).toBeGreaterThan(10);
+  expect(empty / (films + empty)).toBeLessThanOrEqual(0.25);
+});
+
 test('from 1,100 on the chat stays open when a view opens', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 755 });
   await ask(page, 'Gladiator');

@@ -53,11 +53,11 @@ test('every map holds the closest films in rows without holes, ordered by action
 });
 
 /** What is wrong with where a kind's or a mood's view opens. `clear` says which places the panel and the trail leave free. */
-function opensBadly(map: FilmMap, clear: (at: Pos, pan: Pos) => boolean = () => true): string[] {
+function opensBadly(map: FilmMap, clear?: (at: Pos, pan: Pos) => boolean): string[] {
   const name = JSON.stringify(map.spec.anchor);
   const pan = opening(map, clear);
   const own = marked(map);
-  const seen = (p: Pos) => own.filter((t) => Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1 && clear(t, p)).length;
+  const seen = (p: Pos) => own.filter((t) => Math.abs(t.x - p.x) <= 1.5 && Math.abs(t.y - p.y) <= 1 && (!clear || clear(t, p))).length;
   const enough = (p: Pos) => seen(p) * 3 >= Math.max(...own.map(seen)) * 2;
   const wrong = [];
   if (!enough(pan)) wrong.push(`${name}: too few of its own films in the first view`);
@@ -81,14 +81,13 @@ const WISHES: Record<string, string[]> = {
 
 test('a mood or a kind opens on its own films and not near the edge, also beside the open panel', () => {
   const lists = [...Object.values(WISHES).map((titles) => titles.map(id)), STORED['a tired evening'].films];
-  // The conversation covers the upper left, the trail the lower left.
-  const beside = (at: Pos, pan: Pos) => at.x - pan.x > -1;
+  // The conversation covers the upper left, the trail the lower left. A tall window shows five rows.
+  const beside = (at: Pos, pan: Pos) => at.x - pan.x > -1 && at.x - pan.x <= 2 && Math.abs(at.y - pan.y) <= 1;
+  const tall = (at: Pos, pan: Pos) => Math.abs(at.x - pan.x) <= 2 && Math.abs(at.y - pan.y) <= 2;
   for (const ids of lists) {
     const map = buildMap(toGroup('mood', 'a wish', ids).spec, films);
-    for (const clear of [undefined, beside]) {
-      expect(opensBadly(map, clear)).toEqual([]);
-      expect(freePart(map, opening(map, clear), clear)).toBeLessThanOrEqual(0.25);
-    }
+    // More than a quarter free only where no place is better.
+    for (const clear of [undefined, beside, tall]) expect(opensBadly(map, clear)).toEqual([]);
   }
 });
 

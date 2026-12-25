@@ -215,13 +215,9 @@ export async function startApp(body: HTMLElement) {
   }
   /** In a small window the conversation covers a good part of the films, so it hides once a view has opened. Not while a guess waits or something is being typed. */
   const makeRoom = () => {
-    if (!matchMedia('(max-width: 1099px)').matches) return;
-    // After the click that opened the view, because a click on the panel makes it large.
-    setTimeout(() => {
-      if (prompt.busy || panel.typing) return;
-      if (prompt.el.contains(document.activeElement)) canvas.focusView();
-      panel.rest();
-    });
+    if (!matchMedia('(max-width: 1099px)').matches || prompt.busy || panel.typing) return;
+    if (prompt.el.contains(document.activeElement)) canvas.focusView();
+    panel.rest();
   };
   function goTo(i: number, pan?: Pos) {
     if (i === steps.at) return canvas.moveTo(pan ?? { x: 0, y: 0 });
@@ -229,7 +225,8 @@ export async function startApp(body: HTMLElement) {
     steps.go(i, pan);
     remember();
     show();
-    makeRoom();
+    // After the click that opened the view, because a click on the panel makes it large.
+    setTimeout(makeRoom);
   }
   /** From a message or the trail: its film or its name in the middle. A kind's or a mood's films may lie far from its name, so there it is where the view first opened. */
   function lead(i: number, pan?: Pos) {
@@ -249,13 +246,14 @@ export async function startApp(body: HTMLElement) {
     const again = sameName(spec, state.map.spec);
     if (again) steps.replace(spec, pan);
     else steps.push(spec, pan);
-    // The trail grows first: where the view opens depends on what it covers.
+    // The chat makes room and the trail grows first: where the view opens depends on what they cover.
+    makeRoom();
     bar.show(steps.places, steps.at);
     canvas.measure();
-    if (!pan) steps.open(opening(buildMap(spec, films), canvas.clear));
+    if (!pan) steps.open(opening(buildMap(spec, films), canvas.visible));
     if (!again) remember();
     show();
-    makeRoom();
+    setTimeout(makeRoom);
   }
   function carryOut(move: Move) {
     if (move.do === 'pan') canvas.moveTo(move.to);

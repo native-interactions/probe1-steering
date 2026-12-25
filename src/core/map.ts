@@ -183,10 +183,13 @@ export function freePlaces(map: FilmMap): (Pos & { ring: number })[] {
   return places;
 }
 
-/** Which part of the places in the window, five in the middle row and four above and below, holds no film. */
-export function freePart(map: FilmMap, pan: Pos, clear: (at: Pos, pan: Pos) => boolean = () => true): number {
-  const places = [-1, 0, 1]
-    .flatMap((y) => [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].map((x) => ({ x: pan.x + x, y: pan.y + y })))
+/** What a window shows without a panel: five places in the middle row, four above and four below. */
+const inView = (at: Pos, pan: Pos) => Math.abs(at.x - pan.x) <= 2 && Math.abs(at.y - pan.y) <= 1;
+
+/** Which part of the places that can be seen holds no film. */
+export function freePart(map: FilmMap, pan: Pos, clear: (at: Pos, pan: Pos) => boolean = inView): number {
+  const places = [-3, -2, -1, 0, 1, 2, 3]
+    .flatMap((y) => [-3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3].map((x) => ({ x: pan.x + x, y: pan.y + y })))
     .filter((p) => Number.isInteger(p.x + p.y / 2) && clear(p, pan));
   // The name holds the middle of a person's, a kind's or a mood's map.
   const taken = (p: Pos) => (!p.x && !p.y) || map.tiles.some((t) => t.x === p.x && t.y === p.y);
@@ -197,10 +200,10 @@ export function freePart(map: FilmMap, pan: Pos, clear: (at: Pos, pan: Pos) => b
  * Where a view opens: on its middle, or on the film beside it when almost all films lie to one side.
  * A kind's or a mood's films lie where their comedy and action put them. So it opens on one of them, with at least two thirds as many
  * of them in the first view as the best place has, and with the fewest free places there. If more than a quarter would still be free, on any film.
- * `clear` says whether a place is free of the panel and the trail when the view stands at `pan`.
+ * `clear` says whether a place can be seen, in the window and free of the panel and the trail, when the view stands at `pan`.
  * A person's name tile leads to each film, so there the name is enough.
  */
-export function opening(map: FilmMap, clear: (at: Pos, pan: Pos) => boolean = () => true): Pos {
+export function opening(map: FilmMap, clear: (at: Pos, pan: Pos) => boolean = inView): Pos {
   const { tiles, spec: { anchor } } = map;
   if (anchor.kind === 'group' && anchor.of !== 'person') {
     const own = marked(map);
@@ -209,8 +212,9 @@ export function opening(map: FilmMap, clear: (at: Pos, pan: Pos) => boolean = ()
     const most = Math.max(...own.map(count));
     const best = (from: Tile[]) =>
       from
-        .map((t) => ({ x: t.x, y: t.y, n: count(t), free: freePart(map, t, clear) }))
+        .map((t) => ({ x: t.x, y: t.y, n: count(t) }))
         .filter((p) => p.n * 3 >= most * 2)
+        .map((p) => ({ ...p, free: freePart(map, p, clear) }))
         .sort((a, b) => a.free - b.free || b.n - a.n || radius(a) - radius(b))[0];
     const place = best(own);
     const { x, y } = place.free > 0.25 ? best(tiles) : place;
