@@ -469,7 +469,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
 
   addEventListener('keydown', (e) => {
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('textarea, .talk, dialog') || !shown()) return;
+    if (!dir || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('textarea, dialog') || (e.target as Element).matches('.talk') || !shown()) return;
     e.preventDefault();
     const at = aim ?? state.pan;
     const [dx, dy] = dir;

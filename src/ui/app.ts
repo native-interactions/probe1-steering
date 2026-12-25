@@ -35,18 +35,20 @@ export async function startApp(body: HTMLElement) {
   const steps = createHistory(startSpec, () => state.pan, kept ?? undefined);
   const saved = new Set<string>();
 
-  const around = (film: Film) => visit({ anchor: { kind: 'film', id: film.id }, nudges: [] });
+  /** Opens a view without typing. It gets a line in the conversation like any other. */
+  function open(spec: MapSpec, pan?: Pos) {
+    if (sameSpec(spec, state.map.spec)) middle();
+    else prompt.opened({ do: 'map', spec, pan });
+    canvas.focusView();
+  }
+  const around = (film: Film) => open({ anchor: { kind: 'film', id: film.id }, nudges: [] });
 
   const canvas = createCanvas(state, films, {
-    newMap: (film) => {
-      around(film);
-      canvas.focusView();
-    },
+    newMap: around,
     openFilm: (film) => card.open(film),
     removeNudge: (nudge) => {
       const { spec } = state.map;
-      visit({ ...spec, nudges: spec.nudges.filter((n) => !sameNudge(n, nudge)) }, state.pan);
-      canvas.focusView();
+      open({ ...spec, nudges: spec.nudges.filter((n) => !sameNudge(n, nudge)) }, state.pan);
     },
     // After about a screen of dragging with nothing pending the panel makes room.
     dragged: (px) => {
@@ -67,23 +69,14 @@ export async function startApp(body: HTMLElement) {
       const { anchor, nudges } = state.map.spec;
       return nudges.length > 0 || anchor.kind !== 'film' || anchor.id !== film.id;
     },
-    moreLike: (film) => {
-      around(film);
-      canvas.focusView();
-    },
-    person: (name) => {
-      visit(toGroup('person', name, filmsWith(name, films).map((f) => f.id), films).spec);
-      canvas.focusView();
-    },
+    moreLike: around,
+    person: (name) => open(toGroup('person', name, filmsWith(name, films).map((f) => f.id), films).spec),
     scale: (scale, film) => {
       const { anchor } = state.map.spec;
       // The film the view is built around keeps the directions it already has.
       const from = anchor.kind === 'film' && anchor.id === film.id ? state.map : buildMap({ anchor: { kind: 'film', id: film.id }, nudges: [] }, films);
       if (isSpent({ scale, dir: 1 }, from, films)) return null;
-      return () => {
-        visit({ ...from.spec, nudges: [...from.spec.nudges, { scale, dir: 1 }] });
-        canvas.focusView();
-      };
+      return () => open({ ...from.spec, nudges: [...from.spec.nudges, { scale, dir: 1 }] });
     },
   });
 
@@ -122,6 +115,8 @@ export async function startApp(body: HTMLElement) {
         history.back();
       };
     },
+    here: () => steps.at,
+    goTo,
     back,
     suggest: panel.suggest,
     talking: panel.talking,
@@ -144,6 +139,7 @@ export async function startApp(body: HTMLElement) {
     canvas.build();
     panel.show(steps.at ? stepLabel(spec, films) : 'Home', !steps.at);
     bar.show(steps.places, steps.at);
+    prompt.mark();
     panel.suggest(!steps.at && !turns.length ? EXAMPLES : suggestions(state, films));
     keep();
   }
@@ -153,10 +149,10 @@ export async function startApp(body: HTMLElement) {
   }
   /** Each view is a step in the browser's history, held in its state and kept out of the address. */
   const remember = () => history.pushState({ at: steps.at }, '');
-  function goTo(i: number) {
-    if (i === steps.at) return middle();
+  function goTo(i: number, pan?: Pos) {
+    if (i === steps.at) return canvas.moveTo(pan ?? { x: 0, y: 0 });
     prompt.settle();
-    steps.go(i);
+    steps.go(i, pan);
     remember();
     show();
   }
@@ -200,7 +196,6 @@ export async function startApp(body: HTMLElement) {
   history.replaceState({ at: steps.at }, '');
   show();
   if (turns.length) {
-    panel.talking();
-    panel.rest();
+    panel.talking(false);
   }
 }

@@ -32,8 +32,13 @@ function toReading(answer: unknown): Reading {
 
 /** One exchange that is over, as it is kept for the visit. */
 export interface Turn {
+  /** What was typed. Empty when a view was opened without typing. */
   said: string;
   text: string;
+  /** Which place of the visit the line leads back to. Without it the line is plain text. */
+  at?: number;
+  /** Where in that view, after a direction that only moved. */
+  pan?: Pos;
 }
 
 export interface PromptHooks {
@@ -41,11 +46,15 @@ export interface PromptHooks {
   state: { map: FilmMap; pan: Pos };
   /** Carries a move out and returns the way back to exactly where the visitor was. */
   act: (move: Move) => () => void;
+  /** Which place of the visit is shown. */
+  here: () => number;
+  /** Brings a view of the visit back, where it was left or at a given place in it. */
+  goTo: (at: number, pan?: Pos) => void;
   /** One view back. False on the first one. */
   back: () => boolean;
   suggest: (words: string[]) => void;
-  /** The conversation has begun or goes on. */
-  talking: () => void;
+  /** The conversation has begun or goes on. Without `open` the panel stays as large as it is. */
+  talking: (open: boolean) => void;
   focusField: () => void;
   focusView: () => void;
   /** The model cannot be asked: titles and names are what works. */
@@ -54,7 +63,7 @@ export interface PromptHooks {
 }
 
 /** The conversation: what was typed, and what came of it. Sure readings act at once and can be undone, guesses wait for a yes. */
-export function createPrompt({ films, state, act, back, suggest, talking, focusField, focusView, resting, turns }: PromptHooks) {
+export function createPrompt({ films, state, act, here, goTo, back, suggest, talking, focusField, focusView, resting, turns }: PromptHooks) {
   // Always in the page, so that what appears in it is read out.
   const el = h('div', { class: 'talk', role: 'log', 'aria-label': 'Conversation', 'aria-live': 'polite', tabindex: '-1' });
   let request: AbortController | null = null;
@@ -79,11 +88,13 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
     for (const node of el.querySelectorAll('.waiting')) node.closest('.turn')!.remove();
   }
 
+  const turnOf = (said: string, content: HTMLElement) => h('div', { class: 'turn' }, ...(said ? [h('p', { class: 'said' }, said)] : []), content);
+
   function begin(said: string) {
     settle();
     answer = h('div', { class: 'answer' });
-    el.append(h('div', { class: 'turn' }, h('p', { class: 'said' }, said), answer));
-    talking();
+    el.append(turnOf(said, answer));
+    talking(Boolean(said));
     el.scrollTop = el.scrollHeight;
   }
 
@@ -92,6 +103,26 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
     el.scrollTop = el.scrollHeight;
   }
   const line = (text: string) => h('p', {}, text);
+
+  /** The conversation is also the history: a done line leads back to its view. */
+  function doneLine({ text, at, pan }: Turn) {
+    if (at === undefined) return line(text);
+    const button = h('button', { type: 'button', class: 'done' }, text);
+    if (!pan) button.dataset.view = String(at);
+    button.addEventListener('click', () => goTo(at, pan));
+    return h('p', {}, button);
+  }
+
+  /** Marks the line of the view that is shown: the latest one that opened it. */
+  function mark() {
+    const now = [...el.querySelectorAll<HTMLElement>(`[data-view="${here()}"]`)].at(-1);
+    for (const node of el.querySelectorAll('.done')) {
+      if (node === now) node.setAttribute('aria-current', 'true');
+      else node.removeAttribute('aria-current');
+      node.closest('.turn')!.classList.toggle('now', node === now);
+    }
+    now?.scrollIntoView({ block: 'nearest' });
+  }
 
   function note(prompt: string, text: string, next: string[]) {
     reply(line(text));
@@ -103,7 +134,17 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
     const before = state.map;
     const move = plan(reading, before, state.pan, films);
     if (!move) return note(prompt, say.stuck(reading.nudges), suggestions());
-    const text = say.done(reading, move, before, films, typed);
+    finish(move, prompt, say.done(reading, move, before, films, typed));
+    last = `"${prompt}" was read as: ${reading.kind === 'nudge' ? turns.at(-1)!.text : `${reading.kind} ${reading.label}${reading.kind === 'film' ? ` (${films.find((f) => f.id === reading.films[0])!.year})` : ''}`}`;
+    // Films that share the title, or whose titles go on after it.
+    suggest([...(reading.kind === 'film' ? known(reading).slice(1, 3).map(named) : []), ...suggestions()].slice(0, 4));
+    // Directions are typed one after the other, so the cursor stays. After anything else the new middle is what matters.
+    if (move.do === 'pan') focusField();
+    else focusView();
+  }
+
+  /** Carries the move out and writes the done line with its Undo. */
+  function finish(move: Move, prompt: string, text: string) {
     // Empty from here on: another view settles what is still open.
     answer!.replaceChildren();
     const undo = act(move);
@@ -119,14 +160,18 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
       suggest(suggestions());
       focusField();
     });
-    reply(h('p', {}, `${text} `, button));
-    turns.push({ said: prompt, text });
-    last = `"${prompt}" was read as: ${reading.kind === 'nudge' ? text : `${reading.kind} ${reading.label}${reading.kind === 'film' ? ` (${films.find((f) => f.id === reading.films[0])!.year})` : ''}`}`;
-    // Films that share the title, or whose titles go on after it.
-    suggest([...(reading.kind === 'film' ? known(reading).slice(1, 3).map(named) : []), ...suggestions()].slice(0, 4));
-    // Directions are typed one after the other, so the cursor stays. After anything else the new middle is what matters.
-    if (move.do === 'pan') focusField();
-    else focusView();
+    const turn: Turn = { said: prompt, text, at: here(), ...(move.do === 'pan' && { pan: move.to }) };
+    turns.push(turn);
+    reply(doneLine(turn), button);
+    mark();
+    el.scrollTop = el.scrollHeight;
+  }
+
+  /** A view that was opened without typing, from a card, an end tile or the tag, gets its line too. */
+  function opened(move: Extract<Move, { do: 'map' }>) {
+    begin('');
+    finish(move, '', say.view(move.spec, films));
+    last = '';
   }
 
   function confirm(reading: Reading, prompt: string) {
@@ -134,8 +179,7 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
     carryOut({ ...reading, sure: true }, prompt, true);
   }
 
-  /** `aside` says that the model could not be asked. */
-  function wait(reading: Reading, prompt: string, aside: string) {
+  function wait(reading: Reading, prompt: string) {
     pending = reading;
     const button = (text: string, kind: string, chosen: Reading) => {
       const node = h('button', { type: 'button', class: `pill ${kind}` }, text);
@@ -146,19 +190,19 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
       return node;
     };
     const ids = reading.kind === 'film' ? known(reading) : [];
-    const others = ids.slice(1, 4).map((id) => button(`Or ‘${named(id)}’`, 'other', { ...reading, label: named(id), films: [id, ...ids.filter((i) => i !== id)] }));
+    const others = ids.slice(1, 2).map((id) => button(`Or ‘${named(id)}’`, 'other', { ...reading, label: named(id), films: [id, ...ids.filter((i) => i !== id)] }));
     const yes = button('Yes, that one', 'yes', reading);
     const text = say.guess(reading, films);
     turns.push({ said: prompt, text });
     last = `"${prompt}" was read as a guess: ${reading.kind} ${reading.label}`;
     reply(
-      h('div', { class: 'guess-block' }, line(text), h('div', { class: 'choices' }, yes, ...others), h('p', { class: 'aside' }, aside || 'Or tell me what you meant.')),
+      h('div', { class: 'guess-block' }, line(text), h('div', { class: 'choices' }, yes, ...others), h('p', { class: 'aside' }, 'Or tell me what you meant.')),
     );
     suggest(suggestions().slice(0, 2));
     yes.focus({ preventScroll: true });
   }
 
-  function take(reading: Reading, prompt: string, typed: boolean, aside = '') {
+  function take(reading: Reading, prompt: string, typed: boolean) {
     const r = { ...reading, label: reading.label || prompt.slice(0, 60), films: known(reading) };
     if (r.kind === 'none' || (r.kind !== 'nudge' && !r.films.length)) {
       last = `"${prompt}" was not understood`;
@@ -168,7 +212,7 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
         : note(prompt, say.UNREADABLE, say.AFTER_NOTHING);
     }
     // Only a film or a name can be the wrong one. A kind, a mood or a direction shows what it is, and Undo is there.
-    if (!r.sure && (r.kind === 'film' || r.kind === 'person')) return wait(r, prompt, aside);
+    if (!r.sure && (r.kind === 'film' || r.kind === 'person')) return wait(r, prompt);
     carryOut(r, prompt, typed);
   }
 
@@ -209,7 +253,7 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
     const failed = (error: string) => {
       const text = say.failure(error);
       resting(error === 'day is used up');
-      if (plain) take(plain, prompt, true, text);
+      if (plain) take(plain, prompt, true);
       else note(prompt, text, say.WITHOUT_MODEL);
     };
     if (!RELAY) return failed('');
@@ -257,13 +301,15 @@ export function createPrompt({ films, state, act, back, suggest, talking, focusF
   });
 
   // What was said earlier in the visit.
-  el.append(...turns.map(({ said, text }) => h('div', { class: 'turn' }, h('p', { class: 'said' }, said), h('div', { class: 'answer' }, line(text)))));
+  el.append(...turns.map((turn) => turnOf(turn.said, h('div', { class: 'answer' }, doneLine(turn)))));
 
   return {
     el,
     submit,
     surprise,
     settle,
+    opened,
+    mark,
     get busy() {
       return Boolean(pending || request);
     },

@@ -1,4 +1,4 @@
-import { anchorLabel, nudgeWord, once, plan, readDirections, spent } from '../core/plan';
+import { nudgeWord, once, plan, readDirections, spent } from '../core/plan';
 import { sameTitle } from '../core/search';
 import type { Film, FilmMap, MapSpec, Move, Nudge, Pos, Reading } from '../core/types';
 
@@ -17,16 +17,23 @@ export function about({ anchor }: MapSpec, films: Film[]) {
   return anchor.of === 'person' ? `films with ${anchor.label}` : anchor.of === 'mood' ? `films for ${quote(anchor.label)}` : anchor.label;
 }
 
+/** The line for a view that was opened. */
+export function view(spec: MapSpec, films: Film[]): string {
+  const { anchor, nudges } = spec;
+  if (nudges.length) return `${capital(about(spec, films))}, but ${but(nudges)}.`;
+  if (anchor.kind === 'film') return `${capital(about(spec, films))}.`;
+  const n = anchor.ids.length;
+  if (anchor.of === 'person') return `${anchor.label}: ${n} ${n === 1 ? 'film' : 'films'} here, marked.`;
+  if (anchor.of === 'category') return `${capital(anchor.label)}: ${n} ${n === 1 ? 'example' : 'examples'} here, plus films with a similar feel.`;
+  return `For ${quote(anchor.label)}: ${n} ${n === 1 ? 'film' : 'films'} here.`;
+}
+
 /** The done line for something that was carried out. `typed` is true when the title itself was typed. */
 export function done(reading: Reading, move: Move, map: FilmMap, films: Film[], typed: boolean): string {
-  const n = reading.films.length;
-  if (reading.kind === 'person') return `${reading.label}: ${n} ${n === 1 ? 'film' : 'films'} here, marked.`;
-  if (reading.kind === 'category') return `${capital(reading.label)}: ${n} ${n === 1 ? 'example' : 'examples'} here, plus films with a similar feel.`;
-  if (reading.kind === 'mood') return `For ${quote(reading.label)}: ${n} ${n === 1 ? 'film' : 'films'} here.`;
+  if (move.do === 'pan') return `Moved toward ${words(reading.nudges)}.`;
   if (reading.kind === 'nudge') {
-    if (move.do === 'pan') return `Moved toward ${words(reading.nudges)}.`;
     const added = move.spec.nudges.slice(map.spec.nudges.length);
-    const line = `${about(move.spec, films)}, but ${but(added)}`;
+    const line = `${about(move.spec, films)}, but ${but(move.spec.nudges)}`;
     const seen = reading.nudges.filter((x) => !added.includes(x) && (x.scale === 'comedy' || x.scale === 'action'));
     const over = spent(reading.nudges, map, films);
     const visible = added.some((x) => x.scale === 'comedy' || x.scale === 'action');
@@ -36,8 +43,8 @@ export function done(reading: Reading, move: Move, map: FilmMap, films: Film[], 
       over.length ? `Nothing is left toward ${words(over)}.` : '',
     ].filter(Boolean).join(' ');
   }
-  const title = quote(titleOf(films.find((f) => f.id === reading.films[0])!, films));
-  return typed ? `Films like ${title}.` : `This sounds like ${title}.`;
+  if (reading.kind === 'film' && !typed) return `This sounds like ${quote(titleOf(films.find((f) => f.id === reading.films[0])!, films))}.`;
+  return view(move.spec, films);
 }
 
 export const stuck = (nudges: Nudge[]) => `Nothing is left toward ${words(nudges)} here.`;
@@ -65,8 +72,9 @@ export function suggestions({ map, pan }: { map: FilmMap; pan: Pos }, films: Fil
     const reading = readDirections(word)!;
     return !nudges.some((n) => n.scale === reading.nudges[0].scale) && plan(reading, map, pan, films);
   });
-  const film = films.find((f) => f.id === (anchor.kind === 'film' ? anchor.id : anchor.ids[0]))!;
-  const person = film.cast.find((name) => name !== anchorLabel(anchor, films) && films.some((f) => f !== film && f.cast.includes(name)));
+  // Someone from one of a person's or a mood's films would seem random.
+  const film = anchor.kind === 'film' && films.find((f) => f.id === anchor.id);
+  const person = film && film.cast.find((name) => films.some((f) => f !== film && f.cast.includes(name)));
   return [...directions.slice(0, 2), ...(person ? [person] : [])];
 }
 export const AFTER_NOTHING = ['Jaws', 'Bill Murray', 'a tired evening', 'darker'];

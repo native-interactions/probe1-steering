@@ -7,16 +7,16 @@ test.beforeEach(({ page }) => home(page));
 test('it opens small with the examples, and the first prompt makes it large', async ({ page }) => {
   await expect(page.locator(panel)).not.toHaveClass(/active/);
   await expect(page.locator('.try')).toBeVisible();
-  await expect(page.locator('.suggest button')).toHaveText(['Gladiator', 'assistant to a terrifying fashion boss', 'a tired evening']);
+  await expect(page.locator('.suggest button')).toHaveText(['Surprise me', 'Gladiator', 'assistant to a terrifying fashion boss', 'a tired evening']);
   const small = (await page.locator(panel).boundingBox())!;
   await suggestion(page, 'Gladiator').click();
   await expect(page.locator(panel)).toHaveClass(/active/);
   await expect(answer(page)).toContainText('Films like ‘Gladiator’.');
   await expect(page.locator('.said')).toHaveText(['Gladiator']);
   const large = (await page.locator(panel).boundingBox())!;
-  expect(large.width / small.width).toBeGreaterThan(1.35);
-  // It ends where the middle tile begins.
-  expect(Math.abs(large.x + large.width - (1280 - 380) / 2)).toBeLessThan(6);
+  // It only grows in height.
+  expect(large.width).toBe(small.width);
+  expect(large.height).toBeGreaterThan(small.height * 1.5);
 });
 
 test('the examples that need the model cost no reading', async ({ page }) => {
@@ -55,17 +55,102 @@ test('a pending guess keeps it open', async ({ page }) => {
   await expect(page.locator(panel)).toHaveClass(/active/);
 });
 
-test('Surprise me is a round button that says its name, and an exchange that can be undone', async ({ page }) => {
+test('Surprise me is the first suggestion in both states, and an exchange that can be undone', async ({ page }) => {
   await page.evaluate(() => (Math.random = () => 0));
   const die = page.getByRole('button', { name: 'Surprise me' });
-  await expect(die.locator('.tip')).toBeHidden();
-  await die.hover();
-  await expect(die.locator('.tip')).toBeVisible();
+  await expect(page.locator('.suggest button').first()).toHaveText('Surprise me');
   await die.click();
+  await expect(die).toHaveClass(/rolled/);
+  await expect(page.locator('.suggest button').first()).toHaveText('Surprise me');
   await expect(canvas(page)).not.toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(page.locator('.said')).toHaveText(['Surprise me']);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+});
+
+test('the arrow stands inside the field, and the words in the field fit', async ({ page }) => {
+  for (const width of [1440, 1280, 900]) {
+    await page.setViewportSize({ width, height: 773 });
+    await ask(page, 'Gladiator');
+    const f = (await field(page).boundingBox())!;
+    const s = (await page.getByRole('button', { name: 'Send' }).boundingBox())!;
+    expect(s.x).toBeGreaterThan(f.x);
+    expect(s.x + s.width).toBeLessThan(f.x + f.width);
+    // The placeholder is one line: it does not make the field scroll.
+    expect(await field(page).evaluate((t: HTMLTextAreaElement) => t.scrollWidth <= t.clientWidth && t.scrollHeight <= t.clientHeight + 1), `${width}`).toBe(true);
+  }
+});
+
+test('a button makes it small, a click on it makes it large again at the latest line, also after a reload', async ({ page }) => {
+  for (const title of ['Gladiator', 'Jaws', 'Alien', 'Heat', 'Up', 'Shrek']) await ask(page, title);
+  const atEnd = () => talk(page).evaluate((t) => t.scrollHeight - t.clientHeight - t.scrollTop < 2 && t.scrollHeight > t.clientHeight);
+  await talk(page).evaluate((t) => (t.scrollTop = 0));
+  await page.getByRole('button', { name: 'Make the conversation small' }).click();
+  await expect(page.locator(panel)).not.toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: 'Make the conversation small' })).toBeHidden();
+  await field(page).click();
+  await expect(page.locator(panel)).toHaveClass(/active/);
+  expect(await atEnd()).toBe(true);
+  await page.reload();
+  await expect(page.locator(panel)).not.toHaveClass(/active/);
+  await field(page).click();
+  expect(await atEnd()).toBe(true);
+});
+
+test('the conversation is the history: a line brings its view back where it was left, and nothing is added or removed', async ({ page }) => {
+  const line = (text: string) => talk(page).getByRole('button', { name: text, exact: true });
+  await ask(page, 'Gladiator');
+  await ask(page, 'funnier');
+  await expect(answer(page)).toContainText('Moved toward funnier.');
+  const moved = await at(page);
+  await page.mouse.wheel(0, -200);
+  const left = await at(page);
+  await ask(page, 'Jaws');
+  await expect(line('Films like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
+  await line('Films like ‘Gladiator’.').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  expect(await at(page)).toBe(left);
+  // The arrow keys go on moving the view.
+  await page.keyboard.press('ArrowDown');
+  expect(await at(page)).not.toBe(left);
+  await expect(line('Films like ‘Gladiator’.')).toHaveAttribute('aria-current', 'true');
+  await expect(talk(page).locator('[aria-current]')).toHaveCount(1);
+  await expect(page.locator('.view[aria-current]')).toHaveAttribute('aria-label', 'Gladiator');
+  await line('Films like ‘Jaws’.').click();
+  await line('Moved toward funnier.').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  expect(await at(page)).toBe(moved);
+  await expect(page.locator('.turn')).toHaveCount(3);
+  // The trail and the conversation always show the same view, also after a reload.
+  await page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'Jaws' }).click();
+  await expect(line('Films like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
+  await page.reload();
+  await page.locator('.try').click();
+  await expect(line('Films like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
+  await line('Films like ‘Gladiator’.').click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+});
+
+test('a view opened from a card gets a line without a bubble, keeps the panel as it is, and can be undone', async ({ page }) => {
+  await page.locator('[data-film="point-break-1991"]').click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Action-packed \+/ }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'point-break-1991');
+  await expect(page.locator(panel)).not.toHaveClass(/active/);
+  await page.locator('.try').click();
+  await expect(answer(page)).toContainText('Films like ‘Point Break’, but with more action.');
+  await expect(page.locator('.said')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
+  await expect(answer(page).getByRole('button')).toHaveCount(0);
+  await expect(answer(page)).toContainText('Undone.');
+});
+
+test('a person is suggested only around a film', async ({ page }) => {
+  await ask(page, 'Gladiator');
+  await expect(suggestion(page, 'Russell Crowe')).toBeVisible();
+  await ask(page, 'a tired evening');
+  await expect(answer(page)).toContainText('For ‘a tired evening’');
+  for (const text of await page.locator('.suggest button').allTextContents()) expect(text).toMatch(/^(Surprise me|funnier|darker|warmer|more romantic)$/);
 });
 
 test('Undo is on the latest done line only, and older lines are dimmed', async ({ page }) => {

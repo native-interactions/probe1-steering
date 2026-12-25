@@ -517,14 +517,11 @@ button.tile:hover .title,
   padding: 12px;
   border-radius: 22px;
   font-size: var(--base);
-  transition:
-    width 200ms ease-out,
-    height 200ms ease-out;
+  transition: height 200ms ease-out;
 }
 
-/* It ends where the middle tile begins, and is about half as high as the window. */
+/* As wide as when it is small. It only grows in height. */
 .panel.active {
-  width: clamp(306px, 35.2vw - 12px, 560px);
   height: max(60vh, 380px);
 }
 
@@ -577,8 +574,13 @@ button.tile:hover .title,
   color: #d4d4d4;
 }
 
-.exit[hidden] {
+.exit[hidden],
+.panel:not(.active) .smaller {
   display: none;
+}
+
+.smaller {
+  margin-left: auto;
 }
 
 /* What was said */
@@ -627,8 +629,33 @@ button.tile:hover .title,
   background: rgb(255 255 255 / 0.16);
 }
 
-.turn:not(:last-child) {
+.turn:not(:last-child, .now) {
   color: #b0b0b0;
+}
+
+/* A line that leads back to its view. */
+.done {
+  background: none;
+  text-align: left;
+  text-decoration: underline 1px rgb(255 255 255 / 0.45);
+  text-underline-offset: 4px;
+}
+
+.done:not(.tile):hover {
+  box-shadow: none;
+  text-decoration-color: currentColor;
+}
+
+/* The view that is shown now, in the green of its ring. */
+.done[aria-current] {
+  text-decoration: underline 2px #7fae8f;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .guess-block {
@@ -672,7 +699,6 @@ button.tile:hover .title,
 
 .pill.undo {
   min-height: 28px;
-  margin-left: 6px;
   padding: 2px 11px;
 }
 
@@ -717,10 +743,9 @@ button.tile:hover .title,
 /* The prompt line */
 
 .panel form {
+  position: relative;
   display: flex;
   flex: none;
-  align-items: flex-end;
-  gap: 8px;
 }
 
 .active form {
@@ -733,7 +758,8 @@ button.tile:hover .title,
   min-height: 44px;
   max-height: 132px;
   box-sizing: border-box;
-  padding: 11px 15px;
+  /* Room for the arrow, which stands inside at the right end. */
+  padding: 11px 48px 11px 15px;
   border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 22px;
   background: rgb(255 255 255 / 0.08);
@@ -750,9 +776,20 @@ button.tile:hover .title,
 }
 
 .round.send {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 34px;
+  height: 34px;
   border-color: #fff;
   background: #fff;
   color: #141414;
+}
+
+.pill.die {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .die svg {
@@ -772,26 +809,6 @@ button.tile:hover .title,
   to {
     rotate: 376deg;
   }
-}
-
-.tip {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  z-index: 1;
-  translate: -50%;
-  padding: 5px 9px;
-  border-radius: 6px;
-  background: #000;
-  font-size: 13px;
-  white-space: nowrap;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.die:hover .tip,
-.die:focus-visible .tip {
-  visibility: visible;
 }
 
 .try {

@@ -28,12 +28,13 @@ test('a film that is in view becomes the new middle too', async ({ page }) => {
 });
 
 test('an unsure guess waits, a button confirms it, and the other film is one click away', async ({ page }) => {
-  const asked = await relay(page, { kind: 'film', sure: false, label: 'Before Sunrise', films: ['before-sunrise-1995', 'lost-in-translation-2003'], nudges: [] });
+  const asked = await relay(page, { kind: 'film', sure: false, label: 'Before Sunrise', films: ['before-sunrise-1995', 'lost-in-translation-2003', 'jaws-1975'], nudges: [] });
   await ask(page, 'two people talk all night in a city');
   await expect(answer(page)).toContainText('This could be ‘Before Sunrise’. It is a guess.');
   expect(asked).toEqual([{ prompt: 'two people talk all night in a city', anchor: 'Baby Driver', middle: 'Baby Driver', last: '' }]);
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(page.getByRole('button', { name: 'Yes, that one' })).toBeFocused();
+  await expect(answer(page).getByRole('button')).toHaveText(['Yes, that one', 'Or ‘Lost in Translation’']);
   await page.keyboard.press('Enter');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'before-sunrise-1995');
   await expect(answer(page)).toContainText('Films like ‘Before Sunrise’.');
@@ -132,14 +133,15 @@ test('three failures, three texts, and a name that was found is still offered', 
   }
   await ask(page, 'devil wears');
   await expect(answer(page)).toContainText('This could be ‘The Devil Wears Prada’. It is a guess.');
-  await expect(answer(page)).toContainText('The reading did not come through.');
+  await expect(answer(page)).toContainText('Or tell me what you meant.');
+  await expect(answer(page)).not.toContainText('The reading did not come through.');
 });
 
 test('titles that go on after the typed words, and films with the same title, are suggested', async ({ page }) => {
   await ask(page, 'Beauty and the Beast');
   await expect(answer(page)).toContainText(/Films like ‘Beauty and the Beast \((1991|2017)\)’\./);
-  await expect(page.locator('.suggest button').first()).toHaveText(/^Beauty and the Beast \(/);
-  await page.locator('.suggest button').first().click();
+  await expect(page.locator('.suggest button').nth(1)).toHaveText(/^Beauty and the Beast \(/);
+  await page.locator('.suggest button').nth(1).click();
   await expect(page.locator('.turn')).toHaveCount(2);
   await ask(page, 'Toy Story');
   await suggestion(page, 'Toy Story 2').click();

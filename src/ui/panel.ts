@@ -24,6 +24,13 @@ export function createPanel(hooks: PanelHooks) {
   const exit = h('button', { type: 'button', class: 'exit', 'aria-label': 'Close and go back', title: 'Close and go back' }, icon('close', 12));
   exit.addEventListener('click', () => hooks.close());
 
+  const smaller = h('button', { type: 'button', class: 'exit smaller', 'aria-label': 'Make the conversation small', title: 'Make the conversation small' }, icon('minus', 12));
+  smaller.addEventListener('click', (e) => {
+    e.stopPropagation(); // any other click on the panel makes it large
+    active(false);
+    here.focus({ preventScroll: true });
+  });
+
   // One line that grows with what is typed.
   const field = h('textarea', { id: 'prompt', rows: '1', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
   const fit = () => {
@@ -31,7 +38,7 @@ export function createPanel(hooks: PanelHooks) {
     field.style.height = `${field.scrollHeight + 2}px`;
   };
   field.addEventListener('input', fit);
-  const die = h('button', { type: 'button', class: 'round die', 'aria-label': 'Surprise me' }, icon('die', 22), h('span', { class: 'tip', 'aria-hidden': 'true' }, 'Surprise me'));
+  const die = h('button', { type: 'button', class: 'pill die' }, icon('die', 18), 'Surprise me');
   die.addEventListener('click', () => {
     die.classList.remove('rolled');
     void die.offsetWidth; // so that a second click rolls it again
@@ -39,7 +46,7 @@ export function createPanel(hooks: PanelHooks) {
     hooks.random();
   });
   const send = h('button', { type: 'submit', class: 'round send', 'aria-label': 'Send' }, icon('send', 20));
-  const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, die, send);
+  const form = h('form', {}, h('label', { for: 'prompt', class: 'sr-only' }, 'I am looking for'), field, send);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = field.value.trim();
@@ -56,7 +63,7 @@ export function createPanel(hooks: PanelHooks) {
   });
 
   const words = h('p', { class: 'try', id: 'try' }, 'Try');
-  const chips = h('div', { class: 'suggest', role: 'group', 'aria-labelledby': 'try' });
+  const chips = h('div', { class: 'suggest', role: 'group', 'aria-labelledby': 'try' }, die);
 
   const chip = (text: string, act: () => void) => {
     const button = h('button', { type: 'button', class: 'pill' }, text);
@@ -71,20 +78,26 @@ export function createPanel(hooks: PanelHooks) {
   toggle.setAttribute('aria-expanded', 'false');
   const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
 
-  const el = h('header', { class: 'glass panel' }, h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit), form, words, chips, saved);
+  const el = h('header', { class: 'glass panel' }, h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit, smaller), form, words, chips, saved);
 
   let talked = false;
   let rests = false;
   const active = (on: boolean) => {
+    const was = el.classList.contains('active');
     const large = el.classList.toggle('active', on && talked);
-    field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : large && innerWidth > 1000 ? 'Say more, or something new…' : 'Say more…';
+    // It always opens at the latest line.
+    const talk = el.querySelector('.talk');
+    if (large && !was && talk) talk.scrollTop = talk.scrollHeight;
+    field.placeholder = !talked ? 'I am looking for…' : rests ? 'Try a title or a name…' : large ? 'Say more, or something new…' : 'Say more…';
   };
   // Any click on the small panel brings the conversation back.
   el.addEventListener('click', () => active(true));
   field.addEventListener('focus', () => active(true));
 
   function suggest(texts: string[]) {
-    chips.replaceChildren(...[...new Set(texts)].map((text) => chip(text, () => hooks.submit(text))));
+    // The die stays where it is, or it would stop rolling.
+    for (const old of [...chips.children]) if (old !== die) old.remove();
+    chips.append(...[...new Set(texts)].map((text) => chip(text, () => hooks.submit(text))));
   }
 
   /** The name of what is shown. */
@@ -117,14 +130,15 @@ export function createPanel(hooks: PanelHooks) {
     suggest,
     /** Puts the conversation in its place above the prompt line. */
     hold: (talk: HTMLElement) => form.before(talk),
-    talking: () => {
+    /** The conversation has begun. Unless it is to open, the panel stays as large as it is. */
+    talking: (open: boolean) => {
       talked = true;
-      active(true);
+      active(open || el.classList.contains('active'));
     },
     rest: () => active(false),
     resting: (on: boolean) => {
       rests = on;
-      active(true);
+      active(el.classList.contains('active'));
     },
     focus: () => field.focus({ preventScroll: true }),
   };

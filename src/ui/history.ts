@@ -37,11 +37,11 @@ export function createHistory(home: MapSpec, currentPan: () => Pos, kept?: { pla
       leave();
       at = places.push({ spec, pan, from: at }) - 1;
     },
-    /** To a map that is there already. Nothing is dropped. */
-    go(i: number) {
+    /** To a map that is there already, where it was left or at a given place in it. Nothing is dropped. */
+    go(i: number, pan?: Pos) {
       leave();
       at = i;
-      places[at] = { ...places[at], undone: false };
+      places[at] = { ...places[at], undone: false, pan: pan ?? places[at].pan };
     },
     undo() {
       places[at] = { ...places[at], undone: true };
