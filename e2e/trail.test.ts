@@ -347,3 +347,48 @@ for (const width of [1440, 1239, 1000, 900])
     expect(tip.bottom).toBeGreaterThanOrEqual(bar.height - 2);
     expect(bar.y - tip.height - 20).toBeGreaterThan(0);
   });
+
+test('the history and its bin stay as long as there is something to clear', async ({ page }) => {
+  const bin = page.getByRole('button', { name: 'Clear history and start fresh' });
+  const undo = page.getByRole('button', { name: 'Undo' });
+  const onlyHome = async () => {
+    await expect(bin).toBeVisible();
+    await expect(page.locator('.bar .line')).toBeVisible();
+    await expect(maps(page)).toHaveCount(1);
+    await expect(map(page, 'Home')).toBeVisible();
+  };
+  await expect(trail(page)).toBeHidden();
+  await ask(page, 'help');
+  await onlyHome();
+  await bin.click();
+  await expect(trail(page)).toBeHidden();
+
+  await ask(page, 'Gladiator');
+  await undo.click();
+  await onlyHome();
+  await page.reload();
+  await onlyHome();
+  await ask(page, 'Jaws');
+  await undo.click();
+  await onlyHome();
+
+  await bin.click();
+  await expect(trail(page)).toBeHidden();
+  await expect(page.locator('.turn')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Bring the last chat back' }).click();
+  await expect(page.locator('.said')).toHaveText(['Gladiator', 'Jaws']);
+  await onlyHome();
+  await page.getByRole('button', { name: 'New chat' }).click();
+  await expect(trail(page)).toBeHidden();
+
+  await ask(page, 'Gladiator');
+  await page.getByRole('button', { name: 'Close this view and go back' }).click();
+  await expect(page.locator('.here')).toHaveText('Home');
+  await expect(bin).toBeVisible();
+  await page.goBack();
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await expect(bin).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('.here')).toHaveText('Home');
+  await expect(bin).toBeVisible();
+});

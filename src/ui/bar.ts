@@ -10,7 +10,7 @@ import { tip } from './tip';
 const shown = () => (innerWidth < 920 ? 2 : innerWidth < 1100 ? 3 : innerWidth < 1240 ? 4 : 5);
 
 /** The trail: one small picture per view of this visit, in the order they came. */
-export function createBar(films: Film[], press: (i: number) => void, startFresh: () => void) {
+export function createBar(films: Film[], press: (i: number) => void, startFresh: () => void, talk: HTMLElement) {
   const more = h('button', { type: 'button', class: 'more-views' });
   const list = h('div', { class: 'maps' }, more);
   // Outside the list, so that it stays in place when the views scroll.
@@ -71,9 +71,16 @@ export function createBar(films: Film[], press: (i: number) => void, startFresh:
     more.hidden = !folded;
     more.textContent = `+${folded}`;
     more.setAttribute('aria-label', `Show ${folded} earlier`);
-    el.hidden = trail.length < 2;
+    presence();
     buttons[at].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+
+  /** There as long as there is something to clear: a message, or a view besides Home, also an undone one. */
+  function presence() {
+    el.hidden = last[0].length < 2 && !talk.querySelector('.turn');
+  }
+  // A message that opens no view changes the chat too.
+  new MutationObserver(presence).observe(talk, { childList: true });
 
   /** With or without pictures. */
   function repaint() {

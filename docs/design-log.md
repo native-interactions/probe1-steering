@@ -239,3 +239,13 @@ Work order: `e1a-probe1-workorder-round9.md`, N1 and N2. Local commits only.
 **What broke on the way.** Nothing in the page.
 
 **Checked.** Types and lint, 46 unit tests, the same 104 browser tests in Chrome's engine and in Safari's, the build. Compared with the picture of round 10 at 1440 and 1000 wide. Not tried: the model, Firefox, VoiceOver, a real phone, the deployed relay, the scrolling speed.
+
+## Round 10, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round10.md`, O1. Local commit only.
+
+**Why.** Felix: "the clear history is not always shown". The history was hidden with fewer than two views, so after Undo the bin went with it although the chat still had its message. It now stays while there is a message or a view besides Home, also an undone one.
+
+**What broke on the way.** One older test expected the history to be hidden after Undo. Changed.
+
+**Checked.** Types and lint, 46 unit tests, 105 browser tests in Chrome's engine and in Safari's, the build, screenshots at 1440 and 1000 wide. No model readings.

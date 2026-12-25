@@ -14,7 +14,8 @@ test('an exact title needs no relay, acts at once, and Undo goes back to where t
   await page.keyboard.press('ArrowLeft');
   await page.getByRole('button', { name: undo }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
-  await expect(page.getByRole('navigation', { name: 'History' })).toBeHidden();
+  // The chat still has its message, so the history and its bin stay.
+  await expect(page.getByRole('button', { name: 'Clear history and start fresh' })).toBeVisible();
   await expect(page.getByRole('button', { name: undo })).toHaveCount(0);
   // From any view but Home it is the exact place.
   await ask(page, 'Gladiator');

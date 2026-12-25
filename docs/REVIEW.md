@@ -1,11 +1,11 @@
-# For your review, Felix: after round 9
+# For your review, Felix: after round 10
 
-2026-12-25. N1 and N2 of `e1a-probe1-workorder-round9.md` are built, on top of M1 to M8 of round 8. Everything is committed on this Mac. Nothing is pushed or deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
+2026-12-25. O1 of `e1a-probe1-workorder-round10.md` is built, on top of rounds 8 and 9. Everything is committed on this Mac. Nothing is pushed or deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
 
 ## By hand, in this order
 
 1. **Ask TMDB.** Post the question from the work order in the [TMDB forum](https://www.themoviedb.org/talk/category/5047958519c29526b50017d6). One sentence is missing there since this round. After "from its own knowledge" add: "It also wrote one or two sentences about each film's plot, again from its own knowledge and not from your descriptions."
-2. **Look at it here:** `npm run dev`. Try "a tired evening", then make the window narrower than 1,100 and try it again. Hide and show the chat, and try the bin at the left end of the history, then "Bring the last chat back". Read the new email section on the privacy page. If you publish on a later day, change "Last updated" there, or tell me to.
+2. **Look at it here:** `npm run dev`. Try "a tired evening", then make the window narrower than 1,100 and try it again. Hide and show the chat, and try the bin at the left end of the history, then "Bring the last chat back". Type "help" on a fresh page, and "Gladiator" then Undo: the bin should stay both times. Read the new email section on the privacy page. If you publish on a later day, change "Last updated" there, or tell me to.
 3. **Test the model, after 01:00 in Germany.** The readings of today are used up, so the model has not been tried with the new hints yet. In one terminal: `npm run relay`, if it is not running already. In another: `npm run prompts sample`. That is 15 plots and 10 of the old prompts, 25 of the day's 115 readings. All 41 old prompts: `npm run prompts`. All 80 plots: `npm run prompts plots`. Those two together are more than one day allows. If fewer old prompts work than before (39 of 41 in round 6), tell me before you deploy.
 4. **Relay, before the page:** `npx wrangler deploy -c worker/wrangler.jsonc`. It brings the hints for plots and the fix for vague prompts from round 6.
 5. **Page:** `git push`. A push to main publishes.
@@ -31,6 +31,21 @@
 3. Type "Tom Hanks" and press Return. Do you hear what happened? A marked film should end with "Tom Hanks".
 4. On the films, press the arrow keys, then Return on a film. Is the title of the card read out?
 5. Close the card with Escape. Are you back on the same film?
+
+## Round 10: what changed
+
+| | Now |
+|---|---|
+| O1 | The history with its bin stays as long as there is something to clear: a message in the chat, or a view besides Home, also an undone one. It is hidden on a fresh page, after the bin and after "New chat". What Undo does is as before. |
+
+## Round 10: what I chose
+
+1. [proposal] The history also shows after a message that opened no view ("help", a reading that failed). Then it holds the bin, the line and Home.
+2. A message that is still being read counts too. If you stop it with Escape on a fresh page, the history goes again.
+3. One older test (`e2e/use.test.ts`, "an exact title needs no relay") expected the history to be hidden after "Gladiator" and Undo. It now expects the bin to be there.
+4. The two screenshots are taken with film pictures off. At 1000 wide the chat hides by itself after "Gladiator", so I opened it again to press Undo.
+
+**Checked.** Types and lint, 46 unit tests, 105 browser tests in Chrome's engine and in Safari's, the build. Screenshots at 1440 and 1000 wide. No model readings were used.
 
 ## Round 9: what changed
 
