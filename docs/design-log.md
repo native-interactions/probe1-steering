@@ -227,3 +227,15 @@ Work order: `e1a-probe1-workorder-round8.md`, M1 to M8. Local commits only.
 **Measured again,** same script: 8.3 to 8.4 ms on average in all 28 runs, the longest frame 16.1 ms, none over 20 ms, 49 or 50 tiles in the page.
 
 **Checked.** Types and lint, 46 unit tests, 99 browser tests in Chrome's engine and in Safari's, the build. Not tried: the model with the hints, the 41 test prompts, Firefox, VoiceOver, a real phone, the deployed relay.
+
+## Round 9, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round9.md`, N1 and N2. Local commits only.
+
+**N1, the chat button.** Arrows inward while the chat is open, outward while it is hidden, in place of the speech bubble. The button now shows what a click does.
+
+**N2, the bin.** It stands before Home, outside the list of views, so it does not scroll with them. It calls the same code as "New chat". Its tooltip stands above the whole history, because right above the button it would cover the pictures. The bin takes 57 of the history's width, so some smaller windows show one view fewer.
+
+**What broke on the way.** Nothing in the page.
+
+**Checked.** Types and lint, 46 unit tests, the same 104 browser tests in Chrome's engine and in Safari's, the build. Compared with the picture of round 10 at 1440 and 1000 wide. Not tried: the model, Firefox, VoiceOver, a real phone, the deployed relay, the scrolling speed.

@@ -1,11 +1,11 @@
-# For your review, Felix: after round 8
+# For your review, Felix: after round 9
 
-2026-12-25. M1 to M8 of `e1a-probe1-workorder-round8.md` are built. Everything is committed on this Mac. Nothing is pushed or deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
+2026-12-25. N1 and N2 of `e1a-probe1-workorder-round9.md` are built, on top of M1 to M8 of round 8. Everything is committed on this Mac. Nothing is pushed or deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
 
 ## By hand, in this order
 
 1. **Ask TMDB.** Post the question from the work order in the [TMDB forum](https://www.themoviedb.org/talk/category/5047958519c29526b50017d6). One sentence is missing there since this round. After "from its own knowledge" add: "It also wrote one or two sentences about each film's plot, again from its own knowledge and not from your descriptions."
-2. **Look at it here:** `npm run dev`. Try "a tired evening", then make the window narrower than 1,100 and try it again. Read the new email section on the privacy page. If you publish on a later day, change "Last updated" there, or tell me to.
+2. **Look at it here:** `npm run dev`. Try "a tired evening", then make the window narrower than 1,100 and try it again. Hide and show the chat, and try the bin at the left end of the history, then "Bring the last chat back". Read the new email section on the privacy page. If you publish on a later day, change "Last updated" there, or tell me to.
 3. **Test the model, after 01:00 in Germany.** The readings of today are used up, so the model has not been tried with the new hints yet. In one terminal: `npm run relay`, if it is not running already. In another: `npm run prompts sample`. That is 15 plots and 10 of the old prompts, 25 of the day's 115 readings. All 41 old prompts: `npm run prompts`. All 80 plots: `npm run prompts plots`. Those two together are more than one day allows. If fewer old prompts work than before (39 of 41 in round 6), tell me before you deploy.
 4. **Relay, before the page:** `npx wrangler deploy -c worker/wrangler.jsonc`. It brings the hints for plots and the fix for vague prompts from round 6.
 5. **Page:** `git push`. A push to main publishes.
@@ -32,7 +32,20 @@
 4. On the films, press the arrow keys, then Return on a film. Is the title of the card read out?
 5. Close the card with Escape. Are you back on the same film?
 
-## What changed
+## Round 9: what changed
+
+| | Now |
+|---|---|
+| N1 | The speech bubble is gone. Two arrows point inward while the chat is open, and outward while it is hidden. Place, size, tooltips and behaviour are as before. |
+| N2 | A bin stands at the left end of the history, before Home, with a thin line after it. It does the same as "New chat", and "Bring the last chat back" returns everything. It stays in place when the views unfold or scroll. |
+
+## Round 9: what I chose
+
+1. The tooltip of the bin stands above the whole history, not only above the button. Otherwise it would cover the pictures of the views. In your picture it is below, the work order says above.
+2. The history keeps its largest width, and the bin takes 57 of it. So one view fewer is shown in windows from 1,100 to 1,239 wide (4, before 5) and from 900 to 919 wide (2, before 3). All other widths show as many as before. To change it: `shown` in `src/ui/bar.ts`.
+3. The bin has the same size and grey as ×, and the line is as faint as the other thin lines.
+
+## Round 8: what changed
 
 | | Now |
 |---|---|
@@ -60,7 +73,7 @@ Measured without the model: how often is the right film among the five hints?
 - Where the film is missing among the hints, the model still knows what it knew before. How often it is right in the end is not measured yet, see step 3.
 - **What a reading costs:** at most 84 Neurons instead of 82.5. This is calculated from the length of the text, not measured. 115 readings are at most 9,661 of 10,000 Neurons, so the limit and the number on "What is this?" stay.
 
-## What I chose
+## Round 8: what I chose
 
 **M4**
 1. The sentences are from my own knowledge. I had only titles, years and directors in front of me, no descriptions or keywords from TMDB. A script compared them with TMDB's descriptions afterwards. 14 shared six words or more in a row, so I wrote those anew. Some sentences will be wrong.
@@ -90,5 +103,6 @@ Measured without the model: how often is the right film among the five hints?
 
 ## Checked, and not checked
 
-- **Checked:** types and lint, 46 unit tests, 99 browser tests in Chrome's engine and the same 99 in Safari's, the build. Scrolling: 8.3 ms a frame on average, none over 20 ms, as before. The phone view, "What is this?" and the privacy page at 390 by 844: nothing cut off, nothing scrolls sideways.
+- **Checked in round 9:** types and lint, 46 unit tests, the same 104 browser tests in Chrome's engine and in Safari's, the build. Screenshots at 1440 and 1000 wide, compared with the picture: the open chat, the hidden chat, the history with its tooltip. No model readings were used.
+- **Checked in round 8, not again:** scrolling at 8.3 ms a frame on average, none over 20 ms.
 - **Not checked:** the model with the new hints, the 41 test prompts, Firefox, VoiceOver, a real phone, the real Safari with its own settings, the published relay.
