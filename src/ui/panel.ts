@@ -21,11 +21,14 @@ export function createPanel(hooks: PanelHooks) {
   home.addEventListener('click', () => hooks.home());
   const here = h('button', { type: 'button', class: 'here', 'aria-current': 'page' });
   here.addEventListener('click', () => hooks.middle());
-  const exit = h('button', { type: 'button', class: 'exit', 'aria-label': 'Close and go back', title: 'Close and go back' }, icon('close', 12));
+  const exit = h('button', { type: 'button', class: 'exit', 'aria-label': 'Close and go back', title: 'Close and go back' }, icon('close', 16));
   exit.addEventListener('click', () => hooks.close());
 
-  const smaller = h('button', { type: 'button', class: 'exit smaller', 'aria-label': 'Make the conversation small', title: 'Make the conversation small' }, icon('minus', 12));
-  smaller.addEventListener('click', (e) => {
+  const smaller = h('button', { type: 'button', class: 'exit smaller', 'aria-label': 'Make the conversation small', title: 'Make the conversation small' }, icon('minus', 20));
+  const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit, smaller);
+  head.addEventListener('click', (e) => {
+    // The button, or the free part of its row.
+    if (!el.classList.contains('active') || !(e.target === head || smaller.contains(e.target as Node))) return;
     e.stopPropagation(); // any other click on the panel makes it large
     active(false);
     here.focus({ preventScroll: true });
@@ -78,7 +81,7 @@ export function createPanel(hooks: PanelHooks) {
   toggle.setAttribute('aria-expanded', 'false');
   const saved = h('div', { class: 'saved', hidden: '' }, toggle, list);
 
-  const el = h('header', { class: 'glass panel' }, h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit, smaller), form, words, chips, saved);
+  const el = h('header', { class: 'glass panel' }, head, form, words, chips, saved);
 
   let talked = false;
   let rests = false;

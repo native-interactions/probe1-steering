@@ -598,8 +598,8 @@ button.tile:hover .title,
   flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.14);
   color: #d4d4d4;
@@ -610,8 +610,23 @@ button.tile:hover .title,
   display: none;
 }
 
+/* Larger than its row, into the free space around it, so that the row keeps its height. */
 .smaller {
-  margin-left: auto;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  margin: -4px -4px -4px auto;
+}
+
+/* The area that can be pressed: 44 px. */
+.smaller::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+
+.active .head {
+  cursor: pointer;
 }
 
 /* What was said */

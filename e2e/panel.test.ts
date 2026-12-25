@@ -97,6 +97,25 @@ test('a button makes it small, a click on it makes it large again at the latest 
   expect(await atEnd()).toBe(true);
 });
 
+test('the buttons in the head row are large enough to hit, and its free part makes the conversation small', async ({ page }) => {
+  await ask(page, 'Gladiator');
+  const smaller = page.getByRole('button', { name: 'Make the conversation small' });
+  const size = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!;
+  expect(await size('Make the conversation small')).toMatchObject({ width: 40, height: 40 });
+  expect(await size('Close and go back')).toMatchObject({ width: 32, height: 32 });
+  // One pixel outside the circle still counts.
+  const box = (await smaller.boundingBox())!;
+  await page.mouse.click(box.x + 20, box.y - 1);
+  await expect(page.locator(panel)).not.toHaveClass(/active/);
+  await page.locator('.try').click();
+  await expect(page.locator(panel)).toHaveClass(/active/);
+  await page.mouse.click(box.x - 20, box.y + 20);
+  await expect(page.locator(panel)).not.toHaveClass(/active/);
+  // On the small panel the same place opens it, as any other does.
+  await page.mouse.click(box.x - 20, box.y + 20);
+  await expect(page.locator(panel)).toHaveClass(/active/);
+});
+
 test('the conversation is the history: a line and what was typed bring the film back to the middle, and nothing is added or removed', async ({ page }) => {
   const line = (text: string) => talk(page).getByRole('button', { name: text, exact: true });
   await ask(page, 'Gladiator');
