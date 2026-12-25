@@ -1,6 +1,5 @@
 import type { Film } from '../core/types';
 import { h } from './dom';
-import { icon } from './icons';
 
 /** Film pictures come from TMDB, and only after the visitor has said yes. Every picture's address is made here. */
 const KEY = 'probe1-pictures';
@@ -46,9 +45,9 @@ export const terms = (privacy: string) => [
   h('a', { href: privacy, target: '_blank', rel: 'noopener' }, 'Privacy'),
 ];
 
-/** "Hide film pictures" acts at once. "Show film pictures" first says what happens then. */
+/** Off acts at once. On first says what happens then, and stays off until "Show the films" is pressed. */
 export function pictureSwitch(privacy: string) {
-  const button = h('button', { type: 'button', class: 'switch' });
+  const button = h('button', { type: 'button', class: 'switch', role: 'switch' }, 'Film pictures', h('span', { class: 'track', 'aria-hidden': 'true' }));
   const show = h('button', { type: 'button', class: 'show' }, 'Show the films');
   const bubble = h('div', { class: 'bubble', role: 'group', 'aria-label': 'Film pictures', tabindex: '-1', hidden: '' }, h('p', {}, ...terms(privacy)), show);
   const el = h('div', { class: 'pictures' }, button, bubble);
@@ -58,8 +57,7 @@ export function pictureSwitch(privacy: string) {
     else button.setAttribute('aria-expanded', String(on));
   };
   const draw = () => {
-    const on = choice === 'on';
-    button.replaceChildren(icon(on ? 'noPicture' : 'picture', 18), `${on ? 'Hide' : 'Show'} film pictures`);
+    button.setAttribute('aria-checked', String(choice === 'on'));
     open(false);
   };
   button.addEventListener('click', () => {

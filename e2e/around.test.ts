@@ -68,6 +68,8 @@ test('a small screen says what this is and shows no film pictures', async ({ pag
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
+const pictures = (page: Page) => page.getByRole('switch', { name: 'Film pictures', exact: true });
+
 /** What is asked of TMDB, answered by a stand-in. */
 async function tmdb(page: Page) {
   const asked: string[] = [];
@@ -115,19 +117,25 @@ bare('nothing is asked of TMDB before the choice, after "Continue without pictur
   // Showing says first what happens, and changes only the tiles.
   const state = () => page.evaluate(() => [document.querySelector<HTMLElement>('#canvas')!.dataset.x, document.querySelector('.here')!.textContent, document.querySelectorAll('.view').length, document.querySelectorAll('.turn').length].join());
   const before = await state();
-  await page.getByRole('button', { name: 'Show film pictures' }).click();
-  await expect(page.locator('.bubble')).toContainText('It then gets your IP address');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.bubble')).toBeHidden();
+  await expect(pictures(page)).not.toBeChecked();
+  for (const away of [() => page.keyboard.press('Escape'), () => page.mouse.click(700, 60)]) {
+    await pictures(page).click();
+    await expect(page.locator('.bubble')).toContainText('It then gets your IP address');
+    await expect(pictures(page)).not.toBeChecked();
+    await away();
+    await expect(page.locator('.bubble')).toBeHidden();
+    await expect(pictures(page)).not.toBeChecked();
+  }
   expect(asked).toEqual([]);
-  await page.getByRole('button', { name: 'Show film pictures' }).click();
+  await pictures(page).click();
   await page.getByRole('button', { name: 'Show the films' }).click();
+  await expect(pictures(page)).toBeChecked();
   await expect.poll(() => asked.length).toBeGreaterThan(5);
   await expect(page.locator('.view img')).not.toHaveCount(0);
   expect(await state()).toBe(before);
   await page.waitForTimeout(500);
 
-  await page.getByRole('button', { name: 'Hide film pictures' }).click();
+  await pictures(page).click();
   await expect(page.locator('main img, .bar img')).toHaveCount(0);
   expect(await state()).toBe(before);
   await page.waitForTimeout(200);
@@ -143,20 +151,42 @@ bare('the privacy page has the same switch, and what is chosen there holds in an
   await expect.poll(() => asked.length).toBeGreaterThan(5);
   const privacy = await context.newPage();
   await privacy.goto('/privacy/');
-  await privacy.getByRole('button', { name: 'Hide film pictures' }).click();
+  await pictures(privacy).click();
   await expect(page.locator('main img')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Show film pictures' })).toHaveCount(1);
-  await privacy.getByRole('button', { name: 'Show film pictures' }).click();
+  await expect(pictures(page)).not.toBeChecked();
+  await pictures(privacy).click();
   await privacy.getByRole('button', { name: 'Show the films' }).click();
-  await expect(privacy.getByRole('button', { name: 'Hide film pictures' })).toBeFocused();
+  await expect(pictures(privacy)).toBeChecked();
+  await expect(pictures(privacy)).toBeFocused();
   await expect(page.locator('main img')).not.toHaveCount(0);
+});
+
+test('the pictures stay on through everything but the switch', async ({ page }) => {
+  await home(page);
+  const on = async (after: string) => {
+    await expect(pictures(page), after).toBeChecked();
+    await expect(page.locator('main .art img'), after).not.toHaveCount(0);
+    await expect(page.locator('main .art.plain'), after).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('probe1-pictures')), after).toBe('on');
+  };
+  await on('first');
+  await ask(page, 'Gladiator');
+  await on('typing');
+  await page.locator('.suggest').getByRole('button', { name: 'darker', exact: true }).click();
+  await on('a suggestion');
+  for (const name of ['Undo', 'New chat', 'Bring the last chat back', 'Hide chat', 'Show chat']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await on(name);
+  }
+  await page.reload();
+  await on('reload');
 });
 
 test('the switch stays clear of the trail and the label at every width, also at Home', async ({ page }) => {
   await home(page);
   for (const width of [1512, 1280, 900]) {
     await page.setViewportSize({ width, height: 740 });
-    const box = (await page.getByRole('button', { name: 'Hide film pictures' }).boundingBox())!;
+    const box = (await pictures(page).boundingBox())!;
     expect([width - box.x - box.width, 740 - box.y - box.height, box.height]).toEqual([20, 18, 40]);
     // The label at its largest.
     const label = (await page.locator('.edge.bottom').boundingBox())!;

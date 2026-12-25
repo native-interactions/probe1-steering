@@ -17,7 +17,7 @@
 .pictures .switch {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 19px;
   height: 40px;
   box-sizing: border-box;
   padding: 0 16px 0 14px;
@@ -26,11 +26,61 @@
   background: rgb(36 36 36 / 0.92);
 }
 
+/* On: green, the knob on the right. Off: grey, the knob on the left. */
+.track {
+  width: 36px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 2px;
+  border-radius: 10px;
+  background: #565656;
+  transition: background 150ms;
+}
+
+.track::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 150ms;
+}
+
+[aria-checked='true'] .track {
+  background: #7fae8f;
+}
+
+[aria-checked='true'] .track::before {
+  background: #141414;
+  translate: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .track::before {
+    transition: none;
+  }
+}
+
+/* The colours may be replaced by the system's own. Then an outline and the knob show the state. */
+@media (forced-colors: active) {
+  .track {
+    border: 1px solid ButtonText;
+    padding: 1px;
+  }
+
+  .track::before {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+}
+
 .bubble {
   position: absolute;
   right: 0;
   bottom: calc(100% + 12px);
-  width: 330px;
+  width: 340px;
   box-sizing: border-box;
   padding: 18px 20px;
   border: 1px solid rgb(255 255 255 / 0.2);
