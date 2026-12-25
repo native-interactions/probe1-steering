@@ -161,5 +161,9 @@ if (problems.length) {
   process.exit(1);
 }
 writeFileSync(new URL('../public/data/films.json', import.meta.url), `[\n${films.map((f) => JSON.stringify(f)).join(',\n')}\n]\n`);
-if (!standIn) writeFileSync(new URL('../data/tmdb-genres.tsv', import.meta.url), [...genreOf].map(([id, g]) => `${id}\t${g.join(', ')}`).sort().join('\n') + '\n');
+if (!standIn) {
+  writeFileSync(new URL('../data/tmdb-genres.tsv', import.meta.url), [...genreOf].map(([id, g]) => `${id}\t${g.join(', ')}`).sort().join('\n') + '\n');
+  // TMDB's data may be kept for 6 months. A test reads this date.
+  writeFileSync(new URL('../data/tmdb-fetched.txt', import.meta.url), `${new Date().toISOString().slice(0, 10)}\n`);
+}
 console.log(`${films.length} films written${standIn ? ' (stand-in, without TMDB)' : ''}.`);
