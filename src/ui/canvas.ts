@@ -4,7 +4,7 @@ import { anchorLabel, edge, nudgeWord, once } from '../core/plan';
 import type { Anchor, Film, FilmMap, Nudge, Pos, Tile } from '../core/types';
 import { h } from './dom';
 import { icon } from './icons';
-import { but } from './say';
+import { but, quote } from './say';
 
 const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
 const RING_MS = 75;
@@ -405,7 +405,8 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     // A new view is not a movement.
     drawn = state.pan;
     settle();
-    const name = anchorLabel(anchor, films);
+    const label = anchorLabel(anchor, films);
+    const name = anchor.kind === 'group' && anchor.of === 'mood' ? quote(label) : label;
     pointer.replaceChildren(arrow, ...(anchor.kind === 'film' ? [thumb(films.find((f) => f.id === anchor.id)!)] : []), h('span', {}, `Back to ${name}`));
     root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
     // Appended, not replaced: a tile put in again would start its fade anew.

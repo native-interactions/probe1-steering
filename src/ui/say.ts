@@ -5,7 +5,7 @@ import type { Film, FilmMap, MapSpec, Move, Nudge, Pos, Reading } from '../core/
 /** The words of the conversation. Felix's texts from the work order of round 2. */
 
 export const titleOf = (film: Film, films: Film[]) => (sameTitle(film, films) ? `${film.title} (${film.year})` : film.title);
-const quote = (s: string) => `‘${s}’`;
+export const quote = (s: string) => `‘${s}’`;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const words = (nudges: Nudge[]) => once(nudges).map(nudgeWord).join(', ');
 /** "but darker", "but with more action". */

@@ -92,6 +92,7 @@ for (const width of [1440, 1280])
     await page.setViewportSize({ width, height: 773 });
     await ask(page, 'a tired evening');
     await expect(canvas(page)).toHaveAttribute('data-anchor', 'a tired evening');
+    await expect(page.locator('.pointer')).toHaveText('Back to ‘a tired evening’');
     const { middle, free } = await page.evaluate(() => {
       const glass = [...document.querySelectorAll('.glass')].map((n) => n.getBoundingClientRect());
       const own = [...document.querySelectorAll('button.tile:not(.dim, [inert])')].map((n) => n.getBoundingClientRect());
