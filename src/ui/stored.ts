@@ -1,8 +1,7 @@
 import type { Reading } from '../core/types';
 
-/** The relay's answers to the two examples that need the model, so that the first clicks cost no reading. */
+/** The relay's answer to the example that needs the model, so that the first click costs no reading. */
 export const STORED: Record<string, Reading> = {
-  'assistant to a terrifying fashion boss': { kind: 'film', sure: true, label: 'The Devil Wears Prada', films: ['the-devil-wears-prada-2006'], nudges: [] },
   'a tired evening': {
     kind: 'mood',
     sure: true,

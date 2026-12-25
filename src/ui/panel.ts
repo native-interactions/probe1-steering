@@ -2,8 +2,8 @@ import type { Film } from '../core/types';
 import { h } from './dom';
 import { icon } from './icons';
 
-// A title, a half-remembered plot, a mood.
-export const EXAMPLES = ['Gladiator', 'assistant to a terrifying fashion boss', 'a tired evening'];
+// A title and a mood.
+export const EXAMPLES = ['Gladiator', 'a tired evening'];
 
 export interface PanelHooks {
   submit: (prompt: string) => void;
@@ -36,12 +36,12 @@ export function createPanel(hooks: PanelHooks) {
 
   // One line that grows with what is typed.
   const field = h('textarea', { id: 'prompt', rows: '1', placeholder: 'I am looking for…', autocomplete: 'off', maxlength: '200' });
-  const fit = () => {
+  const grow = () => {
     field.style.height = 'auto';
     field.style.height = `${field.scrollHeight + 2}px`;
   };
-  field.addEventListener('input', fit);
-  const die = h('button', { type: 'button', class: 'pill die' }, icon('die', 18), 'Surprise me');
+  field.addEventListener('input', grow);
+  const die = h('button', { type: 'button', class: 'pill die', 'aria-label': 'Surprise me' }, icon('die', 18), h('span', {}, 'Surprise me'));
   die.addEventListener('click', () => {
     die.classList.remove('rolled');
     void die.offsetWidth; // so that a second click rolls it again
@@ -56,7 +56,7 @@ export function createPanel(hooks: PanelHooks) {
     field.focus();
     if (!text) return;
     field.value = '';
-    fit();
+    grow();
     hooks.submit(text);
   });
   field.addEventListener('keydown', (e) => {
@@ -101,7 +101,30 @@ export function createPanel(hooks: PanelHooks) {
     // The die stays where it is, or it would stop rolling.
     for (const old of [...chips.children]) if (old !== die) old.remove();
     chips.append(...[...new Set(texts)].map((text) => chip(text, () => hooks.submit(text))));
+    fit();
   }
+
+  /** The suggestions stand on one line: first the die gives up its words, then what does not fit is left out. */
+  function fit() {
+    const over = () => chips.scrollWidth > chips.clientWidth;
+    const short = (on: boolean) => {
+      die.classList.toggle('short', on);
+      die.title = on ? 'Surprise me' : '';
+    };
+    const others = [...chips.children].filter((c) => c !== die) as HTMLElement[];
+    for (const c of others) c.hidden = false;
+    short(false);
+    if (!over()) return;
+    short(true);
+    for (const c of others) c.hidden = true;
+    for (const c of others) {
+      c.hidden = false;
+      c.hidden = over();
+    }
+  }
+  new ResizeObserver(fit).observe(chips);
+  // The words are wider or narrower in the page's own font.
+  void document.fonts.ready.then(fit);
 
   /** The name of what is shown. */
   function show(label: string, atHome: boolean) {

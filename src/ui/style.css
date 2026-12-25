@@ -850,7 +850,7 @@ button.tile:hover .title,
 .pill.die {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
 }
 
 .die svg {
@@ -886,8 +886,7 @@ button.tile:hover .title,
 .suggest {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .active .suggest {
@@ -895,7 +894,19 @@ button.tile:hover .title,
 }
 
 .suggest .pill {
-  max-width: 100%;
+  flex: none;
+  padding-inline: 11px;
+  white-space: nowrap;
+}
+
+.suggest .die.short {
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+
+.short span {
+  display: none;
 }
 
 .bar {

@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => home(page));
 test('it opens small with the examples, and the first prompt makes it large', async ({ page }) => {
   await expect(page.locator(panel)).not.toHaveClass(/active/);
   await expect(page.locator('.try')).toBeVisible();
-  await expect(page.locator('.suggest button')).toHaveText(['Surprise me', 'Gladiator', 'assistant to a terrifying fashion boss', 'a tired evening']);
+  await expect(page.locator('.suggest button')).toHaveText(['Surprise me', 'Gladiator', 'a tired evening']);
   const small = (await page.locator(panel).boundingBox())!;
   await suggestion(page, 'Gladiator').click();
   await expect(page.locator(panel)).toHaveClass(/active/);
@@ -19,11 +19,9 @@ test('it opens small with the examples, and the first prompt makes it large', as
   expect(large.height).toBeGreaterThan(small.height * 1.5);
 });
 
-test('the examples that need the model cost no reading', async ({ page }) => {
+test('the example that needs the model costs no reading', async ({ page }) => {
   const asked = await relay(page, { status: 503, error: 'model not available' });
-  await suggestion(page, 'assistant to a terrifying fashion boss').click();
-  await expect(answer(page)).toContainText('This sounds like ‘The Devil Wears Prada’.');
-  await ask(page, 'a tired evening');
+  await suggestion(page, 'a tired evening').click();
   await expect(answer(page)).toContainText('For ‘a tired evening’: 8 films here.');
   expect(asked).toEqual([]);
 });
@@ -210,10 +208,39 @@ test('a view opened from a card gets a line without a bubble, keeps the panel as
 
 test('a person is suggested only around a film', async ({ page }) => {
   await ask(page, 'Gladiator');
-  await expect(suggestion(page, 'Russell Crowe')).toBeVisible();
+  await expect(page.locator('.suggest button').last()).toHaveText('Russell Crowe');
   await ask(page, 'a tired evening');
   await expect(answer(page)).toContainText('For ‘a tired evening’');
   for (const text of await page.locator('.suggest button').allTextContents()) expect(text).toMatch(/^(Surprise me|funnier|darker|warmer|more romantic)$/);
+});
+
+test('the suggestions stand on one line at every width: first the die loses its words, then the last one goes', async ({ page }) => {
+  const die = page.getByRole('button', { name: 'Surprise me', exact: true });
+  const shown = () => page.locator('.suggest button:visible').allTextContents();
+  /** Everything that is shown is whole and on one line. */
+  const whole = () =>
+    page.locator('.suggest').evaluate((row) => {
+      const all = [...row.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width);
+      const { right } = row.getBoundingClientRect();
+      return all.every((r) => r.top === all[0].top && r.right <= right + 0.5 && r.height === 32);
+    });
+  await expect.poll(shown).toEqual(['Surprise me', 'Gladiator', 'a tired evening']);
+  await page.setViewportSize({ width: 1512, height: 797 });
+  await expect(die).not.toHaveClass(/short/);
+  await ask(page, 'Gladiator');
+  await expect.poll(shown).toEqual(['Surprise me', 'funnier', 'darker', 'Russell Crowe']);
+  await expect(die).toHaveClass(/short/);
+  await expect(die).toHaveAttribute('title', 'Surprise me');
+  expect((await die.boundingBox())!.width).toBe(32);
+  await page.setViewportSize({ width: 1280, height: 755 });
+  await expect.poll(shown).toEqual(['Surprise me', 'funnier', 'darker']);
+  for (const text of ['Bill Murray', 'Toy Story', 'help', 'Beauty and the Beast', 'Notting Hill', 'warmer'])
+    for (const width of [900, 1280, 1700]) {
+      if (width === 900) await ask(page, text);
+      await page.setViewportSize({ width, height: 755 });
+      await expect.poll(whole, `${text} ${width}`).toBe(true);
+      expect((await shown()).length, `${text} ${width}`).toBeGreaterThan(1);
+    }
 });
 
 test('Undo is on the latest done line only, and older lines are dimmed', async ({ page }) => {
@@ -243,7 +270,7 @@ test('an empty send puts the cursor in the field, help shows what to try, go bac
   await expect(page.locator('.turn')).toHaveCount(0);
   await ask(page, 'what can I do here?');
   await expect(answer(page)).toContainText('Drag to look around');
-  await expect(suggestion(page, 'darker')).toBeVisible();
+  await expect(suggestion(page, 'Bill Murray')).toBeVisible();
   await ask(page, 'go back');
   await expect(answer(page)).toContainText('This is where you started.');
   await ask(page, 'Gladiator');
