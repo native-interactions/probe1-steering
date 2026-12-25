@@ -134,3 +134,30 @@ Work order: `e1a-probe1-feedback-round4.md`, H1 to H4. Local commits only.
 **What broke on the way.** Nothing in the old tests. Where a mood opens now depends on the size of the trail, so the trail has to grow before the place is chosen.
 
 **Checked.** Types and lint, 36 unit tests, 68 browser tests in Chrome's engine, 67 of 68 in Safari's (its Tab rule). "A tired evening" at 1440, 1280 and 1100 wide: a marked film in the middle and three marked films clear. Not tried: the real model, Firefox, a phone, a screen reader.
+
+## Round 5, 2026-12-25 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round5.md`, J1 to J6. Local commits only.
+
+**J1, smooth scrolling again.** Only tiles in the window, and those within about one tile of it, are in the page. Their pictures load when they are put in. Wheel and drag only note the position, and the view is drawn once per frame. Sizes are measured when they change, not while drawing.
+
+That alone brought the average down, but single frames of 25 ms stayed. A recording of what the browser does showed a second cause, which the review had not named: four rules in the style sheet used `:has()`, one of them on the whole page, so every tile that came or went made the browser style all text on the page again. `inherit` for the corners did the same inside each tile that moved. Both are written differently now and look the same. The longest piece of work in a recording of four scrolls went from 35 ms to 4 ms.
+
+Measured with `node scripts/measure_scroll.ts` on the built page, in a real window of Chromium on Felix's Mac, 1512 by 797 with 2x pixels, 150 frames each. The screen draws every 8.3 ms. "Later" is after the pictures are there: two or three scrolls and two drags.
+
+| View, conversation | Before: average, longest, frames over 20 ms | After: average, longest, frames over 20 ms |
+|---|---|---|
+| Home, closed, first scroll | 13.8 ms, 183 ms, 6 | 8.4 ms, 16.7 ms, 0 |
+| Home, closed, later | 8.4 to 11.0 ms, 67 ms, 11 of 750 | 8.3 to 8.4 ms, 16.7 ms, 0 of 600 |
+| Home, open, first scroll | 10.4 ms, 100 ms, 1 | 8.4 ms, 16.8 ms, 0 |
+| Home, open, later | 8.9 to 12.3 ms, 232 ms, 14 of 750 | 8.3 ms, 9.4 ms, 0 of 600 |
+| Bill Murray, closed, first scroll | 12.9 ms, 183 ms, 5 | 8.3 ms, 9.3 ms, 0 |
+| Bill Murray, closed, later | 9.3 to 11.6 ms, 33 ms, 15 of 750 | 8.3 ms, 9.4 ms, 0 of 600 |
+| Bill Murray, open, first scroll | 11.2 ms, 24 ms, 1 | 8.3 ms, 9.4 ms, 0 |
+| Bill Murray, open, later | 9.4 to 11.4 ms, 50 ms, 27 of 750 | 8.3 ms, 9.4 ms, 0 of 600 |
+
+Tiles in the page: 258 to 265 before, 49 to 52 after. Empty tiles met on the first scroll: 12 to 18 before, 0 after. The numbers before are better than those of the review (81 ms on the first scroll), which was measured in Felix's own Chrome. The fault is the same, the scale differs.
+
+**For the keyboard.** Tab now reaches only the films in or near the window. The arrow keys still reach all of them. A tile with the focus stays in the page, however far the view moves.
+
+**A trap when measuring.** Below 20% battery Chrome holds every page at 30 pictures a second, whatever the page does. One run showed 33.3 ms for that reason, also with nothing moving. The script turns this off in its own browser only.

@@ -48,7 +48,7 @@ test('past the last film of a row stand outlines, and the one in the middle spea
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const end = page.locator('.tile.end');
   await expect(end).toBeHidden();
-  expect(await page.locator('.rim').count()).toBeGreaterThan(10);
+  expect(await page.locator('.rim').count()).toBeGreaterThan(5);
   for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
   await expect(end).toContainText(/^Nothing in this row is funnier than /);
   await expect(page.getByRole('status').filter({ hasText: 'is funnier than' })).toHaveCount(1);
@@ -206,10 +206,37 @@ test('on a new map a shared film travels to its place, panning works, and no til
   await page.waitForTimeout(1300);
   expect(await middle()).toBeCloseTo(640, 0);
   const ids = await page.locator('[data-film]').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-film')));
-  expect(ids).toHaveLength(90);
-  expect(new Set(ids).size).toBe(90);
-  await expect(page.locator('button.tile')).toHaveCount(90);
+  expect(ids.length).toBeGreaterThan(20);
+  expect(new Set(ids).size).toBe(ids.length);
   await expect(page.locator('#canvas [inert]')).toHaveCount(0);
+});
+
+test('only tiles in or near the window are in the page, those coming in have their picture, and the arrow keys still reach all', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const tiles = page.locator('.tile');
+  await expect.poll(() => tiles.count()).toBeLessThan(60);
+  const first = await page.locator('button.tile').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.film!));
+  await page.locator('[data-film="baby-driver-2017"]').focus();
+  const met = new Set<string>();
+  for (const key of [...Array(5).fill('ArrowDown'), ...Array(5).fill('ArrowRight')]) {
+    await page.keyboard.press(key);
+    expect(await tiles.count()).toBeLessThan(60);
+    // The keyboard is on a tile that is in the page and in the window.
+    const id = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.film);
+    if (id) met.add(id);
+    await expect(page.locator('.tile .art.loading')).toHaveCount(0);
+  }
+  expect([...met].filter((id) => !first.includes(id)).length).toBeGreaterThan(2);
+  // A tile with the focus stays, however far the wheel goes.
+  const held = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.film);
+  await page.mouse.move(900, 600);
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(-400, -300);
+  await expect.poll(async () => {
+    const box = (await page.locator(`[data-film="${held}"]`).boundingBox())!;
+    return box.x > 1280 || box.y > 755;
+  }).toBe(true);
+  expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.film)).toBe(held);
+  expect(await tiles.count()).toBeLessThan(60);
 });
 
 test('with reduced motion nothing travels on a new map', async ({ page }) => {

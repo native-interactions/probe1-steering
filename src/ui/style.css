@@ -44,10 +44,14 @@ button:not(.tile):hover {
   clip-path: inset(50%);
 }
 
+/* No :has() in this file: with it every tile that comes or goes makes the browser style the whole page again. */
+
 /* canvas */
 
 #canvas {
   --w: 380px;
+  /* The corner of a tile. What is inside a tile names it too: with "inherit" all of it would be styled again whenever the tile moves. */
+  --r: calc(var(--w) * 0.08);
   position: absolute;
   inset: 0;
   overflow: clip;
@@ -69,7 +73,7 @@ button:not(.tile):hover {
   width: var(--w);
   height: calc(var(--w) * 9 / 16);
   font-size: calc(var(--w) / 23.75);
-  border-radius: calc(var(--w) * 0.08);
+  border-radius: var(--r);
   background: #222;
   text-align: center;
   animation: appear 200ms var(--delay) backwards;
@@ -81,7 +85,7 @@ button:not(.tile):hover {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: inherit;
+  border-radius: var(--r);
   animation: appear 250ms calc(var(--delay) + 150ms) backwards;
 }
 
@@ -151,7 +155,7 @@ button:not(.tile):hover {
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  border-radius: inherit;
+  border-radius: var(--r);
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -167,7 +171,7 @@ button:not(.tile):hover {
 }
 
 /* Clear of the label on the lower edge. */
-.tile:has(.own) .caption span {
+.marked .caption span {
   padding-bottom: 1em;
 }
 
@@ -192,7 +196,7 @@ button.tile:hover .title,
   position: absolute;
   inset: -6px;
   border: 2px solid #7fae8f;
-  border-radius: calc(var(--w) * 0.08 + 6px);
+  border-radius: calc(var(--r) + 6px);
   pointer-events: none;
 }
 
@@ -202,18 +206,14 @@ button.tile:hover .title,
 }
 
 @supports (corner-shape: squircle) {
-  .tile {
-    border-radius: calc(var(--w) * 0.15);
-    corner-shape: squircle;
+  #canvas {
+    --r: calc(var(--w) * 0.15);
   }
 
+  .tile,
   .art,
-  .caption {
-    corner-shape: squircle;
-  }
-
+  .caption,
   .anchor::after {
-    border-radius: calc(var(--w) * 0.15 + 6px);
     corner-shape: squircle;
   }
 }
@@ -987,7 +987,7 @@ button.tile:hover .title,
 }
 
 /* With a direction under it the name keeps to one line. */
-.card-name:has(.word) span {
+.card-name span:not(:only-child) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1034,7 +1034,7 @@ main {
 }
 
 /* The note of the first visit only dims what is behind it. */
-body:has(dialog[open]:not(.closing, .first)) main {
+dialog[open]:not(.closing, .first) ~ main {
   filter: blur(14px);
 }
 
@@ -1203,7 +1203,7 @@ dialog.closing::backdrop {
   box-shadow: 0 1px 6px rgb(0 0 0 / 0.4);
 }
 
-.card:has(.playing) .close {
+.card .playing ~ .close {
   top: 14px;
 }
 

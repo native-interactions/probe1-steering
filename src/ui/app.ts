@@ -51,9 +51,9 @@ export async function startApp(body: HTMLElement) {
       open({ ...spec, nudges: spec.nudges.filter((n) => !sameNudge(n, nudge)) }, state.pan);
     },
     // After about a screen of dragging with nothing pending the panel makes room.
-    dragged: (px) => {
-      way += px;
-      if (way > innerWidth && !prompt.busy) panel.rest();
+    dragged: (part) => {
+      way += part;
+      if (way > 1 && !prompt.busy) panel.rest();
     },
   });
   let way = 0;
@@ -176,6 +176,7 @@ export async function startApp(body: HTMLElement) {
     else steps.push(spec, pan);
     // The trail grows first: where the view opens depends on what it covers.
     bar.show(steps.places, steps.at);
+    canvas.measure();
     if (!pan) steps.go(steps.at, opening(buildMap(spec, films), canvas.clear));
     if (!again) remember();
     show();
@@ -195,11 +196,10 @@ export async function startApp(body: HTMLElement) {
     show();
   });
   addEventListener('pagehide', keep);
-  // What lies on the canvas keeps clear of the panel and the trail, also when those change their size.
-  const sizes = new ResizeObserver(() => canvas.render());
-  for (const glass of [panel.el, bar.el]) sizes.observe(glass);
+  canvas.keepClear(panel.el, bar.el);
 
-  body.append(panel.el, bar.el, canvas.el, card.el);
+  // The dialogs come before the canvas, so that the style sheet can blur what follows an open one.
+  body.append(panel.el, bar.el, card.el, canvas.el);
   // After a reload the browser still knows the step. A tab that comes back without it opens where it was left.
   const { at } = (history.state ?? {}) as { at?: number };
   state.pan = steps.current.pan;

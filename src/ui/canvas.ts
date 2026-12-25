@@ -38,8 +38,8 @@ export interface CanvasHooks {
   removeNudge: (nudge: Nudge) => void;
   /** A new map around this film, from the end of the map. */
   newMap: (film: Film) => void;
-  /** The visitor has dragged or scrolled this far, in px. */
-  dragged: (px: number) => void;
+  /** The visitor has dragged or scrolled this far, in widths of the window. */
+  dragged: (part: number) => void;
 }
 
 export function colourOf(id: string) {
@@ -122,7 +122,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   const el = h('main', {}, root, ...labels, hint, pointer, notice);
   const travelled = (px: number) => {
     hint.remove();
-    hooks.dragged(px);
+    hooks.dragged(px / area.width);
   };
 
   let items: Item[] = [];
@@ -136,8 +136,36 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   let end: (typeof ends)[number] | null = null;
   let frame = 0;
 
-  const unit = () => innerWidth / 1280;
-  const offsetBox = (at: Pos, pan = state.pan) => project({ x: at.x - pan.x, y: at.y - pan.y }, innerWidth);
+  /**
+   * The sizes that drawing needs. They are kept, because asking the browser for one after something has moved
+   * makes it work out the whole layout again. Measured when one of them changes.
+   */
+  let area = new DOMRect();
+  let glass: DOMRect[] = [];
+  let words: DOMRect[] = [];
+  let sign = { w: 0, h: 0 };
+  let covers: HTMLElement[] = [];
+  function measure() {
+    const seen = (nodes: HTMLElement[]) => nodes.map((node) => node.getBoundingClientRect()).filter((r) => r.width);
+    area = root.getBoundingClientRect();
+    glass = seen(covers);
+    words = seen([...labels, hint]);
+    // Out of sight it has no size, and keeps the last one.
+    if (pointer.offsetWidth) sign = { w: pointer.offsetWidth, h: pointer.offsetHeight };
+    root.style.setProperty('--w', `${380 * unit()}px`);
+  }
+  const sizes = new ResizeObserver(() => {
+    measure();
+    if (items.length) render();
+  });
+  /** What lies over the canvas: the panel and the trail. Everything on it keeps clear of them. */
+  function keepClear(...nodes: HTMLElement[]) {
+    covers = nodes;
+    for (const node of [root, pointer, hint, ...labels, ...covers]) sizes.observe(node);
+  }
+
+  const unit = () => area.width / 1280;
+  const offsetBox = (at: Pos, pan = state.pan) => project({ x: at.x - pan.x, y: at.y - pan.y }, area.width);
 
   function draw(node: HTMLElement, box: Box) {
     node.style.transform = `translate(${box.x}px, ${box.y}px) scale(${box.w / (380 * unit())})`;
@@ -181,20 +209,15 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   /** Whether a place is clear of the panel and the trail, now or with the view at another position. */
   function clear(at: Pos, pan?: Pos) {
     const box = offsetBox(at, pan);
-    const area = root.getBoundingClientRect();
     const x = box.x + area.left + area.width / 2;
     const y = box.y + area.top + area.height / 2;
-    return ![...document.querySelectorAll('.glass')]
-      .map((node) => node.getBoundingClientRect())
-      .some((r) => r.width && x - box.w / 2 < r.right && x + box.w / 2 > r.left && y - box.h / 2 < r.bottom && y + box.h / 2 > r.top);
+    return !glass.some((r) => x - box.w / 2 < r.right && x + box.w / 2 > r.left && y - box.h / 2 < r.bottom && y + box.h / 2 > r.top);
   }
 
   /** At the window's edge, on the way to the middle of the view, clear of the labels, the panel and the trail. */
   function point() {
     const box = offsetBox({ x: 0, y: 0 });
-    const area = root.getBoundingClientRect();
     const half = { x: area.width / 2, y: area.height / 2 };
-    const glass = [...document.querySelectorAll('.glass')].map((node) => node.getBoundingClientRect()).filter((r) => r.width);
     /** The middle of the part that is inside the window. */
     const seen = (at: number, size: number, edge: number) => (Math.max(-edge, at - size / 2) + Math.min(edge, at + size / 2)) / 2;
     const mid = { x: seen(box.x, box.w, half.x) + half.x + area.left, y: seen(box.y, box.h, half.y) + half.y + area.top };
@@ -203,14 +226,14 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       Math.abs(box.x) - box.w / 2 > half.x ||
       Math.abs(box.y) - box.h / 2 > half.y ||
       glass.some((r) => mid.x > r.left && mid.x < r.right && mid.y > r.top && mid.y < r.bottom);
-    pointer.hidden = !out;
+    if (pointer.hidden === out) pointer.hidden = !out;
     if (!out) return;
     // Half its size and some air, on every side.
-    const w = pointer.offsetWidth / 2 + 10;
-    const tall = pointer.offsetHeight / 2 + 10;
+    const w = sign.w / 2 + 10;
+    const tall = sign.h / 2 + 10;
     const k = Math.min(1, (half.x - w) / Math.abs(box.x), (half.y - tall) / Math.abs(box.y));
     const best = { x: box.x * k, y: box.y * k };
-    const taken = [...glass, ...[...labels, hint].map((label) => label.getBoundingClientRect()).filter((r) => r.width)].map((r) => ({ left: r.left - area.left - half.x - w, right: r.right - area.left - half.x + w, top: r.top - area.top - half.y - tall, bottom: r.bottom - area.top - half.y + tall }));
+    const taken = [...glass, ...words].map((r) => ({ left: r.left - area.left - half.x - w, right: r.right - area.left - half.x + w, top: r.top - area.top - half.y - tall, bottom: r.bottom - area.top - half.y + tall }));
     // The free place nearest to there: right on the way, or beside something that is in the way.
     const free = [best.x, ...taken.flatMap((r) => [r.left, r.right])]
       .flatMap((x) => [best.y, ...taken.flatMap((r) => [r.top, r.bottom])].map((y) => ({ x, y })))
@@ -222,10 +245,18 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     arrow.style.rotate = `${Math.atan2(box.x - x, y - box.y)}rad`;
   }
 
+  /** In the window, or within the width of a tile around it, so that its picture is there when it comes into view. */
+  const near = (box: Box) => Math.abs(box.x) < area.width / 2 + box.w * 1.5 && Math.abs(box.y) < area.height / 2 + box.h / 2 + box.w;
+
+  /** The tile that is about to get the keyboard's focus. */
+  let wanted: Item | undefined;
+
   function render() {
-    root.style.setProperty('--w', `${380 * unit()}px`);
     const now = performance.now();
-    for (const item of items) {
+    const active = document.activeElement;
+    // From the last to the first, so that each tile put in goes before the one that follows it.
+    let next: HTMLElement = speaker;
+    for (const item of [...items].reverse()) {
       let box = offsetBox(item.at);
       const { from } = item;
       if (from) {
@@ -240,21 +271,34 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
         }
       }
       item.box = box;
-      draw(item.node, box);
+      const { node } = item;
+      // A tile on its way to a new view, or with the focus, stays wherever it is.
+      if (near(box) || item === wanted || (node.parentNode && (item.from || node.contains(active)))) {
+        draw(node, box);
+        if (!node.parentNode) {
+          // Its picture has waited until now.
+          node.querySelector('img')?.setAttribute('loading', 'eager');
+          root.insertBefore(node, next);
+        }
+        next = node;
+      } else if (node.parentNode) {
+        node.remove();
+        node.classList.add('travel'); // no second fade when it comes back
+      }
     }
     const { x, y } = state.pan;
     root.dataset.x = x.toFixed(3);
     root.dataset.y = y.toFixed(3);
     // Of two places equally near, the one in the row of the view.
     const far = (p: Pos) => radius({ x: p.x - x, y: p.y - y }) + Math.abs(p.y - y) / 20;
-    let next: typeof end = ends.reduce((a, b) => (far(b.at) < far(a.at) ? b : a));
-    if (now < ready || far(next.at) > END_NEAR || !clear(next.at)) next = null;
-    if (next !== end) showEnd(next);
+    let last: typeof end = ends.reduce((a, b) => (far(b.at) < far(a.at) ? b : a));
+    if (now < ready || far(last.at) > END_NEAR || !clear(last.at)) last = null;
+    if (last !== end) showEnd(last);
     if (end) draw(speaker, offsetBox(end.at));
     // A direction with nothing left that way steps back.
     const { tiles } = state.map;
-    const near = tiles.filter((t) => Math.abs(t.y - y) <= 1);
-    const left = [tiles.some((t) => t.y > y + 0.5), tiles.some((t) => t.y < y - 0.5), near.some((t) => t.x > x + 0.5), near.some((t) => t.x < x - 0.5)];
+    const row = tiles.filter((t) => Math.abs(t.y - y) <= 1);
+    const left = [tiles.some((t) => t.y > y + 0.5), tiles.some((t) => t.y < y - 0.5), row.some((t) => t.x > x + 0.5), row.some((t) => t.x < x - 0.5)];
     labels.forEach((label, i) => label.classList.toggle('over', !left[i]));
     light();
     point();
@@ -266,6 +310,15 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   const set = (p: Pos) => {
     state.pan = p;
     render();
+  };
+  /** Wheel and pointer can report more often than the screen draws. They only note where the view is. */
+  let due = 0;
+  const note = (p: Pos) => {
+    state.pan = p;
+    due ||= requestAnimationFrame(() => {
+      due = 0;
+      render();
+    });
   };
   /** Where the view is heading, so that quick arrow presses add up. */
   let aim: Pos | null = null;
@@ -297,8 +350,10 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const { anchor } = state.map.spec;
     if (anchor.kind === 'film' && anchor.id === film.id) button.classList.add('anchor');
     if (anchor.kind === 'group') {
-      if (anchor.ids.includes(film.id)) button.append(h('span', { class: 'own' }, anchor.label));
-      else button.classList.add('dim');
+      if (anchor.ids.includes(film.id)) {
+        button.classList.add('marked');
+        button.append(h('span', { class: 'own' }, anchor.label));
+      } else button.classList.add('dim');
     }
     button.addEventListener('click', () => {
       // Not every browser focuses a clicked button, and the card gives the focus back to where it was.
@@ -308,7 +363,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     button.addEventListener('focus', () => {
       if (!button.matches(':focus-visible')) return;
       const box = offsetBox({ x, y });
-      if (Math.abs(box.x) + box.w / 2 > innerWidth / 2 || Math.abs(box.y) + box.h / 2 > root.clientHeight / 2) moveTo({ x, y });
+      if (Math.abs(box.x) + box.w / 2 > area.width / 2 || Math.abs(box.y) + box.h / 2 > area.height / 2) moveTo({ x, y });
     });
     return button;
   }
@@ -396,7 +451,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     ends = empty.filter((e) => e.ring === 1);
     for (const item of old)
       if (shared.has(item)) item.node.remove();
-      else leave(item.node, calm ? FADE_MS.cross : FADE_MS.dim);
+      else if (item.node.parentNode) leave(item.node, calm ? FADE_MS.cross : FADE_MS.dim);
     end = null;
     speaker.hidden = true;
     notice.textContent = '';
@@ -409,9 +464,13 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const name = anchor.kind === 'group' && anchor.of === 'mood' ? quote(label) : label;
     pointer.replaceChildren(arrow, ...(anchor.kind === 'film' ? [thumb(films.find((f) => f.id === anchor.id)!)] : []), h('span', {}, `Back to ${name}`));
     root.dataset.anchor = anchor.kind === 'film' ? anchor.id : anchor.label;
-    // Appended, not replaced: a tile put in again would start its fade anew.
-    root.append(...items.map((i) => i.node), speaker);
-    for (const node of calm ? items.map((i) => i.node) : []) node.animate([{ opacity: 0, offset: 0 }], FADE_MS.cross);
+    // After the tiles that leave. Drawing puts the new ones in before it.
+    root.append(speaker);
+    // Shown for a moment, because out of sight it has no size.
+    pointer.hidden = false;
+    measure();
+    // Only what is to be seen at once fades in. The others are there when the view comes to them.
+    for (const { node, at } of items) if (!near(offsetBox(at))) node.classList.add('travel');
     // The words on the edges come back last.
     if (!calm) for (const label of labels) label.animate({ opacity: [0, 1] }, { delay: start + 500, duration: 200, fill: 'backwards' });
     const tick = () => {
@@ -421,6 +480,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       if (goesOn) building = requestAnimationFrame(tick);
     };
     tick();
+    for (const { node } of calm ? items : []) if (node.parentNode) node.animate([{ opacity: 0, offset: 0 }], FADE_MS.cross);
   }
 
   /** Pointer or wheel travel in px, as pan units. Positive moves the view right and down. */
@@ -447,7 +507,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const wanted = { x: drag.from.x + d.x, y: drag.from.y + d.y };
     const limit = clamp(wanted);
     // Soft limit: past it the map follows at a quarter of the pace.
-    set({ x: limit.x + (wanted.x - limit.x) / 4, y: limit.y + (wanted.y - limit.y) / 4 });
+    note({ x: limit.x + (wanted.x - limit.x) / 4, y: limit.y + (wanted.y - limit.y) / 4 });
     drag.trail.push({ t: e.timeStamp, ...state.pan });
     while (drag.trail[0].t < e.timeStamp - 80) drag.trail.shift();
   });
@@ -490,7 +550,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   );
 
   // Not checkVisibility(): Safari before 17.4 does not have it. A hidden canvas has no boxes in any browser.
-  const shown = () => root.getClientRects().length > 0;
+  const shown = () => area.width > 0;
 
   addEventListener(
     'wheel',
@@ -501,7 +561,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
       stop();
       const k = e.deltaMode === 1 ? 16 : 1;
       const d = travel(e.deltaX * k, e.deltaY * k);
-      set(clamp({ x: state.pan.x + d.x, y: state.pan.y + d.y }));
+      note(clamp({ x: state.pan.x + d.x, y: state.pan.y + d.y }));
       travelled(Math.hypot(e.deltaX * k, e.deltaY * k));
     },
     { passive: false },
@@ -526,17 +586,24 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     moveTo(next);
     aim = next;
     if (document.activeElement?.matches('button.tile, .tile.group, .end button'))
-      items.find((i) => i.at === next && i.node.matches('button, .group'))?.node.focus({ preventScroll: true });
+      focusOn(items.find((i) => i.at === next && i.node.matches('button, .group')));
   });
 
   addEventListener('keydown', (e) => (e.key === 'Tab' || e.key.startsWith('Arrow')) && root.classList.remove('quiet'), true);
-  addEventListener('resize', render);
+
+  /** Puts the keyboard on a tile, which may have to be put into the page first. */
+  function focusOn(item?: Item) {
+    wanted = item;
+    render();
+    item?.node.focus({ preventScroll: true });
+    wanted = undefined;
+  }
 
   /** Puts the keyboard on the film at a place, after a button that is gone has moved the map. */
   function focusAt(p: Pos) {
     const far = (at: Pos) => radius({ x: at.x - p.x, y: at.y - p.y });
     const films = items.filter((i) => i.node.matches('button'));
-    films.sort((a, b) => far(a.at) - far(b.at))[0]?.node.focus({ preventScroll: true });
+    focusOn(films.sort((a, b) => far(a.at) - far(b.at))[0]);
   }
 
   /**
@@ -547,7 +614,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     root.classList.toggle('quiet', quiet);
     if (radius(state.pan) > 2) return focusAt(state.pan);
     const { anchor } = state.map.spec;
-    root.querySelector<HTMLElement>(anchor.kind === 'film' ? `[data-film="${anchor.id}"]` : '.tile.group')?.focus({ preventScroll: true });
+    focusOn(items.find((i) => (anchor.kind === 'film' ? i.node.dataset.film === anchor.id : i.node.matches('.group'))));
   }
 
   /** The film's tile, when it is to be seen in the window. */
@@ -557,5 +624,5 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     return node && box && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight ? node : null;
   }
 
-  return { el, build, render, moveTo, focusView, tileOf, clear };
+  return { el, build, measure, keepClear, moveTo, focusView, tileOf, clear };
 }

@@ -135,7 +135,10 @@ export function createPanel(hooks: PanelHooks) {
       talked = true;
       active(open || el.classList.contains('active'));
     },
-    rest: () => active(false),
+    // Asked again on every step of a long drag.
+    rest: () => {
+      if (el.classList.contains('active')) active(false);
+    },
     resting: (on: boolean) => {
       rests = on;
       active(el.classList.contains('active'));

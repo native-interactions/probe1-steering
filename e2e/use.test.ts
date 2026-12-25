@@ -72,8 +72,11 @@ test('a person: the name tile has the focus, lists the films and leads to each, 
   const name = page.getByRole('group', { name: 'Bill Murray: 5 films here, marked' });
   await expect(name).toBeFocused();
   await expect(name.locator('.title')).toHaveCSS('opacity', '1');
-  await expect(page.locator('button.tile:not(.dim)')).toHaveCount(5);
-  await expect(page.locator('button.tile.dim')).toHaveCount(85);
+  // Every film of the person says so, and every other one is dimmed.
+  await expect(page.locator('button.tile:not(.dim, :has(.own))')).toHaveCount(0);
+  await expect(page.locator('button.tile.dim:has(.own)')).toHaveCount(0);
+  expect(await page.locator('button.tile.dim').count()).toBeGreaterThan(10);
+  await expect(name.getByRole('button')).toHaveCount(5);
   await name.getByRole('button', { name: 'Isle of Dogs' }).click();
   await expect(page.locator('[data-film="isle-of-dogs-2018"]')).toBeFocused();
   await expect.poll(async () => Math.round((await page.locator('[data-film="isle-of-dogs-2018"]').boundingBox())!.width)).toBe(380);
@@ -84,7 +87,8 @@ test('a kind says how many examples it has, and a mood goes without a label', as
   await ask(page, 'heist films');
   await expect(answer(page)).toContainText('Heist films: 3 examples here, plus films with a similar feel.');
   await expect(page.locator('.tile.group')).toContainText('3 films here, marked');
-  await expect(page.locator('button.tile.dim')).toHaveCount(87);
+  await expect(page.locator('button.tile:not(.dim)')).not.toHaveCount(0);
+  await expect(page.locator('button.tile:not(.dim, :has(.own))')).toHaveCount(0);
 });
 
 for (const width of [1440, 1280])
@@ -122,8 +126,10 @@ test('when nothing is left that way the page looks again at once and says so', a
     if ((await answer(page).textContent())!.includes('Nothing is left')) break;
   }
   await expect(answer(page)).toContainText('Nothing is left toward funnier here, so I looked again: films like ‘Baby Driver’, but funnier.');
-  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Films like this, but funnier ×');
   await expect(page.locator('.here')).toHaveText('Baby Driver, funnier');
+  // The view opens on a funnier film. The tag is on the one it is built around.
+  await page.locator('.here').click();
+  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Films like this, but funnier ×');
 });
 
 test('an unknown film and an unreadable prompt get different answers', async ({ page }) => {
