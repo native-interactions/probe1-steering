@@ -1,5 +1,5 @@
 import { test as bare, type Page } from '@playwright/test';
-import { ask, canvas, expect, home, test } from './stubs';
+import { answer, ask, canvas, expect, home, relay, test } from './stubs';
 
 test('What is this? opens as a layer over the probe, and closing it leaves everything as it was', async ({ page }) => {
   await home(page);
@@ -21,6 +21,36 @@ test('What is this? opens as a layer over the probe, and closing it leaves every
   await expect(layer).toBeHidden();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('the dashed label opens the same window, and on the other pages it leads there or is plain text', async ({ page }) => {
+  await home(page);
+  const label = page.locator('.titlebar').getByRole('link', { name: 'Exploratory proof of concept' });
+  await expect(label).toHaveCSS('border-style', 'dashed');
+  await expect(label).toHaveAttribute('href', 'about/');
+  await label.click();
+  const layer = page.getByRole('dialog', { name: 'What is this?' });
+  await expect(layer.getByRole('heading', { level: 2 }).first()).toHaveText('What you can expect');
+  await expect(layer.getByRole('link', { name: 'Feedback' })).toHaveAttribute('href', (await page.locator('.titlebar').getByRole('link', { name: 'Feedback' }).getAttribute('href'))!);
+  await page.keyboard.press('Escape');
+  await expect(layer).toBeHidden();
+  await expect(label).toBeFocused();
+  await page.goto('/privacy/');
+  await label.click();
+  await expect(page).toHaveURL(/\/about\/$/);
+  await expect(page.locator('.titlebar')).toContainText('Exploratory proof of concept');
+  await expect(label).toHaveCount(0);
+});
+
+test('the day is used up, and a title and a name still work', async ({ page }) => {
+  await home(page);
+  await relay(page, { status: 429, error: 'day is used up' });
+  await ask(page, 'something with a fish');
+  await expect(answer(page)).toContainText('the free readings are used up');
+  await ask(page, 'Gladiator');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await ask(page, 'Bill Murray');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Bill Murray');
 });
 
 test('the same text has its own page with the title bar', async ({ page }) => {
