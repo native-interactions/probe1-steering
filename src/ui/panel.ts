@@ -31,7 +31,7 @@ export function createPanel(hooks: PanelHooks) {
   exit.addEventListener('click', () => hooks.close());
 
   /** Hides and shows the conversation, from the first exchange on. */
-  const size = h('button', { type: 'button', class: 'size', hidden: '' }, icon('chat', 16));
+  const size = h('button', { type: 'button', class: 'size', hidden: '' }, icon('larger', 16));
   tip(size, 'Show chat');
   const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit, size);
   const small = (e: Event) => {
@@ -102,6 +102,7 @@ export function createPanel(hooks: PanelHooks) {
     const was = el.classList.contains('active');
     const large = el.classList.toggle('active', on && talked);
     size.hidden = !talked;
+    if (large !== was) size.replaceChildren(icon(large ? 'smaller' : 'larger', 16));
     size.dataset.tip = large ? 'Hide chat' : 'Show chat';
     size.setAttribute('aria-label', size.dataset.tip);
     size.setAttribute('aria-expanded', String(large));
