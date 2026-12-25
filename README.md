@@ -14,7 +14,7 @@ Type a title, a plot you half remember, a person, a mood, or a direction like "d
 
 ## Data and pictures
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Film pictures are loaded from TMDB and are not in this repository. The scores of the films are a language model's estimates.
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Film pictures are loaded from TMDB and are not in this repository. The scores of the films are a language model's estimates.
 
 ## Run it on your computer
 

@@ -7,7 +7,8 @@ test('What is this? opens as a layer over the probe, and closing it leaves every
   await page.getByRole('link', { name: 'What is this?' }).click();
   const layer = page.getByRole('dialog', { name: 'What is this?' });
   await expect(layer.getByRole('heading', { level: 1 })).toBeFocused();
-  await expect(layer).toContainText('This product uses the TMDB API but is not endorsed or certified by TMDB.');
+  await expect(layer).toContainText('This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.');
+  await expect(layer.getByRole('link', { name: 'TMDB' }).first()).toHaveAttribute('href', 'https://www.themoviedb.org');
   expect(await layer.getByRole('img', { name: 'TMDB' }).evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0);
   // Other sites open in a new tab, the probe's own privacy page in this one.
   for (const link of await layer.getByRole('link').all()) if (/^http/.test((await link.getAttribute('href'))!) && (await link.textContent()) !== 'Privacy') await expect(link).toHaveAttribute('target', '_blank');
