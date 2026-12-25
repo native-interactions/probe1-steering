@@ -631,6 +631,35 @@ button.tile:hover .title,
   cursor: pointer;
 }
 
+/* What a button does, soon after the pointer or the keyboard reaches it. */
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -1px;
+  z-index: 1;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: #fff;
+  color: #141414;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+[data-tip]:not(.no-tip):hover::after,
+[data-tip]:not(.no-tip):focus-visible::after {
+  visibility: visible;
+  transition: visibility 0s 150ms;
+}
+
 /* What was said */
 
 .talk {

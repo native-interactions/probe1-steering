@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { answer, ask, canvas, expect, field, home, relay, suggestion, talk, test, at } from './stubs';
 
 const panel = '.panel';
@@ -110,7 +111,7 @@ test('Hide chat stands under the head after the first exchange, and the free par
   const size = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!;
   expect((await size('Hide chat')).height).toBe(36);
   await expect(hide).toHaveCSS('font-size', await page.locator('.suggest button').first().evaluate((b) => getComputedStyle(b).fontSize));
-  expect(await size('Close and go back')).toMatchObject({ width: 32, height: 32 });
+  expect(await size('Close this view and go back')).toMatchObject({ width: 32, height: 32 });
   const head = (await page.locator('.head').boundingBox())!;
   const free = [head.x + head.width - 5, head.y + head.height / 2] as const;
   await page.mouse.click(...free);
@@ -244,7 +245,6 @@ test('the suggestions stand on one line at every width: first the die loses its 
   await ask(page, 'Gladiator');
   await expect.poll(shown).toEqual(['Surprise me', 'funnier', 'darker', 'Russell Crowe']);
   await expect(die).toHaveClass(/short/);
-  await expect(die).toHaveAttribute('title', 'Surprise me');
   expect((await die.boundingBox())!.width).toBe(32);
   await page.setViewportSize({ width: 1280, height: 755 });
   await expect.poll(shown).toEqual(['Surprise me', 'funnier', 'darker']);
@@ -317,7 +317,7 @@ test('while a reading runs it says so, and after five seconds that it is still a
 });
 
 test('the house leads Home, and the × returns to the view before', async ({ page }) => {
-  const exit = page.getByRole('button', { name: 'Close and go back' });
+  const exit = page.getByRole('button', { name: 'Close this view and go back' });
   await expect(exit).toBeHidden();
   await expect(page.locator('.here')).toHaveText('Home');
   await ask(page, 'Gladiator');
@@ -332,4 +332,26 @@ test('the house leads Home, and the × returns to the view before', async ({ pag
   await page.getByRole('button', { name: 'Home', exact: true }).first().click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(exit).toBeHidden();
+});
+
+test('a tooltip comes soon under the pointer and on the keyboard, and goes with Escape', async ({ page }) => {
+  await ask(page, 'Gladiator');
+  const tip = (button: Locator) => button.evaluate((b) => {
+    const { visibility, content, fontSize } = getComputedStyle(b, '::after');
+    return visibility === 'visible' ? `${content} ${fontSize}` : '';
+  });
+  for (const [name, text] of [['Surprise me', 'Surprise me with a random film'], ['Home', 'Home'], ['Close this view and go back', 'Close this view and go back']]) {
+    const button = page.locator('.panel').getByRole('button', { name, exact: true });
+    await button.hover();
+    await expect.poll(() => tip(button), { timeout: 600 }).toBe(`"${text}" 13px`);
+    // No second one from the browser.
+    await expect(button).not.toHaveAttribute('title');
+    await page.keyboard.press('Escape');
+    expect(await tip(button)).toBe('');
+  }
+  await page.mouse.move(900, 500);
+  await field(page).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect.poll(() => tip(page.getByRole('button', { name: 'Surprise me', exact: true }))).toBe('"Surprise me with a random film" 13px');
 });

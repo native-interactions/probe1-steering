@@ -1,6 +1,7 @@
 import type { Film } from '../core/types';
 import { h } from './dom';
 import { icon } from './icons';
+import { tip } from './tip';
 
 // A title and a mood.
 export const EXAMPLES = ['Gladiator', 'a tired evening'];
@@ -21,11 +22,13 @@ export interface PanelHooks {
 }
 
 export function createPanel(hooks: PanelHooks) {
-  const home = h('button', { type: 'button', class: 'round home', 'aria-label': 'Home', title: 'Home' }, icon('home', 16));
+  const home = h('button', { type: 'button', class: 'round home', 'aria-label': 'Home' }, icon('home', 16));
+  tip(home, 'Home');
   home.addEventListener('click', () => hooks.home());
   const here = h('button', { type: 'button', class: 'here', 'aria-current': 'page' });
   here.addEventListener('click', () => hooks.middle());
-  const exit = h('button', { type: 'button', class: 'exit', 'aria-label': 'Close and go back', title: 'Close and go back' }, icon('close', 16));
+  const exit = h('button', { type: 'button', class: 'exit', 'aria-label': 'Close this view and go back' }, icon('close', 16));
+  tip(exit, 'Close this view and go back');
   exit.addEventListener('click', () => hooks.close());
 
   const head = h('nav', { class: 'head', 'aria-label': 'Where you are' }, home, here, exit);
@@ -51,6 +54,7 @@ export function createPanel(hooks: PanelHooks) {
   };
   field.addEventListener('input', grow);
   const die = h('button', { type: 'button', class: 'pill die', 'aria-label': 'Surprise me' }, icon('die', 18), h('span', {}, 'Surprise me'));
+  tip(die, 'Surprise me with a random film');
   die.addEventListener('click', () => {
     die.classList.remove('rolled');
     void die.offsetWidth; // so that a second click rolls it again
@@ -122,10 +126,7 @@ export function createPanel(hooks: PanelHooks) {
   /** The suggestions stand on one line: first the die gives up its words, then what does not fit is left out. */
   function fit() {
     const over = () => chips.scrollWidth > chips.clientWidth;
-    const short = (on: boolean) => {
-      die.classList.toggle('short', on);
-      die.title = on ? 'Surprise me' : '';
-    };
+    const short = (on: boolean) => die.classList.toggle('short', on);
     const others = [...chips.children].filter((c) => c !== die) as HTMLElement[];
     for (const c of others) c.hidden = false;
     short(false);
