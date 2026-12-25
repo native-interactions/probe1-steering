@@ -30,7 +30,7 @@ const nothing = (label = ''): Reading => ({ kind: 'none', sure: false, label, fi
 export function toReading(answer: unknown, films: Film[]): Reading {
   const raw = (typeof answer === 'string' ? JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)) : answer) as Record<string, unknown>;
   if (!raw || !KINDS.includes(raw.kind as string)) throw new Error('Not a reading');
-  const kind = raw.kind as Reading['kind'];
+  let kind = raw.kind as Reading['kind'];
   const label = String(raw.label ?? '').trim().slice(0, 60);
 
   const titles = Array.isArray(raw.films) ? raw.films.map(String) : [];
@@ -54,6 +54,8 @@ export function toReading(answer: unknown, films: Film[]): Reading {
   // A film was described, and only films that are not here came to mind: the label is no title that could be named as missing.
   if (kind === 'film' && !known.length && titles.length && !titles.some((t) => bare(t) === bare(label))) throw new Error('No film from here');
   if (!known.length) return nothing(label);
+  // "Nothing", but without a missing title and with films: those are its guess.
+  if (kind === 'none' && !label) kind = 'film';
   const most = { film: 4, category: 10, mood: 8, none: 3 }[kind];
-  return { kind, sure: raw.sure === true, label: label || bare(titles[0]), films: known.slice(0, most), nudges: [] };
+  return { kind, sure: raw.sure === true && raw.kind !== 'none', label: label || bare(titles[0]), films: known.slice(0, most), nudges: [] };
 }

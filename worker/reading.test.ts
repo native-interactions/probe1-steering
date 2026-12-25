@@ -15,6 +15,11 @@ test('a film that is not in the catalogue never comes through', () => {
   expect(toReading(answer({ label: 'guy stuck alone', films: ['Cast Away', 'The Martian'] }), films).films).toEqual(['the-martian-2015']);
 });
 
+test('nothing found, but films named and no title missing, is a guess', () => {
+  expect(toReading(answer({ kind: 'none', label: '', films: ['Parasite', 'Knives Out'] }), films)).toMatchObject({ kind: 'film', sure: false, label: 'Parasite', films: ['parasite-2019', 'knives-out-2019'] });
+  expect(toReading(answer({ kind: 'none', label: 'Sharknado', films: ['Jaws'] }), films)).toMatchObject({ kind: 'none', label: 'Sharknado', films: ['jaws-1975'] });
+});
+
 test('a person brings the films from the catalogue, not from the model', () => {
   const r = toReading(answer({ kind: 'person', label: 'Heath Ledger', films: ['Airplane!'] }), films);
   expect(r.films).toContain('the-dark-knight-2008');
