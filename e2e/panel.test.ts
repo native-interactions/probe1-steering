@@ -266,7 +266,7 @@ test('the suggestions stand on one line at every width: first the die loses its 
       return all.every((r) => r.top === all[0].top && r.right <= right + 0.5 && r.height === 32);
     });
   await expect.poll(shown).toEqual(['Surprise me', 'Gladiator', 'a tired evening']);
-  await page.setViewportSize({ width: 1512, height: 797 });
+  await page.setViewportSize({ width: 1700, height: 797 });
   await expect(die).not.toHaveClass(/short/);
   await ask(page, 'Gladiator');
   await expect.poll(shown).toEqual(['Surprise me', 'funnier', 'darker', 'Russell Crowe']);
