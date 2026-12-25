@@ -463,26 +463,15 @@ button.tile:hover .title,
   pointer-events: none;
 }
 
+/* While the view moves this way the label grows, from the window's edge inward. Only its scale changes: that costs no layout. */
 .edge {
   transition:
     opacity 200ms,
-    font-size 200ms,
-    padding 200ms,
-    background-color 200ms,
-    color 200ms;
-}
-
-/* While the view moves this way. */
-.edge.lit {
-  padding: 6px 14px;
-  background: #dfeedd;
-  color: #0f1f1a;
-  font-size: 16px;
-  font-weight: 600;
+    scale 150ms;
 }
 
 /* It would lie under the one that grows. */
-.lit ~ .hint {
+.grown ~ .hint {
   opacity: 0;
 }
 
@@ -504,6 +493,7 @@ button.tile:hover .title,
 
 .top {
   top: 8px;
+  transform-origin: top;
 }
 
 .edge.hint {
@@ -515,14 +505,17 @@ button.tile:hover .title,
 
 .bottom {
   bottom: 8px;
+  transform-origin: bottom;
 }
 
 .left {
   left: 8px;
+  transform-origin: left;
 }
 
 .right {
   right: 8px;
+  transform-origin: right;
 }
 
 /* panel and bar */
@@ -1440,11 +1433,8 @@ dialog.closing::backdrop {
     rotate: none;
   }
 
-  /* Only the colour answers. */
-  .edge.lit {
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: inherit;
+  .edge {
+    transition: opacity 200ms;
   }
 
   .loading::before {

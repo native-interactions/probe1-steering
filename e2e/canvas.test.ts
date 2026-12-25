@@ -90,42 +90,61 @@ test('an end under the panel stays silent until the panel makes room', async ({ 
   await expect(end).toBeVisible();
 });
 
-test('the direction the view moves in lights up and settles, on a diagonal the stronger one', async ({ page }) => {
-  // Written down as it happens: it is over after a moment.
-  await page.evaluate(() => {
-    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
-    const note = new MutationObserver((all) => all.forEach(({ target }) => (target as Element).classList.contains('lit') && seen.push(target.textContent!)));
-    for (const label of document.querySelectorAll('.edge')) note.observe(label, { attributes: true, attributeFilter: ['class'] });
-  });
-  const seen = () => page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen.splice(0))]);
-  const lit = page.locator('.edge.lit');
-  await page.mouse.move(900, 600);
-  for (const [dx, dy, text] of [[120, 0, 'Funnier →'], [-120, 20, '← More serious'], [30, -120, '↑ More action'], [0, 120, '↓ Less action']] as const) {
-    await page.mouse.wheel(dx, dy);
-    await expect.poll(seen).toEqual([text]);
-    await expect(lit).toHaveCount(0);
-  }
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(seen).toEqual(['Funnier →']);
-  await expect(lit).toHaveCount(0);
-  const size = () => page.locator('.edge.right').evaluate((label) => {
-    label.classList.add('lit');
-    for (const a of label.getAnimations()) a.finish();
-    const { fontSize } = getComputedStyle(label);
-    label.classList.remove('lit');
-    return fontSize;
-  });
-  expect(await size()).toBe('16px');
+/** The size of the words on each edge, in px: top, bottom, right, left. */
+const sizes = (page: Page) => page.locator('.edge:not(.hint)').evaluateAll((all) => all.map((l) => 12 * Number((l as HTMLElement).style.scale || 1)));
+/** Scrolls by these steps, in tiles, one per frame, and returns the sizes after each. */
+const wheel = (page: Page, steps: [number, number][]) =>
+  page.evaluate(async (steps) => {
+    const seen = [];
+    for (const [x, y] of steps) {
+      document.querySelector('#canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaX: x * 370, deltaY: -y * 225, bubbles: true, cancelable: true }));
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      seen.push([...document.querySelectorAll<HTMLElement>('.edge:not(.hint)')].map((l) => 12 * Number(l.style.scale || 1)));
+    }
+    return seen;
+  }, steps);
+
+test('the label of the direction grows with the way, a wobble is no turn, and it shrinks back at rest', async ({ page }) => {
+  expect(await wheel(page, [[0.2, 0], [0.1, 0], [0.8, 0], [1, 0], [1, 0]])).toEqual([[12, 12, 12, 12], [12, 12, 15, 12], [12, 12, 18, 12], [12, 12, 21, 12], [12, 12, 24, 12]]);
+  // Back by less than a quarter is a wobble, more is a turn, which starts small on the other side. On a diagonal the stronger way counts.
+  expect(await wheel(page, [[-0.2, 0], [-0.1, 0], [0.1, 0.5]])).toEqual([[12, 12, 24, 12], [12, 12, 12, 15], [15, 12, 12, 12]]);
+  // It keeps its size for a moment.
+  await page.waitForTimeout(400);
+  expect(await sizes(page)).toEqual([15, 12, 12, 12]);
+  await expect.poll(() => sizes(page)).toEqual([12, 12, 12, 12]);
+  // A steady climb with a drift to the side turns too.
+  expect((await wheel(page, [...Array(6).fill([0.1, 0]), ...Array(8).fill([0.02, 0.1])])).at(-1)).toEqual([15, 12, 12, 12]);
+});
+
+test('the label grows from the edge of the window inward, without a change of colour or layout', async ({ page }) => {
+  const label = page.locator('.edge.right');
+  const look = () => label.evaluate((l) => [getComputedStyle(l).color, getComputedStyle(l).backgroundColor, getComputedStyle(l).fontWeight, (l as HTMLElement).offsetWidth]);
+  const before = (await label.boundingBox())!;
+  const rest = await look();
+  await wheel(page, [[3.1, 0]]);
+  await expect.poll(async () => Math.round((await label.boundingBox())!.width / before.width * 10)).toBe(20);
+  const after = (await label.boundingBox())!;
+  expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
+  expect(await look()).toEqual(rest);
+  expect(await label.evaluate((l) => getComputedStyle(l).transitionProperty)).toContain('scale');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await size()).toBe('12px');
-  await seen();
+  expect(await label.evaluate((l) => getComputedStyle(l).transitionProperty)).not.toContain('scale');
+});
+
+test('a typed direction makes its label grow, a new view does not, and beside the open conversation the left one stays in sight', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const left = page.locator('.edge.left');
+  expect((await left.boundingBox())!.x).toBe(8);
   await ask(page, 'more serious');
-  await expect.poll(seen).toEqual(['← More serious']);
-  // A new view is not a movement.
+  await expect.poll(async () => (await sizes(page))[3]).toBe(21);
+  const panel = (await page.locator('.panel').boundingBox())!;
+  await expect.poll(async () => (await left.boundingBox())!.x).toBe(panel.x + panel.width + 8);
   await ask(page, 'Gladiator');
-  await expect(page.locator('#canvas')).toHaveAttribute('data-anchor', 'gladiator-2000');
-  await page.waitForTimeout(300);
-  expect(await seen()).toEqual([]);
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
+  await page.waitForTimeout(100);
+  expect(await sizes(page)).toEqual([12, 12, 12, 12]);
+  await page.getByRole('button', { name: 'Make the conversation small' }).click();
+  await expect.poll(async () => (await left.boundingBox())!.x).toBe(8);
 });
 
 test('the film a view is about has a ring, and a pointer leads back when it is out of view', async ({ page }) => {

@@ -21,8 +21,18 @@ const FADE_MS = { dim: 250, cross: 200 };
 const glideMs = (tiles: number) => Math.min(650, 200 + 100 * tiles);
 /** How near the middle of the window a free place beside the films must be to speak. */
 const END_NEAR = 0.6;
-/** How long a direction stays lit after the last movement that way. */
-const LIT_MS = 250;
+/** The words on the window's edges: how large they get, in px, once the view has moved so many tiles that way without turning. */
+const GROW = [
+  { from: 0.25, size: 15 },
+  { from: 1, size: 18 },
+  { from: 2, size: 21 },
+  { from: 3, size: 24 },
+];
+/** Their size at rest, as in the style sheet, and how long they keep a larger one when the view stands still. */
+const REST_SIZE = 12;
+const KEEP_MS = 1000;
+/** Less than this, in tiles, is a wobble and no turn. */
+const TURN = GROW[0].from;
 /** Free places further out are drawn fainter. The first ring is a dashed outline. */
 const EMPTY_OPACITY = [1, 0.3, 0.12];
 
@@ -149,7 +159,22 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const seen = (nodes: HTMLElement[]) => nodes.map((node) => node.getBoundingClientRect()).filter((r) => r.width);
     area = root.getBoundingClientRect();
     glass = seen(covers);
-    words = seen([...labels, hint]);
+    // The panel or the trail over the label on the left: it stands beside them.
+    const largest = GROW.at(-1)!.size / REST_SIZE;
+    const left = labels[3];
+    const middle = area.top + area.height / 2;
+    const tall = (left.offsetHeight * largest) / 2;
+    const beside = Math.max(0, ...glass.filter((r) => r.top < middle + tall && r.bottom > middle - tall).map((r) => r.right - area.left));
+    left.style.left = beside ? `${beside + 8}px` : '';
+    // The room each label takes when it is largest, so that nothing has to move when it grows.
+    words = labels.map((label, i) => {
+      const w = label.offsetWidth * largest;
+      const h = label.offsetHeight * largest;
+      const x = label.offsetLeft - [w / 2, w / 2, w - label.offsetWidth, 0][i];
+      const y = label.offsetTop - [0, h - label.offsetHeight, h / 2, h / 2][i];
+      return new DOMRect(area.left + x, area.top + y, w, h);
+    });
+    words.push(...seen([hint]));
     // Out of sight it has no size, and keeps the last one.
     if (pointer.offsetWidth) sign = { w: pointer.offsetWidth, h: pointer.offsetHeight };
     root.style.setProperty('--w', `${380 * unit()}px`);
@@ -186,24 +211,49 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     notice.textContent = text;
   }
 
-  /** Where the view was when it was last drawn, and which way it has been going, in px. The last steps count most. */
+  /** The way the view is moving: the label on that side, where it began, and the last place that was further that way. */
+  let way = -1;
+  let began: Pos = { x: 0, y: 0 };
+  let furthest: Pos = { x: 0, y: 0 };
   let drawn: Pos = { x: 0, y: 0 };
-  let flow: Pos = { x: 0, y: 0 };
   let settling = 0;
-  /** The direction the view moves in answers: it is lit while it moves and settles after. */
-  function light() {
-    const step = { x: (state.pan.x - drawn.x) * STEP_X, y: (state.pan.y - drawn.y) * STEP_Y };
-    drawn = state.pan;
-    if (Math.hypot(step.x, step.y) < 0.1) return;
-    flow = { x: flow.x * 0.8 + step.x, y: flow.y * 0.8 + step.y };
-    const way = Math.abs(flow.y) > Math.abs(flow.x) ? (flow.y > 0 ? 0 : 1) : flow.x > 0 ? 2 : 3;
-    labels.forEach((label, i) => label.classList.toggle('lit', i === way));
+  /** From one place to another: the stronger direction, and how many tiles that is. */
+  function direction(a: Pos, b: Pos) {
+    const x = b.x - a.x;
+    const y = b.y - a.y;
+    return Math.abs(y * STEP_Y) > Math.abs(x * STEP_X) ? { side: y > 0 ? 0 : 1, tiles: Math.abs(y) } : { side: x > 0 ? 2 : 3, tiles: Math.abs(x) };
+  }
+  function resize(size: number) {
+    labels.forEach((label, i) => {
+      const scale = i === way ? String(size / REST_SIZE) : '';
+      if (label.style.scale === scale) return;
+      label.style.scale = scale;
+      label.classList.toggle('grown', scale !== '');
+    });
+  }
+  /** The label of the direction the view moves in grows with the way it has gone. */
+  function follow() {
+    const { pan } = state;
+    if (pan.x === drawn.x && pan.y === drawn.y) return;
+    drawn = pan;
+    const { side, tiles } = direction(furthest, pan);
+    if (side === way) furthest = pan;
+    else if (tiles >= TURN) {
+      way = side;
+      began = furthest;
+      furthest = pan;
+    }
+    if (way >= 0) {
+      const gone = way < 2 ? Math.abs(furthest.y - began.y) : Math.abs(furthest.x - began.x);
+      resize(GROW.findLast((g) => gone >= g.from)?.size ?? REST_SIZE);
+    }
     clearTimeout(settling);
-    settling = window.setTimeout(settle, LIT_MS);
+    settling = window.setTimeout(settle, KEEP_MS);
   }
   function settle() {
-    flow = { x: 0, y: 0 };
-    for (const label of labels) label.classList.remove('lit');
+    way = -1;
+    began = furthest = drawn = state.pan;
+    resize(REST_SIZE);
   }
 
   /** Whether a place is clear of the panel and the trail, now or with the view at another position. */
@@ -300,7 +350,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const row = tiles.filter((t) => Math.abs(t.y - y) <= 1);
     const left = [tiles.some((t) => t.y > y + 0.5), tiles.some((t) => t.y < y - 0.5), row.some((t) => t.x > x + 0.5), row.some((t) => t.x < x - 0.5)];
     labels.forEach((label, i) => label.classList.toggle('over', !left[i]));
-    light();
+    follow();
     point();
   }
 
@@ -458,7 +508,6 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     items = [...empty, ...items];
     state.pan = clamp(state.pan);
     // A new view is not a movement.
-    drawn = state.pan;
     settle();
     const label = anchorLabel(anchor, films);
     const name = anchor.kind === 'group' && anchor.of === 'mood' ? quote(label) : label;
