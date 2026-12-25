@@ -115,6 +115,9 @@ test('the conversation is the history: a line brings its view back where it was 
   expect(await at(page)).not.toBe(left);
   await expect(line('Films like ‘Gladiator’.')).toHaveAttribute('aria-current', 'true');
   await expect(talk(page).locator('[aria-current]')).toHaveCount(1);
+  // Only that line is white, the latest one is not.
+  const white = () => page.locator('.answer p').evaluateAll((all) => all.filter((p) => getComputedStyle(p).color === 'rgb(255, 255, 255)').map((p) => p.textContent));
+  expect(await white()).toEqual(['Films like ‘Gladiator’.']);
   await expect(page.locator('.view[aria-current]')).toHaveAttribute('aria-label', 'Gladiator');
   await line('Films like ‘Jaws’.').click();
   await line('Moved toward funnier.').click();

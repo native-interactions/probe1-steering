@@ -660,8 +660,14 @@ button.tile:hover .title,
   background: rgb(255 255 255 / 0.16);
 }
 
-.turn:not(:last-child, .now) {
+/* Only the line of the view that is shown is white. */
+.turn:not(.now) {
   color: #b0b0b0;
+}
+
+/* What can be pressed never looks switched off. */
+.turn .pill:not(.yes) {
+  color: #fff;
 }
 
 /* A line that leads back to its view. */
