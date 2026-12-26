@@ -267,3 +267,13 @@ Work order: `e1a-probe1-workorder-round11.md`, P1. Local commit only.
 **What broke on the way.** Nothing. The place mattered: only `toReading` still knows whether the model said "none", so the hint goes in there and not after it.
 
 **Checked.** Types and lint, 52 unit tests, 106 browser tests in Chrome's engine and in Safari's, the build, and the relay packed as for a deploy without sending it. The new tests run the whole relay with the model's answer written in. Not tried: the real model. No readings were used.
+
+## Title bar in two colours and a share picture, 2026-12-26 (Claude)
+
+**Why.** The Native Interactions site gets a new look in ink #12201B and mint #F0F5EF. The bar is the same window as on the site, so it follows. Felix's one exception to the rule that the probe takes nothing from the site's look.
+
+**What.** The bar and `mark.svg` use the two colours. Stripes are 2px ink and 4px mint. A pointer over a link underlines its label instead of filling the chip grey. On /about/ "What is this?" is inverted. The three pages name `share-1200x630.png`. Version 2.5.0. Nothing below the bar changed.
+
+**What broke on the way.** Only the new test: the stripes are two background layers, so the computed value ends in ", none". Link labels needed a `span`, or the arrow after "The Lab" would be underlined too.
+
+**Checked.** Types and lint, 52 unit tests, 107 browser tests in Chrome's engine and in Safari's, the build. Screenshots at 1440 and 390 of the probe and /about/, and with the pointer on the links. No model readings.

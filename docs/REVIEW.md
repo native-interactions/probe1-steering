@@ -1,3 +1,22 @@
+# For your review, Felix: title bar and share picture
+
+2026-12-26. Committed on this Mac, not pushed. [proposal]
+
+**Look at:** `npm run dev`, the bar on the probe and on /about/, with the pointer on each link. The share picture shows only after publishing, when the link is pasted somewhere.
+
+**Before you push:** a push publishes. If that is after 26 December, change the date in the last lines of `about/index.html`. The relay steps from round 11 below are still yours if you have not done them.
+
+**What I chose**
+1. The underline sits on a `span.label` inside each link of the bar, on all three pages.
+2. Under 560 wide the mark has no name beside it, so the pointer over it shows nothing.
+3. The underline skips the descenders (the browser's default), so under "Exploratory proof of concept" it has small gaps.
+4. The share picture check reads the test build (`node_modules/.e2e-dist`), which is made the same way as `dist`. I also looked in `dist` once.
+5. `mark.svg` carries content credentials (C2PA) in its metadata. I changed only the colour, so they no longer match the file.
+6. CLAUDE.md still says the probe takes nothing else from the site's look. I did not add your exception there.
+7. Version 2.5.0, because visitors notice the change.
+
+---
+
 # For your review, Felix: after round 11
 
 2026-12-26. P1 of `e1a-probe1-workorder-round11.md` is built. It is committed on this Mac, not pushed and not deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.

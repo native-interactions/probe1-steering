@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test as bare, type Page } from '@playwright/test';
 import { answer, ask, canvas, expect, home, relay, test } from './stubs';
 
@@ -153,6 +153,51 @@ test('the title bar', async ({ page }) => {
     const boxes = (await Promise.all((await bar.locator('.chip-bar:visible').all()).map((c) => c.boundingBox()))).map((b) => b!).sort((a, b) => a.x - b.x);
     boxes.slice(1).forEach((b, i) => expect(b.x, `${width}`).toBeGreaterThanOrEqual(boxes[i].x + boxes[i].width));
   }
+  const ink = 'rgb(18, 32, 27)';
+  const mint = 'rgb(240, 245, 239)';
+  for (const path of ['/', '/about/', '/privacy/']) {
+    await page.goto(path);
+    await expect(bar).toHaveCSS('color', ink);
+    await expect(bar).toHaveCSS('border-bottom-color', ink);
+    await expect(bar).toHaveCSS('background-color', mint);
+    await expect(bar).toHaveCSS('background-image', `repeating-linear-gradient(${ink} 0px, ${ink} 2px, ${mint} 2px, ${mint} 6px), none`);
+    await expect(bar).toHaveCSS('background-size', '100% 38px, auto');
+    await expect(bar).toHaveCSS('background-position', '0px 1px, 0% 0%');
+    const styles = await bar.evaluate((el) => [el, ...el.querySelectorAll('*')].map((e) => {
+      const s = getComputedStyle(e);
+      return [s.color, s.backgroundColor, s.backgroundImage, s.borderTopColor, s.borderBottomColor].join(' ');
+    }).join(' '));
+    expect(styles, path).not.toMatch(/rgb\((17, 17, 17|0, 0, 0|255, 255, 255)\)/);
+    for (const width of [1440, 1000, 800, 560, 390]) {
+      await page.setViewportSize({ width, height: 755 });
+      const sideways = await bar.evaluate((el) => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...el.querySelectorAll('.chip-bar')].map((c) => c.getBoundingClientRect().right - innerWidth)));
+      expect(sideways, `${path} ${width}`).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 1280, height: 755 });
+    const what = bar.getByRole('link', { name: 'What is this?' });
+    await what.hover();
+    await expect(what).toHaveCSS('background-color', path === '/about/' ? ink : mint);
+    await expect(what).toHaveCSS('color', path === '/about/' ? mint : ink);
+    await expect(what.locator('.label')).toHaveCSS('text-decoration-line', path === '/about/' ? 'none' : 'underline');
+  }
+  expect(readFileSync('public/mark.svg', 'utf8')).toContain('fill="#12201B"');
+  const lab = bar.getByRole('link', { name: 'The Lab' });
+  await lab.hover();
+  await expect(lab).toHaveCSS('text-decoration-line', 'none');
+  await expect(lab.locator('.arrow')).toHaveCSS('text-decoration-line', 'none');
+  await expect(lab.locator('.label')).toHaveCSS('text-decoration-thickness', '3px');
+});
+
+test('the three built pages name the share picture, and it is in the build', () => {
+  const site = 'https://native-interactions.github.io/probe1-steering/';
+  const dist = 'node_modules/.e2e-dist/';
+  for (const path of ['', 'about/', 'privacy/']) {
+    const html = readFileSync(`${dist}${path}index.html`, 'utf8');
+    expect(html).toContain(`<meta property="og:url" content="${site}${path}" />`);
+    expect(html).toContain(`<meta property="og:image" content="${site}share-1200x630.png" />`);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+  }
+  expect(existsSync(`${dist}share-1200x630.png`)).toBe(true);
 });
 
 test('a small screen says what this is and shows no film pictures', async ({ page }) => {
