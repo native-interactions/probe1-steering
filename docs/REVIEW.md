@@ -1,14 +1,14 @@
-# For your review, Felix: after round 10
+# For your review, Felix: after round 11
 
-2026-12-25. O1 of `e1a-probe1-workorder-round10.md` is built, on top of rounds 8 and 9. Everything is committed on this Mac. Nothing is pushed or deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
+2026-12-26. P1 of `e1a-probe1-workorder-round11.md` is built. It is committed on this Mac, not pushed and not deployed. Everything here is [proposal] until you have read it. You can answer by number. The earlier lists are in the git history.
 
 ## By hand, in this order
 
 1. **Ask TMDB.** Post the question from the work order in the [TMDB forum](https://www.themoviedb.org/talk/category/5047958519c29526b50017d6). One sentence is missing there since this round. After "from its own knowledge" add: "It also wrote one or two sentences about each film's plot, again from its own knowledge and not from your descriptions."
 2. **Look at it here:** `npm run dev`. Try "a tired evening", then make the window narrower than 1,100 and try it again. Hide and show the chat, and try the bin at the left end of the history, then "Bring the last chat back". Type "help" on a fresh page, and "Gladiator" then Undo: the bin should stay both times. Read the new email section on the privacy page. If you publish on a later day, change "Last updated" there, or tell me to.
-3. **Test the model, after 01:00 in Germany.** The readings of today are used up, so the model has not been tried with the new hints yet. In one terminal: `npm run relay`, if it is not running already. In another: `npm run prompts sample`. That is 15 plots and 10 of the old prompts, 25 of the day's 115 readings. All 41 old prompts: `npm run prompts`. All 80 plots: `npm run prompts plots`. Those two together are more than one day allows. If fewer old prompts work than before (39 of 41 in round 6), tell me before you deploy.
-4. **Relay, before the page:** `npx wrangler deploy -c worker/wrangler.jsonc`. It brings the hints for plots and the fix for vague prompts from round 6.
-5. **Page:** `git push`. A push to main publishes.
+3. **Test the model.** In one terminal: `npm run relay`. In another: `npm run prompts sample` (25 of the day's 115 readings). Before this round it was 18 of 25. Ocean's Eleven and M should now be found. Repulsion still counts as a miss, because the script looks only at the first film, but it should stand second. If one of the 10 old prompts fails, tell me before you deploy.
+4. **Relay:** `npx wrangler deploy -c worker/wrangler.jsonc`. This is what changes the behaviour. Without it, a push changes only the version line.
+5. **Page:** `git push`. A push to main publishes. If you publish on a later day than 26 December, change the date in the last lines of `about/index.html` first, or tell me to.
 6. **On the live page:** type "batman" and then "no, the newer one". It should lead to The Batman (2022). Then "the movie where they plan to rob three casinos at once".
 7. **Firefox and VoiceOver:** the two lists below, five minutes each.
 8. **GitHub, repo page, About, gear:** description "An exploratory proof of concept from the research project Native Interactions: films that you steer by dragging and by typing." Website: `https://native-interactions.github.io/probe1-steering/`
@@ -31,6 +31,26 @@
 3. Type "Tom Hanks" and press Return. Do you hear what happened? A marked film should end with "Tom Hanks".
 4. On the films, press the arrow keys, then Return on a film. Is the title of the card read out?
 5. Close the card with Escape. Are you back on the same film?
+
+## Round 11: what changed
+
+| | Now |
+|---|---|
+| P1 | When the model finds nothing for a described story, and the plot search has one clear film, the page asks about that film ("This could be ‘M’. It is a guess."). When the model guesses other films, the clear one is offered second ("Or ‘Repulsion’"). It stays a guess and moves nothing before a yes. |
+| Version | 2.4.0, 26 December 2026. |
+
+The instructions to the model are the same. In the page only the version line changed. Counted again without the model on the 80 test plots: 51 have a clear film, and it is the right one in 49, as in the work order.
+
+## Round 11: what I chose
+
+1. [proposal] The limit of 1.5 from the work order. To change it: `CLEAR` in `worker/hints.ts`.
+2. [proposal] "Next film" means the next of the up to five hints. A film too weak to be a hint does not count.
+3. [proposal] What a missing title is, the relay decides with the page's own rule (`isNamed`). So "Sharknado" is still named as missing. The other side: if the model answers with one or two words from the prompt as if they were a title ("creepy whistling"), that counts as a missing title too, and the hint is not used. The page would do the same today.
+4. [proposal] It also counts as "nothing" when the model names only films that are not here, even when it is sure of them. Until now that ended in "I couldn’t work out which film you mean".
+5. [proposal] After "no, …" the refused film is also taken out of the model's own films, where they follow a clear hint. Only the first film of a guess is known as refused. The one offered as "Or …" can come back.
+6. [proposal] Version 2.4.0 and not 2.3.2, because visitors can notice it.
+
+**Checked.** Types and lint, 52 unit tests, 106 browser tests in Chrome's engine and in Safari's, the build, and the relay packed as for a deploy without sending it. The new tests run the whole relay with the model's answer written in. Not tried: the real model. No readings were used.
 
 ## Round 10: what changed
 
@@ -118,6 +138,7 @@ Measured without the model: how often is the right film among the five hints?
 
 ## Checked, and not checked
 
+- **Checked in round 11:** see there. The model itself was not asked.
 - **Checked in round 9:** types and lint, 46 unit tests, the same 104 browser tests in Chrome's engine and in Safari's, the build. Screenshots at 1440 and 1000 wide, compared with the picture: the open chat, the hidden chat, the history with its tooltip. No model readings were used.
 - **Checked in round 8, not again:** scrolling at 8.3 ms a frame on average, none over 20 ms.
-- **Not checked:** the model with the new hints, the 41 test prompts, Firefox, VoiceOver, a real phone, the real Safari with its own settings, the published relay.
+- **Not checked:** the model with the clear hints, all 41 old test prompts, Firefox, VoiceOver, a real phone, the real Safari with its own settings, the published relay.

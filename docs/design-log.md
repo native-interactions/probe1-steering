@@ -255,3 +255,15 @@ Work order: `e1a-probe1-workorder-round10.md`, O1. Local commit only.
 **What.** "Version 2.3.1, 25 December 2026." above the Imprint link in "What is this?". The same number is in package.json and package-lock.json. CLAUDE.md says when to raise it. A browser test compares the page and the layer with package.json.
 
 **Why.** Felix asked for it. The date is changed by hand on the day of publishing.
+
+## Round 11, 2026-12-26 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round11.md`, P1. Local commit only.
+
+**Why.** In Felix's model test the plot search had the right film in three of seven misses, and the model did not use it.
+
+**P1, the clear hint.** A hint is clear when it is the only one, or has 1.5 times the score of the next. When the model finds nothing, the clear hint becomes the guess. When the model guesses other films, it becomes the second one. This happens in the relay after the answer was read, so it costs no reading and the instructions stay as they are. Sure readings, people, kinds, moods, directions and missing titles are not touched.
+
+**What broke on the way.** Nothing. The place mattered: only `toReading` still knows whether the model said "none", so the hint goes in there and not after it.
+
+**Checked.** Types and lint, 52 unit tests, 106 browser tests in Chrome's engine and in Safari's, the build, and the relay packed as for a deploy without sending it. The new tests run the whole relay with the model's answer written in. Not tried: the real model. No readings were used.

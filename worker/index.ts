@@ -1,6 +1,6 @@
 import catalogue from '../public/data/films.json';
 import type { Film } from '../src/core/types';
-import { hints } from './hints';
+import { clearHint, hints } from './hints';
 import { instructions, question } from './instructions';
 import { SHAPE, toReading } from './reading';
 
@@ -67,7 +67,7 @@ export default {
       return say(503, { error: 'model not available' });
     }
     try {
-      return say(200, toReading(text(result), films));
+      return say(200, toReading(text(result), films, clearHint(prompt, last, films)));
     } catch {
       return say(502, { error: 'no reading' });
     }

@@ -43,11 +43,15 @@ for (const { words } of told) for (const w of words) uses.set(w, (uses.get(w) ??
 /** A rare word says more than a common one. A word that no plot has says nothing. */
 const rarity = (w: string) => (uses.has(w) ? Math.log(told.length / uses.get(w)!) : 0);
 
+const isCorrection = (prompt: string) => /^(no|not)\b/i.test(prompt);
+/** The last prompt and the film it was read as. */
+const lastFilm = (last: string) => /^"(.*)" was read as(?: a guess)?: film (.+)$/.exec(last) ?? [];
+
 /** The films whose plots share words with a prompt, best first. Of a correction the film that was just refused is left out. */
 function matches(prompt: string, last: string) {
   const weight = new Map([...stems(prompt)].map((w) => [w, rarity(w)]));
-  const [, before = '', refused = ''] = /^"(.*)" was read as(?: a guess)?: film (.+)$/.exec(last) ?? [];
-  const correction = /^(no|not)\b/i.test(prompt);
+  const [, before = '', refused = ''] = lastFilm(last);
+  const correction = isCorrection(prompt);
   const own = weight.size;
   // "No, the one in Tokyo" leaves out what was said before it. That counts half.
   if (correction) for (const w of stems(before)) if (!weight.has(w)) weight.set(w, rarity(w) / 2);
@@ -61,8 +65,8 @@ function matches(prompt: string, last: string) {
   return { found, own };
 }
 
-/** Up to five titles whose plots share words with a description. None for a title, a name, a direction, a kind or a mood, or when nothing matches well. */
-export function hints(prompt: string, last: string, films: Film[]): string[] {
+/** Up to five films whose plots share words with a description. None for a title, a name, a direction, a kind or a mood, or when nothing matches well. */
+function best(prompt: string, last: string, films: Film[]) {
   // "The ones where the plan fails", "films by …": a kind or a person, not one film.
   if (plainSearch(prompt, films)?.sure || readDirections(prompt) || /\b(ones|films|movies)\b/i.test(prompt)) return [];
   const { found, own } = matches(prompt, last);
@@ -70,6 +74,26 @@ export function hints(prompt: string, last: string, films: Film[]): string[] {
   const few = own > 0 && own <= 2 && /\bone\b/i.test(prompt);
   return found
     .filter((m) => (m.shared > 1 && m.score > 1) || (few && m.shared === 1 && m.score > 0.6))
-    .slice(0, 5)
-    .map((m) => m.name);
+    .slice(0, 5);
+}
+
+/** The titles that the model is given with the question. */
+export const hints = (prompt: string, last: string, films: Film[]) => best(prompt, last, films).map((m) => m.name);
+
+/** How far the first hint must be ahead of the second to count without the model. */
+const CLEAR = 1.5;
+
+/** A hint that stands out, for when the model misses it. */
+export interface ClearHint {
+  prompt: string;
+  film: Film;
+  /** The film a correction just refused. */
+  refused?: string;
+}
+
+/** The first hint, when it is the only one or far ahead of the next. */
+export function clearHint(prompt: string, last: string, films: Film[]): ClearHint | undefined {
+  const [first, second] = best(prompt, last, films);
+  const film = first && (!second || first.score >= CLEAR * second.score) && films.find((f) => `${f.title} (${f.year})` === first.name);
+  return film ? { prompt, film, refused: isCorrection(prompt) ? lastFilm(last)[2] : undefined } : undefined;
 }

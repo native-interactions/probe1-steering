@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import catalogue from '../public/data/films.json';
 import written from '../data/plots.json';
 import type { Film } from '../src/core/types';
-import { hints } from './hints';
+import { clearHint, hints } from './hints';
 import { question } from './instructions';
 import plots from './plot-prompts.json';
 import prompts from './prompts.json';
@@ -30,4 +30,16 @@ test('a film that was just refused is no hint, and the question names hints only
   expect(hints('no, the one with the dreams', last, films)).not.toContain('Inception (2010)');
   expect(question('x', 'a', 'b', '', ['Up (2009)', 'Jaws (1975)'])).toContain('(may be wrong): Up (2009); Jaws (1975)\n');
   expect(question('x', 'a', 'b')).not.toContain('may be wrong');
+});
+
+test('a hint is clear when it is the only one or far ahead, and then it is nearly always right', () => {
+  const clear = plots.flatMap((c) => clearHint(c.prompt, c.last ?? '', films) ?? []);
+  const right = plots.filter((c) => {
+    const film = clearHint(c.prompt, c.last ?? '', films)?.film;
+    return film && `${film.title} (${film.year})` === c.film;
+  });
+  // Reached on 2026-12-26: 51 clear, 49 right.
+  expect(clear.length).toBeGreaterThanOrEqual(45);
+  expect(right.length / clear.length).toBeGreaterThanOrEqual(0.9);
+  for (const c of prompts) if (c.kind !== 'film') expect(clearHint(c.prompt, c.last ?? '', films), c.prompt).toBeUndefined();
 });
