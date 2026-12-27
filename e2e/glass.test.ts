@@ -285,7 +285,11 @@ test('the glass is drawn once a frame with the movies where they are, and not at
   });
   await home(page);
   await expect(body(page)).toHaveClass(/on-glass/);
-  await page.waitForTimeout(1200);
+  await expect.poll(async () => {
+    await page.evaluate(() => void ((window as unknown as { drawn: string[] }).drawn.length = 0));
+    await page.waitForTimeout(400);
+    return page.evaluate(() => (window as unknown as { drawn: string[] }).drawn.length);
+  }).toBe(0);
   const { still, frames } = await page.evaluate(async () => {
     const { drawn } = window as unknown as { drawn: string[] };
     const root = document.querySelector<HTMLElement>('#canvas')!;

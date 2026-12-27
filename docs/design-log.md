@@ -342,3 +342,9 @@ Work order: `e1a-probe1-workorder-round14.md`, light and glass. The prototype be
 Earlier runs of 2.8.0 missed up to 5 frames, once with a stop of 92 ms and once, already with the limit of one image a frame, with one of 50 ms. 2.7.0 had one of 175 ms. The cause of these single stops was not found.
 
 **Checked.** Types and lint, 52 unit tests, 135 browser tests in Chrome's engine, the build. In Safari's engine 127 of the 135 pass. Three of the other eight need a tool only Chrome's engine has, two expect the plain panel where Safari's engine shows glass, and three read the cursor of links and the text field, which that engine reports as "auto". Contrast also measured in a real Chrome window over seven plain colors, the lowest is 4.52. Screenshots at 1440 by 900, 1000 by 800 and 1920 by 1080 of all views in the work order, compared with the three pictures of the prototype, and three views in Safari's engine. No model readings. Not tried: the Safari app itself, and Firefox, which does not start here. The hidden tab was not tested on its own.
+
+## Glass test on a slow computer, 2026-12-27 (Claude)
+
+**Changed.** `e2e/glass.test.ts` waited a fixed 1200 ms before counting drawings at rest. On a slow computer the page is not at rest by then. It now waits until 400 ms pass without a drawing. The check over 600 ms stays strict. The page is unchanged.
+
+**Checked.** Types and lint, 136 browser tests. Not tried on a slowed computer.
