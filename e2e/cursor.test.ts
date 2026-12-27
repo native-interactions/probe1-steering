@@ -1,22 +1,22 @@
 import { ask, canvas, expect, home, test, type Page } from './stubs';
 
 /** A hand on what does something when clicked, the text cursor in the field, an arrow everywhere else. Returns where that is not so. */
-const wrong = (page: Page) =>
-  page.evaluate(() => {
+const wrong = (page: Page, talked = false) =>
+  page.evaluate((talked) => {
     const out = new Set<string>();
     const met = { pointer: 0, text: 0, default: 0 };
     for (let x = 4; x < innerWidth; x += 12)
       for (let y = 4; y < innerHeight; y += 12) {
         const at = document.elementFromPoint(x, y)!;
-        // The free part of the head row makes the open panel small.
-        const hand = at.closest('a[href], button, .leads .said') || (at.matches('.active .head') && at);
-        const want = hand ? 'pointer' : at.matches('textarea') ? 'text' : 'default';
+        // The free part of the head row makes the open panel small, that of the small panel opens a conversation.
+        const free = at.matches('.active .head') || (talked && at.closest('.panel:not(.active)'));
+        const want = at.closest('a[href], button, .leads .said') ? 'pointer' : at.matches('textarea') ? 'text' : free ? 'pointer' : 'default';
         met[want]++;
         const is = getComputedStyle(at).cursor;
         if (is !== want) out.add(`${at.tagName}.${at.className} ${is}, not ${want}`);
       }
     return { wrong: [...out], met: Object.values(met).map((n) => n > 0) };
-  });
+  }, talked);
 
 test('one rule for the cursor, wherever it is: Home, a movie, a person, the card', async ({ page }) => {
   await home(page);
@@ -30,6 +30,21 @@ test('one rule for the cursor, wherever it is: Home, a movie, a person, the card
   await page.locator('button.tile.marked:not([inert])').first().press('Enter');
   await expect(page.locator('.card')).toBeVisible();
   expect(await wrong(page), 'card').toEqual({ wrong: [], met: [true, false, true] });
+});
+
+test('the free area of the small panel has a hand only when there is a conversation to open', async ({ page }) => {
+  await home(page);
+  const free = page.locator('#try');
+  await expect(free).toHaveCSS('cursor', 'default');
+  await ask(page, 'Gladiator');
+  await expect(canvas(page)).not.toHaveClass(/moving/);
+  const hide = page.getByRole('button', { name: 'Hide chat' });
+  if (await hide.isVisible()) await hide.click();
+  await expect(free).toHaveCSS('cursor', 'pointer');
+  expect(await wrong(page, true)).toEqual({ wrong: [], met: [true, true, true] });
+  await free.click();
+  await expect(hide).toBeVisible();
+  await expect(free).toHaveCSS('cursor', 'default');
 });
 
 for (const path of ['/about/', '/privacy/'])

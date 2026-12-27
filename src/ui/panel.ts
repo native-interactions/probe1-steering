@@ -101,6 +101,8 @@ export function createPanel(hooks: PanelHooks) {
   const active = (on: boolean) => {
     const was = el.classList.contains('active');
     const large = el.classList.toggle('active', on && talked);
+    // A click on the small panel does something only with a conversation to open.
+    el.classList.toggle('opens', talked && !large);
     size.hidden = !talked;
     if (large !== was) size.replaceChildren(icon(large ? 'smaller' : 'larger', 16));
     size.dataset.tip = large ? 'Hide chat' : 'Show chat';

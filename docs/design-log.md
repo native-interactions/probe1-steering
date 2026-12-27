@@ -328,7 +328,7 @@ Work order: `e1a-probe1-workorder-round14.md`, light and glass. The prototype be
 
 **Differs from the prototype.** Only the limit for brightness and the faults above. As in the prototype, the dark corners do not show in the glass, and with the card open the glass is blurred together with the movies.
 
-**Still open.** The free part of the small panel opens it when clicked but shows an arrow. The work order names only the head row of the open panel.
+**Fixed after the round.** The free part of the small panel opened it when clicked but showed an arrow. It now shows a hand, only when there is a conversation to open. On Home without one, a click does nothing there and the arrow stays. A class `opens`, set in `src/ui/panel.ts`, no `:has()`. The version stays 2.8.0.
 
 **Time per frame.** Chrome window on an Apple M4 with 120 frames a second, five seconds of dragging, both versions in turn. The middle value is 8.3 ms everywhere.
 
