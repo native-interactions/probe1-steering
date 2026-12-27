@@ -279,7 +279,7 @@ export async function startApp(body: HTMLElement) {
     canvas.repaint();
     bar.repaint();
   });
-  canvas.keepClear(panel.el, bar.el, pictures.button);
+  canvas.keepClear({ panel: panel.el, bar: bar.el, switch: pictures.button });
 
   // The dialogs come before the canvas, so that the style sheet can blur what follows an open one.
   body.append(panel.el, bar.el, pictures.el, card.el, canvas.el);

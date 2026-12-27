@@ -306,3 +306,39 @@ Work order: round 13, visual polish, twelve points approved by Felix. Local comm
 **Still open.** At some widths between those in the work order (seen at 920, 1100 and 1240) the folded history also reaches under "Less action" when that is fully grown, by 26 to 36px. In 2.6.0 it was 22 to 32px. The cure is to show one view fewer there, which is behavior, so it waits for Felix.
 
 **Checked.** Types and lint, 52 unit tests, 110 browser tests in Chrome's engine and in Safari's, the build. Screenshots at 1440 by 900, 1000 by 755 and 1920 by 1080 of all views in the work order, the card with a stand-in for the trailer, and the switch on the privacy page, also in forced colors. The largest labels measured against the panel, the history and the switch at each width. No model readings.
+
+## Round 14, 2026-12-27 (Claude [O] builds and checks)
+
+Work order: `e1a-probe1-workorder-round14.md`, light and glass. The prototype beside it is the reference for the look. Local commit only. Wording, data, the search and the relay did not change.
+
+**Checked first.** TMDB lets other sites use its images (`access-control-allow-origin: *`), so the glass is built.
+
+**What.** The movie nearest to the middle lights the room behind the tiles. The panel, the history, the switch, the direction labels and "Back to …" are glass, and everything on the canvas shows through it. Fine grain on the dark background. Direction labels grow and shrink without steps. One rule for the cursor. The green sign no longer rises above the panel. The panel of 2.7.0 stays wherever glass cannot run or is not wanted. New files `src/ui/glass.ts` and `src/ui/light.ts`. Version 2.8.0.
+
+**Decided on the way [proposal].**
+- The glass has a limit for brightness, one step more in the shader. With the prototype's numbers, text over plain red or cyan had a contrast of 2.0 to 3.95. Now it is at least 4.5. On the real images no difference was visible side by side.
+- At most one image a frame goes to the graphics chip. One takes about 3 ms, and two or more could cost a frame.
+- Chrome ignores `failIfMajorPerformanceCaveat` when it draws in software. So the page also looks at the name of the graphics chip.
+- After a lost context the plain panel stays for the rest of the visit.
+
+**What broke on the way.**
+- Returning visitors would have seen no images at all. TMDB leaves out its permission when a page does not ask for it, and the browser keeps that answer from the older version. In Chrome 40 of 40 images were refused. Such an image is now asked for once more. The visit after that takes everything from the browser's memory.
+- Faults of the prototype that are not taken over: title and name were both painted under the pointer, the switch and "Back to …" lost their shade under the pointer, and the dark behind names was missing in the glass.
+- My class name `probe` was already taken in the title bar. Renamed.
+
+**Differs from the prototype.** Only the limit for brightness and the faults above. As in the prototype, the dark corners do not show in the glass, and with the card open the glass is blurred together with the movies.
+
+**Still open.** The free part of the small panel opens it when clicked but shows an arrow. The work order names only the head row of the open panel.
+
+**Time per frame.** Chrome window on an Apple M4 with 120 frames a second, five seconds of dragging, both versions in turn. The middle value is 8.3 ms everywhere.
+
+| | 95 of 100 frames under | Missed frames | Work of the page per frame |
+|---|---|---|---|
+| 2.7.0, 1440 by 900, 3 runs | 8.9 to 9.2 ms | 2 of 1,805 | 1.9 to 2.1 ms |
+| 2.8.0, 1440 by 900, 3 runs | 8.9 to 9.0 ms | 1 of 1,805 | 2.2 to 2.5 ms |
+| 2.7.0, full screen, 2 runs | 8.5 to 9.3 ms | 2 of 1,203 | 1.8 to 1.9 ms |
+| 2.8.0, full screen, 2 runs | 9.1 ms | 0 of 1,203 | 2.5 to 2.6 ms |
+
+Earlier runs of 2.8.0 missed up to 5 frames, once with a stop of 92 ms and once, already with the limit of one image a frame, with one of 50 ms. 2.7.0 had one of 175 ms. The cause of these single stops was not found.
+
+**Checked.** Types and lint, 52 unit tests, 135 browser tests in Chrome's engine, the build. In Safari's engine 127 of the 135 pass. Three of the other eight need a tool only Chrome's engine has, two expect the plain panel where Safari's engine shows glass, and three read the cursor of links and the text field, which that engine reports as "auto". Contrast also measured in a real Chrome window over seven plain colors, the lowest is 4.52. Screenshots at 1440 by 900, 1000 by 800 and 1920 by 1080 of all views in the work order, compared with the three pictures of the prototype, and three views in Safari's engine. No model readings. Not tried: the Safari app itself, and Firefox, which does not start here. The hidden tab was not tested on its own.

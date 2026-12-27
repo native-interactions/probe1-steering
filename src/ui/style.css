@@ -57,12 +57,54 @@ button:not(.tile):hover {
   overflow: clip;
   touch-action: none;
   user-select: none;
-  cursor: grab;
+  /* Its own layer: nothing on the canvas can rise above the glass, whatever its z-index. */
+  isolation: isolate;
 }
 
-#canvas.dragging,
-#canvas.dragging * {
-  cursor: grabbing;
+/* While the view moves, movies pass under the pointer. It stays an arrow until the view stands still. */
+#canvas:is(.dragging, .moving) button {
+  cursor: default;
+}
+
+/* The room, from back to front: light, grain, the movies, the dark in the corners, the glass, the words on the edges. */
+.room,
+.grain,
+.dusk {
+  position: absolute;
+  /* The whole window, also under the title bar. */
+  inset: -43px 0 0;
+  pointer-events: none;
+}
+
+.room canvas,
+.glass-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.grain {
+  opacity: 0.04;
+}
+
+.dusk {
+  background: radial-gradient(ellipse 72% 78% at 50% 52%, transparent 50%, rgb(8 8 8 / 0.5));
+}
+
+/* Its width changes when something was drawn. Nothing else depends on it. */
+.at-end {
+  position: absolute;
+  contain: strict;
+  width: 9px;
+  height: 1px;
+  visibility: hidden;
+}
+
+.beat {
+  position: absolute;
+  height: 1px;
 }
 
 /* Drawn at the size of the middle tile and scaled down, so everything on it scales along. */
@@ -474,9 +516,9 @@ button.tile:hover .title,
 
 /* While the view moves this way the label grows, from the window's edge inward. Only its scale changes: that costs no layout. */
 .edge {
-  transition:
-    opacity 200ms,
-    scale 150ms;
+  transition: opacity 200ms;
+  /* Letters keep their distances at every size, so that growing does not make them jitter. */
+  text-rendering: geometricPrecision;
 }
 
 .edge.over {
@@ -526,6 +568,35 @@ button.tile:hover .title,
   border: 1px solid rgb(255 255 255 / 0.18);
   backdrop-filter: blur(24px) saturate(1.4);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+/* While there is glass under them (glass.ts) the controls are clear. */
+.on-glass :is(.glass, .pictures .switch, .edge) {
+  background: none;
+  border-color: transparent;
+}
+
+.on-glass .glass {
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.on-glass .pointer {
+  background: none;
+}
+
+.on-glass :is(.panel, .bar, .switch, .edge, .pointer) {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.on-glass .panel textarea {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(0 0 0 / 0.22);
+}
+
+.on-glass .turn:not(.now, .open),
+.on-glass .panel textarea::placeholder {
+  color: #dcdcdc;
 }
 
 .panel {
@@ -1549,10 +1620,6 @@ dialog.closing::backdrop {
   .die:hover svg,
   .die:focus-visible svg {
     rotate: none;
-  }
-
-  .edge {
-    transition: opacity 200ms;
   }
 
   .loading::before {

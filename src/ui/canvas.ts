@@ -3,7 +3,9 @@ import { freePlaces, limits, marked, radius } from '../core/map';
 import { anchorLabel, edge, nudgeWord, once } from '../core/plan';
 import type { Anchor, Film, FilmMap, Nudge, Pos, Tile } from '../core/types';
 import { h } from './dom';
+import { createGlass, type Kind, type Lens, type Thing } from './glass';
 import { icon } from './icons';
+import { createLight } from './light';
 import { pictureOf } from './pictures';
 import { but, capital, quote } from './say';
 
@@ -22,18 +24,16 @@ const FADE_MS = { dim: 250, cross: 200 };
 const glideMs = (tiles: number) => Math.min(650, 200 + 100 * tiles);
 /** How near the middle of the window a free place beside the films must be to speak. */
 const END_NEAR = 0.6;
-/** The words on the window's edges: how large they get, in px, once the view has moved so many tiles that way without turning. */
-const GROW = [
-  { from: 0.25, size: 15 },
-  { from: 1, size: 18 },
-  { from: 2, size: 21 },
-  { from: 3, size: 24 },
-];
+/** The words on the window's edges: how large they get, in px, and after how many tiles that way without turning. */
+const LARGEST = 24;
+const GROWN_AT = 3.5;
 /** Their size at rest, as in the style sheet, and how long they keep a larger one when the view stands still. */
 const REST_SIZE = 13;
 const KEEP_MS = 1000;
 /** Less than this, in tiles, is a wobble and no turn. */
-const TURN = GROW[0].from;
+const TURN = 0.25;
+/** How quickly a label follows its size, as a spring without overshoot, per second. */
+const PULL = 9;
 /** Free places further out are drawn fainter. The first ring is a dashed outline. */
 const EMPTY_OPACITY = [1, 0.3, 0.12];
 
@@ -95,10 +95,28 @@ function face(film: Film) {
   const url = pictureOf(film, 780);
   if (!url) colour();
   else {
-    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
+    // "anonymous", or the glass may not use the image.
+    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', crossorigin: 'anonymous' });
     art.classList.add('loading');
     img.addEventListener('load', () => art.classList.remove('loading'));
-    img.addEventListener('error', colour);
+    /**
+     * TMDB says that an image may be used here only when it is asked that way. A copy the browser has kept from an earlier version
+     * or from the card does not say it, and is refused. Then the image is asked for anew, once.
+     */
+    const anew = async () => {
+      // Not when the visitor has turned the images off meanwhile.
+      if (!pictureOf(film, 780)) return colour();
+      try {
+        const response = await fetch(url, { cache: 'reload' });
+        if (!response.ok) throw new Error(String(response.status));
+        img.src = URL.createObjectURL(await response.blob());
+        img.addEventListener('load', () => URL.revokeObjectURL(img.src), { once: true });
+        img.addEventListener('error', colour);
+      } catch {
+        colour();
+      }
+    };
+    img.addEventListener('error', () => void anew(), { once: true });
     img.src = url;
     art.append(img);
     if (!film.titled) {
@@ -131,7 +149,25 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     ['right', 'Funnier →'],
     ['left', '← More serious'],
   ].map(([side, text]) => h('p', { class: `edge ${side}` }, text));
-  const el = h('main', {}, root, ...labels, pointer, notice);
+  /**
+   * What is drawn from the boxes of this frame waits for its end, after everything in it has moved and before it is shown, so that
+   * the glass and the movies are never a frame apart. A size observer runs at exactly that moment: a hidden box changes its width.
+   */
+  const beat = h('i', { class: 'beat' });
+  let width = 0;
+  /** At the end of a frame what has changed is drawn anyway. */
+  let ending = false;
+  const changed = () => {
+    if (ending) return;
+    width = (width % 9) + 1;
+    beat.style.width = `${width}px`;
+  };
+  const light = createLight(() => {
+    pane.lit();
+    changed();
+  }, still);
+  const pane = createGlass(light.room, changed);
+  const el = h('main', {}, ...light.behind, h('div', { class: 'at-end' }, beat), root, light.dusk, pane.el, ...labels, pointer, notice);
   const travelled = (px: number) => hooks.dragged(px / area.width);
 
   let items: Item[] = [];
@@ -151,30 +187,38 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
    */
   let area = new DOMRect();
   let glass: DOMRect[] = [];
+  let sheets: { kind: Kind; r: DOMRect }[] = [];
   let words: DOMRect[] = [];
-  let sign = { w: 0, h: 0 };
-  let covers: HTMLElement[] = [];
+  let sign = { x: 0, y: 0, w: 0, h: 0 };
+  let covers: [Kind, HTMLElement][] = [];
+  /** Each label at rest: its size, and the point it grows from, which `from` gives as parts of its size. */
+  let rests: { x: number; y: number; w: number; h: number; from: number[] }[] = [];
+  const wordAt = (i: number, scale: number) => {
+    const { x, y, w, h, from } = rests[i];
+    return new DOMRect(x - w * scale * from[0], y - h * scale * from[1], w * scale, h * scale);
+  };
   function measure() {
-    const seen = (nodes: HTMLElement[]) => nodes.map((node) => node.getBoundingClientRect()).filter((r) => r.width);
     area = root.getBoundingClientRect();
-    glass = seen(covers);
+    sheets = covers.map(([kind, node]) => ({ kind, r: node.getBoundingClientRect() })).filter(({ r }) => r.width);
+    glass = sheets.map(({ r }) => r);
     // The panel or the trail over the label on the left: it stands beside them.
-    const largest = GROW.at(-1)!.size / REST_SIZE;
+    const largest = LARGEST / REST_SIZE;
     const left = labels[3];
     const middle = area.top + area.height / 2;
     const tall = (left.offsetHeight * largest) / 2;
     const beside = Math.max(0, ...glass.filter((r) => r.left < area.width / 2 && r.top < middle + tall && r.bottom > middle - tall).map((r) => r.right - area.left));
     left.style.left = beside ? `${beside + 8}px` : '';
-    // The room each label takes when it is largest, so that nothing has to move when it grows.
-    words = labels.map((label, i) => {
-      const w = label.offsetWidth * largest;
-      const h = label.offsetHeight * largest;
-      const x = label.offsetLeft - [w / 2, w / 2, w - label.offsetWidth, 0][i];
-      const y = label.offsetTop - [0, h - label.offsetHeight, h / 2, h / 2][i];
-      return new DOMRect(area.left + x, area.top + y, w, h);
+    rests = labels.map((label, i) => {
+      const r = label.getBoundingClientRect();
+      const scale = sized[i].size / REST_SIZE;
+      const from = [[0.5, 0], [0.5, 1], [1, 0.5], [0, 0.5]][i];
+      return { x: r.x + r.width * from[0], y: r.y + r.height * from[1], w: r.width / scale, h: r.height / scale, from };
     });
+    // The room each label takes when it is largest, so that nothing has to move when it grows.
+    words = labels.map((_, i) => wordAt(i, largest));
     // Out of sight it has no size, and keeps the last one.
-    if (pointer.offsetWidth) sign = { w: pointer.offsetWidth, h: pointer.offsetHeight };
+    const { width: w, height: h } = pointer.getBoundingClientRect();
+    if (w) sign = { ...sign, w, h };
     root.style.setProperty('--w', `${380 * unit()}px`);
   }
   const sizes = new ResizeObserver(() => {
@@ -182,10 +226,42 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     if (items.length) render();
   });
   /** What lies over the canvas: the panel, the trail and the switch for the pictures. Everything on it keeps clear of them. */
-  function keepClear(...nodes: HTMLElement[]) {
-    covers = nodes;
-    for (const node of [root, pointer, ...labels, ...covers]) sizes.observe(node);
+  function keepClear(nodes: Partial<Record<Kind, HTMLElement>>) {
+    covers = Object.entries(nodes) as [Kind, HTMLElement][];
+    for (const node of [root, pointer, ...labels, ...Object.values(nodes)]) sizes.observe(node);
+    new ResizeObserver(finish).observe(beat);
   }
+
+  /** Until then something on the canvas appears or goes, and is looked at in every frame. */
+  let fading = 0;
+  const fade = (ms: number) => {
+    fading = Math.max(fading, performance.now() + ms);
+    changed();
+  };
+  /** Tiles of the old map on their way out. */
+  let leaving: Thing[] = [];
+  /** The tile nearest to the middle of the window. */
+  let nearest: HTMLElement | undefined;
+  /** The end of a frame: the light and the glass, from the boxes that were just drawn. */
+  function finish() {
+    ending = true;
+    if (nearest) light.from(nearest);
+    ending = false;
+    const lens = (kind: Kind, r: DOMRect, show = 1): Lens => ({ kind, x: r.x - area.x, y: r.y - area.y, w: r.width, h: r.height, show });
+    const lenses = [
+      ...sheets.map(({ kind, r }) => lens(kind, r)),
+      ...labels.map((label, i) => lens('edge', wordAt(i, sized[i].size / REST_SIZE), Number(getComputedStyle(label).opacity))),
+      ...(pointer.hidden ? [] : [{ ...sign, kind: 'pointer' as const, show: 1 }]),
+    ];
+    const things = [...leaving, ...items.filter((i): i is Item & Thing => Boolean(i.box && i.node.parentNode))];
+    if (end) things.push({ node: speaker, box: offsetBox(end.at) });
+    // Also until every label is quite there or quite gone, however slowly the frames come.
+    const goesOn = performance.now() < fading || lenses.some(({ show }) => show > 0 && show < 1);
+    pane.draw(area.width, area.height, things, lenses, goesOn);
+    if (goesOn) requestAnimationFrame(changed);
+  }
+  // An image that has come, and a name that shows under the pointer or on the keyboard's focus.
+  for (const type of ['load', 'error', 'pointerover', 'pointerout', 'focusin', 'focusout', 'scroll']) root.addEventListener(type, changed, true);
 
   const unit = () => area.width / 1280;
   const offsetBox = (at: Pos, pan = state.pan) => project({ x: at.x - pan.x, y: at.y - pan.y }, area.width);
@@ -199,6 +275,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     speaker.hidden = !next;
     notice.textContent = '';
     if (!next) return;
+    fade(200);
     const { film, text, button } = edge(state.map, next.at);
     speaker.replaceChildren(h('p', { class: 'says' }, text));
     if (button) {
@@ -215,25 +292,52 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   let furthest: Pos = { x: 0, y: 0 };
   let drawn: Pos = { x: 0, y: 0 };
   let settling = 0;
+  let resting = 0;
   /** From one place to another: the stronger direction, and how many tiles that is. */
   function direction(a: Pos, b: Pos) {
     const x = b.x - a.x;
     const y = b.y - a.y;
     return Math.abs(y * STEP_Y) > Math.abs(x * STEP_X) ? { side: y > 0 ? 0 : 1, tiles: Math.abs(y) } : { side: x > 0 ? 2 : 3, tiles: Math.abs(x) };
   }
-  function resize(size: number) {
-    labels.forEach((label, i) => {
-      const scale = i === way ? String(size / REST_SIZE) : '';
-      if (label.style.scale === scale) return;
-      label.style.scale = scale;
-      label.classList.toggle('grown', scale !== '');
+  /** Each label's size now, how fast it changes, and where it is going. */
+  const sized = labels.map(() => ({ size: REST_SIZE, speed: 0, goal: REST_SIZE }));
+  let growing = 0;
+  let grewAt = 0;
+  function grow(now: number) {
+    const dt = Math.min(0.032, Math.max(0, (now - grewAt) / 1000));
+    grewAt = now;
+    let busy = false;
+    sized.forEach((s, i) => {
+      if (s.size === s.goal && !s.speed) return;
+      // Solved exactly, so that it moves the same at any frame rate.
+      const off = s.size - s.goal;
+      const k = s.speed + PULL * off;
+      const fade = Math.exp(-PULL * dt);
+      s.size = s.goal + (off + k * dt) * fade;
+      s.speed = (s.speed - PULL * k * dt) * fade;
+      if (still() || (Math.abs(s.size - s.goal) < 0.01 && Math.abs(s.speed) < 0.05)) Object.assign(s, { size: s.goal, speed: 0 });
+      else busy = true;
+      labels[i].style.scale = s.size === REST_SIZE ? '' : String(s.size / REST_SIZE);
+      labels[i].classList.toggle('grown', s.size !== REST_SIZE);
     });
+    changed();
+    growing = busy ? requestAnimationFrame(grow) : 0;
+  }
+  function resize(size: number) {
+    sized.forEach((s, i) => (s.goal = i === way ? size : REST_SIZE));
+    if (growing || sized.every((s) => s.size === s.goal)) return;
+    grewAt = performance.now();
+    if (still()) grow(grewAt);
+    else growing = requestAnimationFrame(grow);
   }
   /** The label of the direction the view moves in grows with the way it has gone. */
   function follow() {
     const { pan } = state;
     if (pan.x === drawn.x && pan.y === drawn.y) return;
     drawn = pan;
+    root.classList.add('moving');
+    clearTimeout(resting);
+    resting = window.setTimeout(() => root.classList.remove('moving'), 150);
     const { side, tiles } = direction(furthest, pan);
     if (side === way) furthest = pan;
     else if (tiles >= TURN) {
@@ -243,7 +347,9 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     }
     if (way >= 0) {
       const gone = way < 2 ? Math.abs(furthest.y - began.y) : Math.abs(furthest.x - began.x);
-      resize(GROW.findLast((g) => gone >= g.from)?.size ?? REST_SIZE);
+      // Quick at first, then slower and slower until it is as large as it gets.
+      const t = Math.min(1, Math.max(0, (gone - TURN) / (GROWN_AT - TURN)));
+      resize(REST_SIZE + (LARGEST - REST_SIZE) * (1 - (1 - t) ** 2));
     }
     clearTimeout(settling);
     settling = window.setTimeout(settle, KEEP_MS);
@@ -301,6 +407,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const away = (p: Pos) => Math.hypot(p.x - best.x, p.y - best.y);
     const { x, y } = free.reduce((a, b) => (away(b) < away(a) ? b : a), free[0] ?? best);
     pointer.style.translate = `calc(${x}px - 50%) calc(${y}px - 50%)`;
+    sign = { ...sign, x: x + half.x - sign.w / 2, y: y + half.y - sign.h / 2 };
     arrow.style.rotate = `${Math.atan2(box.x - x, y - box.y)}rad`;
   }
 
@@ -315,6 +422,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const active = document.activeElement;
     // From the last to the first, so that each tile put in goes before the one that follows it.
     let next: HTMLElement = speaker;
+    let best = Infinity;
     for (const item of [...items].reverse()) {
       let box = offsetBox(item.at);
       const { from } = item;
@@ -340,6 +448,12 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
           root.insertBefore(node, next);
         }
         next = node;
+        // A step up or down counts more, because the rows are closer together.
+        const far = Math.hypot(box.x, box.y * 1.4);
+        if (far < best && node.matches('[data-film], .group')) {
+          best = far;
+          nearest = node;
+        }
       } else if (node.parentNode) {
         node.remove();
         node.classList.add('travel'); // no second fade when it comes back
@@ -358,9 +472,14 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const { tiles } = state.map;
     const row = tiles.filter((t) => Math.abs(t.y - y) <= 1);
     const left = [tiles.some((t) => t.y > y + 0.5), tiles.some((t) => t.y < y - 0.5), row.some((t) => t.x > x + 0.5), row.some((t) => t.x < x - 0.5)];
-    labels.forEach((label, i) => label.classList.toggle('over', !left[i]));
+    labels.forEach((label, i) => {
+      if (label.classList.contains('over') !== left[i]) return;
+      label.classList.toggle('over', !left[i]);
+      fade(300);
+    });
     follow();
     point();
+    changed();
   }
 
   /** Free places between films can be crossed. Only the outer edge stops the view. */
@@ -458,11 +577,15 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   }
 
   /** A tile of the old map dims and is gone. */
-  function leave(node: HTMLElement, ms: number) {
+  function leave(node: HTMLElement, ms: number, box?: Box) {
     node.inert = true;
     node.setAttribute('aria-hidden', 'true');
     delete node.dataset.film;
-    node.animate({ opacity: 0 }, { duration: ms, fill: 'forwards' }).onfinish = () => node.remove();
+    if (box) leaving.push({ node, box });
+    node.animate({ opacity: 0 }, { duration: ms, fill: 'forwards' }).onfinish = () => {
+      node.remove();
+      leaving = leaving.filter((l) => l.node !== node);
+    };
   }
 
   /** Draws state.map. Films also on the map before travel to their places, the rest appears ring by ring from the middle. */
@@ -474,6 +597,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const start = first || calm ? 0 : BUILD_AT;
     const now = performance.now();
     ready = now + (calm ? FADE_MS.cross : start + BUILD_MS);
+    fade(ready - now + 100);
     // A film whose picture is not there yet has nothing to keep lit: it appears with its ring.
     const before = new Map(calm ? [] : items.flatMap((i) => (i.node.dataset.film && !i.node.querySelector('.loading') ? [[i.node.dataset.film, i] as const] : [])));
     const shared = new Set<Item>();
@@ -517,7 +641,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     ends = empty.filter((e) => e.ring === 1);
     for (const item of old)
       if (shared.has(item)) item.node.remove();
-      else if (item.node.parentNode) leave(item.node, calm ? FADE_MS.cross : FADE_MS.dim);
+      else if (item.node.parentNode) leave(item.node, calm ? FADE_MS.cross : FADE_MS.dim, item.box);
     end = null;
     speaker.hidden = true;
     notice.textContent = '';
@@ -561,6 +685,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     }
     const { anchor } = state.map.spec;
     if (anchor.kind === 'film') pointer.querySelector('.thumb')?.replaceWith(thumb(films.find((f) => f.id === anchor.id)!));
+    changed();
   }
 
   /** Pointer or wheel travel in px, as pan units. Positive moves the view right and down. */

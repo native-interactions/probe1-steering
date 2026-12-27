@@ -11,4 +11,6 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  /* A hand on what does something when clicked, the text cursor in the field, and an arrow everywhere else, also over text. */
+  cursor: default;
 }

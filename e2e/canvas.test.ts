@@ -92,43 +92,74 @@ test('an end under the panel stays silent until the panel makes room', async ({ 
 
 /** The size of the words on each edge, in px: top, bottom, right, left. */
 const sizes = (page: Page) => page.locator('.edge').evaluateAll((all) => all.map((l) => Math.round(13 * Number((l as HTMLElement).style.scale || 1))));
-/** Scrolls by these steps, in tiles, one per frame, and returns the sizes after each. */
+/** Scrolls by these steps, in tiles, one per frame, and returns the sizes in each frame, to a thousandth. */
 const wheel = (page: Page, steps: [number, number][]) =>
   page.evaluate(async (steps) => {
     const seen = [];
     for (const [x, y] of steps) {
       document.querySelector('#canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaX: x * 370, deltaY: -y * 225, bubbles: true, cancelable: true }));
-      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-      seen.push([...document.querySelectorAll<HTMLElement>('.edge')].map((l) => Math.round(13 * Number(l.style.scale || 1))));
+      await new Promise(requestAnimationFrame);
+      seen.push([...document.querySelectorAll<HTMLElement>('.edge')].map((l) => Math.round(13000 * Number(l.style.scale || 1)) / 1000));
     }
     return seen;
   }, steps);
+const rest = (frames: number): [number, number][] => Array(frames).fill([0, 0]);
 
-test('the label of the direction grows with the way, a wobble is no turn, and it shrinks back at rest', async ({ page }) => {
-  expect(await wheel(page, [[0.2, 0], [0.1, 0], [0.8, 0], [1, 0], [1, 0]])).toEqual([[13, 13, 13, 13], [13, 13, 15, 13], [13, 13, 18, 13], [13, 13, 21, 13], [13, 13, 24, 13]]);
-  // Back by less than a quarter is a wobble, more is a turn, which starts small on the other side. On a diagonal the stronger way counts.
-  expect(await wheel(page, [[-0.2, 0], [-0.1, 0], [0.1, 0.5]])).toEqual([[13, 13, 24, 13], [13, 13, 13, 15], [15, 13, 13, 13]]);
-  // It keeps its size for a moment.
-  await page.waitForTimeout(400);
-  expect(await sizes(page)).toEqual([15, 13, 13, 13]);
-  await expect.poll(() => sizes(page)).toEqual([13, 13, 13, 13]);
-  // A steady climb with a drift to the side turns too.
-  expect((await wheel(page, [...Array(6).fill([0.1, 0]), ...Array(8).fill([0.02, 0.1])])).at(-1)).toEqual([15, 13, 13, 13]);
+test('the label of the direction only grows on the way, without a jump, up to 24, and shrinks back at rest', async ({ page }) => {
+  // Three and a half tiles in a second and a half, and then a moment of rest.
+  const seen = await wheel(page, [...Array(90).fill([0.04, 0]), ...rest(50)]);
+  for (const [i, [top, bottom, right, left]] of seen.entries()) {
+    expect([top, bottom, left]).toEqual([13, 13, 13]);
+    const before = i ? seen[i - 1][2] : 13;
+    expect(right, `frame ${i}`).toBeGreaterThanOrEqual(before);
+    expect(right - before, `frame ${i}`).toBeLessThanOrEqual(2);
+  }
+  expect(seen.at(-1)![2]).toBeGreaterThan(23.9);
+  expect(seen.at(-1)![2]).toBeLessThanOrEqual(24);
+  await expect.poll(() => wheel(page, rest(1))).toEqual([[13, 13, 13, 13]]);
 });
 
-test('the label grows from the edge of the window inward, without a change of colour or layout', async ({ page }) => {
+test('a wobble is no turn, a turn starts small on the other side, and on a diagonal the stronger way counts', async ({ page }) => {
+  const [, , grown] = (await wheel(page, [...Array(30).fill([0.05, 0]), ...rest(20)])).at(-1)!;
+  expect(grown).toBeGreaterThan(18);
+  // Back by less than a quarter is a wobble.
+  let last = (await wheel(page, [[-0.2, 0], ...rest(15)])).at(-1)!;
+  expect(last[2]).toBeGreaterThanOrEqual(grown);
+  expect(last[3]).toBe(13);
+  // More is a turn.
+  last = (await wheel(page, [[-0.1, 0], ...rest(15)])).at(-1)!;
+  expect(last[3]).toBeGreaterThan(13);
+  expect(last[3]).toBeLessThan(15);
+  expect(last[2]).toBeLessThan(grown - 2);
+  last = (await wheel(page, [[0.1, 0.5], ...rest(15)])).at(-1)!;
+  expect(last[0]).toBeGreaterThan(13.5);
+  // It keeps its size for a moment.
+  await page.waitForTimeout(300);
+  expect((await wheel(page, rest(1)))[0][0]).toBeGreaterThanOrEqual(last[0]);
+  await expect.poll(() => wheel(page, rest(1))).toEqual([[13, 13, 13, 13]]);
+  // A steady climb with a drift to the side turns too.
+  const climb = await wheel(page, [...Array(6).fill([0.1, 0]), ...Array(8).fill([0.02, 0.1]), ...rest(25)]);
+  expect(climb.at(-1)![0]).toBeGreaterThan(climb.at(-1)![2]);
+  expect(climb.at(-1)![2]).toBeLessThan(Math.max(...climb.map((s) => s[2])));
+});
+
+test('the label grows from the edge of the window inward, round at every size, without a change of colour or layout', async ({ page }) => {
   const label = page.locator('.edge.right');
   const look = () => label.evaluate((l) => [getComputedStyle(l).color, getComputedStyle(l).backgroundColor, getComputedStyle(l).fontWeight, (l as HTMLElement).offsetWidth]);
   const before = (await label.boundingBox())!;
-  const rest = await look();
-  await wheel(page, [[3.1, 0]]);
+  const calm = await look();
+  await wheel(page, [[3.6, 0]]);
   await expect.poll(async () => Math.round((await label.boundingBox())!.width / before.width * 10)).toBe(18);
   const after = (await label.boundingBox())!;
   expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
-  expect(await look()).toEqual(rest);
-  expect(await label.evaluate((l) => getComputedStyle(l).transitionProperty)).toContain('scale');
+  expect(await look()).toEqual(calm);
+  expect(await label.evaluate((l) => parseFloat(getComputedStyle(l).borderTopLeftRadius) >= (l as HTMLElement).offsetHeight / 2)).toBe(true);
+});
+
+test('with reduced motion a label has its size at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await label.evaluate((l) => getComputedStyle(l).transitionProperty)).not.toContain('scale');
+  expect(await wheel(page, [[3.6, 0]])).toEqual([[13, 13, 24, 13]]);
+  await expect.poll(() => wheel(page, rest(1))).toEqual([[13, 13, 13, 13]]);
 });
 
 test('a typed direction makes its label grow, a new view does not, and beside the open conversation the left one stays in sight', async ({ page }) => {
@@ -136,7 +167,7 @@ test('a typed direction makes its label grow, a new view does not, and beside th
   const left = page.locator('.edge.left');
   expect((await left.boundingBox())!.x).toBe(8);
   await ask(page, 'more serious');
-  await expect.poll(async () => (await sizes(page))[3]).toBe(21);
+  await expect.poll(async () => (await sizes(page))[3]).toBe(22);
   const panel = (await page.locator('.panel').boundingBox())!;
   await expect.poll(async () => (await left.boundingBox())!.x).toBe(panel.x + panel.width + 8);
   await ask(page, 'Gladiator');
