@@ -1,8 +1,8 @@
 /* The switch for the film pictures: at the lower right of the films, and on the privacy page. */
 .pictures {
   position: fixed;
-  right: 20px;
-  bottom: 18px;
+  right: 16px;
+  bottom: 16px;
   z-index: 1;
   width: max-content;
 }
@@ -21,9 +21,10 @@
   height: 40px;
   box-sizing: border-box;
   padding: 0 16px 0 14px;
-  border: 1px solid rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: 20px;
-  background: rgb(36 36 36 / 0.92);
+  background: #202020;
+  font-size: 13px;
 }
 
 /* On: green, the knob on the right. Off: grey, the knob on the left. */
@@ -33,7 +34,7 @@
   box-sizing: border-box;
   padding: 2px;
   border-radius: 10px;
-  background: #565656;
+  background: #8a8a8a;
   transition: background 150ms;
 }
 
@@ -43,7 +44,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: #141414;
   transition: translate 150ms;
 }
 
@@ -52,7 +53,6 @@
 }
 
 [aria-checked='true'] .track::before {
-  background: #141414;
   translate: 16px;
 }
 

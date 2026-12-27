@@ -67,6 +67,7 @@ export function createBar(films: Film[], press: (i: number) => void, startFresh:
       if (i === at) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
+    el.classList.toggle('unfolded', unfolded);
     const folded = trail.length - open.size;
     more.hidden = !folded;
     more.textContent = `+${folded}`;

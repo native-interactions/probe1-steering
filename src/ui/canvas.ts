@@ -7,7 +7,7 @@ import { icon } from './icons';
 import { pictureOf } from './pictures';
 import { but, capital, quote } from './say';
 
-const COLOURS = ['#8c2f39', '#9a4a1c', '#75580f', '#2f6638', '#14605a', '#1f5673', '#2b4a8b', '#4b3a86', '#6d2f6f', '#8a2f55'];
+const COLOURS = ['#652f32', '#6c3d26', '#564521', '#2e4d32', '#234945', '#264355', '#2a3d63', '#3c3460', '#522e52', '#642f42'];
 const RING_MS = 75;
 /** Rings further out than this appear together, so that a map is whole after about a second. */
 const LAST_RING = 4;
@@ -30,7 +30,7 @@ const GROW = [
   { from: 3, size: 24 },
 ];
 /** Their size at rest, as in the style sheet, and how long they keep a larger one when the view stands still. */
-const REST_SIZE = 12;
+const REST_SIZE = 13;
 const KEEP_MS = 1000;
 /** Less than this, in tiles, is a wobble and no turn. */
 const TURN = GROW[0].from;
@@ -434,21 +434,26 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     const own = marked(state.map).sort((a, b) => a.film.year - b.film.year);
     const count = `${own.length} ${own.length === 1 ? 'movie' : 'movies'}, highlighted`;
     const node = h('div', { class: 'tile group anchor', tabindex: '-1', role: 'group', 'aria-label': `${anchor.label}: ${count}` }, h('span', { class: 'title' }, anchor.label), h('span', { class: 'count' }, count));
-    if (anchor.of === 'person')
-      node.append(
-        h(
-          'span',
-          { class: 'to-films' },
-          ...own.map((t) => {
-            const button = h('button', { type: 'button', class: 'pill' }, t.film.title);
-            button.addEventListener('click', () => {
-              moveTo(t);
-              focusAt(t);
-            });
-            return button;
-          }),
-        ),
+    if (anchor.of === 'person') {
+      const list = h(
+        'span',
+        { class: 'to-films' },
+        ...own.map((t) => {
+          const button = h('button', { type: 'button', class: 'pill' }, t.film.title);
+          button.addEventListener('click', () => {
+            moveTo(t);
+            focusAt(t);
+          });
+          return button;
+        }),
       );
+      /** The last row fades while there is more below. */
+      const fade = () => list.classList.toggle('fades', list.scrollHeight - list.clientHeight - list.scrollTop > 1);
+      list.addEventListener('scroll', fade);
+      // Also called when the tile is put into the page.
+      new ResizeObserver(fade).observe(list);
+      node.append(list);
+    }
     return node;
   }
 

@@ -76,6 +76,17 @@ test('privacy has its own page with the title bar', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is this?');
 });
 
+test('the layer starts below the title bar and ends above the lower edge of the window', async ({ page }) => {
+  await home(page);
+  await page.locator('#what').click();
+  for (const height of [900, 755, 600]) {
+    await page.setViewportSize({ width: 1440, height });
+    const bar = (await page.locator('.titlebar').boundingBox())!;
+    const box = (await page.locator('.layer').boundingBox())!;
+    expect([box.y - bar.y - bar.height, height - box.y - box.height]).toEqual([24, 24]);
+  }
+});
+
 test('What is this? ends with the version of package.json and a date, in the layer and on the page', async ({ page }) => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
   const line = new RegExp(`Version ${version.replaceAll('.', '\\.')}, \\w+ \\d{1,2}, \\d{4}\\.`);
@@ -330,7 +341,7 @@ test('the switch stays clear of the trail and the label at every width, also at 
   for (const width of [1512, 1280, 900]) {
     await page.setViewportSize({ width, height: 740 });
     const box = (await pictures(page).boundingBox())!;
-    expect([width - box.x - box.width, 740 - box.y - box.height, box.height]).toEqual([20, 18, 40]);
+    expect([width - box.x - box.width, 740 - box.y - box.height, box.height]).toEqual([16, 16, 40]);
     // The label at its largest.
     const label = (await page.locator('.edge.bottom').boundingBox())!;
     expect(label.x + label.width * 1.5).toBeLessThan(box.x);

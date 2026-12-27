@@ -231,7 +231,7 @@ button.tile:hover .title,
   border: 2px solid #7fae8f;
   box-sizing: border-box;
   border-radius: 22px;
-  background: rgb(20 20 20 / 0.9);
+  background: rgb(32 32 32 / 0.94);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -267,8 +267,8 @@ button.tile:hover .title,
   overflow: hidden;
   padding: 0.3em 0.9em;
   border-radius: 2em;
-  background: #fff;
-  color: #141414;
+  background: #7fae8f;
+  color: #0f1f1a;
   font-size: 1.3em;
   font-weight: 600;
   white-space: nowrap;
@@ -318,6 +318,13 @@ button.tile:hover .title,
   scrollbar-width: none;
   /* Room for the focus ring. */
   padding: 0.3em;
+  /* What the Tab key reaches stands clear of the fade. */
+  scroll-padding-bottom: 2.2em;
+}
+
+/* There is more below. */
+.to-films.fades {
+  mask-image: linear-gradient(#000 calc(100% - 2.2em), transparent);
 }
 
 .to-films .pill {
@@ -454,11 +461,13 @@ button.tile:hover .title,
 .edge {
   position: absolute;
   margin: 0;
-  padding: 3px 10px;
+  padding: 4px 11px;
+  border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: 20px;
-  background: rgb(20 20 20 / 0.9);
-  color: #d4d4d4;
-  font-size: 12px;
+  background: #202020;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -510,19 +519,19 @@ button.tile:hover .title,
 
 .glass {
   position: fixed;
-  left: 10px;
+  left: 16px;
   z-index: 1;
   box-sizing: border-box;
-  background: rgb(36 36 36 / 0.85);
-  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(32 32 32 / 0.94);
+  border: 1px solid rgb(255 255 255 / 0.18);
   backdrop-filter: blur(24px) saturate(1.4);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
 }
 
 .panel {
   --base: clamp(14px, 0.35vw + 9.5px, 17px);
-  top: 55px;
-  left: 12px;
+  /* 16px under the title bar. */
+  top: 59px;
   display: flex;
   flex-direction: column;
   width: clamp(290px, 23.4vw, 380px);
@@ -545,7 +554,7 @@ button.tile:hover .title,
   width: 44px;
   height: 44px;
   box-sizing: border-box;
-  border: 1px solid rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.32);
   border-radius: 50%;
   background: rgb(255 255 255 / 0.12);
 }
@@ -585,7 +594,7 @@ button.tile:hover .title,
   height: 32px;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.14);
-  color: #d4d4d4;
+  color: #fff;
 }
 
 .exit[hidden],
@@ -677,6 +686,15 @@ button.tile:hover .title,
   background: rgb(255 255 255 / 0.16);
 }
 
+/* Only the line of the view that is shown is white, and an exchange that still waits. */
+.turn:not(.now, .open) {
+  color: #c4c4c4;
+}
+
+.turn:not(.now, .open) .said {
+  background: rgb(255 255 255 / 0.1);
+}
+
 /* What was typed leads back to its view, like the line under it. */
 .leads .said {
   cursor: pointer;
@@ -684,11 +702,6 @@ button.tile:hover .title,
 
 .leads .said:hover {
   background: rgb(255 255 255 / 0.26);
-}
-
-/* Only the line of the view that is shown is white. */
-.turn:not(.now) {
-  color: #b0b0b0;
 }
 
 /* What can be pressed never looks switched off. */
@@ -739,7 +752,7 @@ button.tile:hover .title,
 
 .aside {
   color: #c4c4c4;
-  font-size: max(0.86em, 12px);
+  font-size: max(0.9em, 13px);
 }
 
 .pill {
@@ -749,8 +762,12 @@ button.tile:hover .title,
   border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 16px;
   background: rgb(255 255 255 / 0.04);
-  font-size: max(0.93em, 12px);
+  font-size: max(0.9em, 13px);
   text-align: left;
+}
+
+.panel .pill {
+  border-color: rgb(255 255 255 / 0.32);
 }
 
 .pill.yes {
@@ -758,6 +775,11 @@ button.tile:hover .title,
   background: #fff;
   color: #141414;
   font-weight: 600;
+}
+
+.guess-block .yes:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 /* Undo on the left, "New chat" on the right, also when it stands alone. */
@@ -844,7 +866,7 @@ button.tile:hover .title,
   box-sizing: border-box;
   /* Room for the arrow, which stands inside at the right end. */
   padding: 11px 48px 11px 15px;
-  border: 1px solid rgb(255 255 255 / 0.2);
+  border: 1px solid rgb(255 255 255 / 0.42);
   border-radius: 22px;
   background: rgb(255 255 255 / 0.08);
   font: inherit;
@@ -852,6 +874,12 @@ button.tile:hover .title,
   line-height: 20px;
   resize: none;
   scrollbar-width: none;
+}
+
+/* On the field's own edge. */
+.panel textarea:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
 }
 
 .panel textarea::placeholder {
@@ -898,7 +926,7 @@ button.tile:hover .title,
 .try {
   margin: 10px 4px 6px;
   color: #c4c4c4;
-  font-size: max(0.86em, 12px);
+  font-size: max(0.9em, 13px);
 }
 
 .active .try {
@@ -933,13 +961,17 @@ button.tile:hover .title,
 }
 
 .bar {
-  left: 20px;
-  bottom: 18px;
+  bottom: 16px;
   display: flex;
   align-items: center;
   /* About 45% of the window, and clear of the "Less action" label in the middle. */
-  max-width: min(45vw, 50vw - 80px);
-  border-radius: 24px;
+  max-width: min(45vw, 50vw - 76px);
+  border-radius: 22px;
+}
+
+/* All views are there and scroll: clear of that label also when it is largest. */
+.bar.unfolded {
+  max-width: min(45vw, 50vw - 124px);
 }
 
 .bar[hidden] {
@@ -968,10 +1000,10 @@ button.tile:hover .title,
   min-width: 0;
   align-items: flex-end;
   gap: 8px;
-  /* Room for the focus ring, which the scrolling would cut off. */
-  padding: 12px;
+  /* Room for the green frame and the focus ring, which the scrolling would cut off. */
+  padding: 12px 14px;
   overflow: auto hidden;
-  scroll-padding: 12px;
+  scroll-padding: 12px 14px;
   scrollbar-width: none;
 }
 
@@ -981,7 +1013,7 @@ button.tile:hover .title,
   border-radius: 10px;
   background: none;
   color: #c4c4c4;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .maps [hidden] {
@@ -1019,13 +1051,15 @@ button.tile:hover .title,
   object-fit: cover;
 }
 
-/* Over the picture, which would hide a border of the box itself. */
-[aria-current] .thumb::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 2px solid #fff;
-  border-radius: inherit;
+/* The view that is shown, in the green of its ring. */
+.view[aria-current] .thumb {
+  outline: 2px solid #7fae8f;
+  outline-offset: 2px;
+}
+
+/* The white ring of the focus goes around the green frame. */
+.view[aria-current]:focus-visible {
+  outline-offset: 5px;
 }
 
 .maps .name {
@@ -1044,7 +1078,7 @@ button.tile:hover .title,
   padding: 1px 4px;
   background: rgb(0 0 0 / 0.75);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1061,7 +1095,7 @@ button.tile:hover .title,
   border-radius: inherit;
   background: rgb(255 255 255 / 0.06);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.1;
   text-align: center;
@@ -1291,12 +1325,12 @@ dialog.closing::backdrop {
 
 .card .close {
   position: absolute;
-  top: 28px;
-  right: 28px;
+  top: 24px;
+  right: 24px;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: #fff;
   color: #000;
@@ -1304,7 +1338,7 @@ dialog.closing::backdrop {
 }
 
 .card .playing ~ .close {
-  top: 14px;
+  top: 10px;
 }
 
 .card-info {
@@ -1325,7 +1359,7 @@ dialog.closing::backdrop {
 .row h3 {
   margin: 14px 0 6px;
   color: #5c5c5c;
-  font-size: max(0.86em, 12px);
+  font-size: max(0.86em, 13px);
   font-weight: 600;
 }
 
@@ -1345,7 +1379,7 @@ dialog.closing::backdrop {
 
 /* Only what acts looks like a button. */
 .tag {
-  border: 1px solid #c9c9c9;
+  border: 1px solid #8a8a8a;
   border-radius: 15px;
   background: #fff;
   font-weight: 500;
@@ -1370,7 +1404,10 @@ dialog.closing::backdrop {
 
 .layer {
   width: min(44rem, calc(100vw - 48px));
-  height: calc(100vh - 72px);
+  height: calc(100vh - 91px);
+  /* 24px under the title bar and above the window's lower edge. */
+  margin-top: 67px;
+  margin-bottom: 24px;
   box-sizing: border-box;
   padding: 0;
   border: 1px solid rgb(255 255 255 / 0.16);

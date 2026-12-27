@@ -91,7 +91,7 @@ test('an end under the panel stays silent until the panel makes room', async ({ 
 });
 
 /** The size of the words on each edge, in px: top, bottom, right, left. */
-const sizes = (page: Page) => page.locator('.edge').evaluateAll((all) => all.map((l) => 12 * Number((l as HTMLElement).style.scale || 1)));
+const sizes = (page: Page) => page.locator('.edge').evaluateAll((all) => all.map((l) => Math.round(13 * Number((l as HTMLElement).style.scale || 1))));
 /** Scrolls by these steps, in tiles, one per frame, and returns the sizes after each. */
 const wheel = (page: Page, steps: [number, number][]) =>
   page.evaluate(async (steps) => {
@@ -99,21 +99,21 @@ const wheel = (page: Page, steps: [number, number][]) =>
     for (const [x, y] of steps) {
       document.querySelector('#canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaX: x * 370, deltaY: -y * 225, bubbles: true, cancelable: true }));
       for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-      seen.push([...document.querySelectorAll<HTMLElement>('.edge')].map((l) => 12 * Number(l.style.scale || 1)));
+      seen.push([...document.querySelectorAll<HTMLElement>('.edge')].map((l) => Math.round(13 * Number(l.style.scale || 1))));
     }
     return seen;
   }, steps);
 
 test('the label of the direction grows with the way, a wobble is no turn, and it shrinks back at rest', async ({ page }) => {
-  expect(await wheel(page, [[0.2, 0], [0.1, 0], [0.8, 0], [1, 0], [1, 0]])).toEqual([[12, 12, 12, 12], [12, 12, 15, 12], [12, 12, 18, 12], [12, 12, 21, 12], [12, 12, 24, 12]]);
+  expect(await wheel(page, [[0.2, 0], [0.1, 0], [0.8, 0], [1, 0], [1, 0]])).toEqual([[13, 13, 13, 13], [13, 13, 15, 13], [13, 13, 18, 13], [13, 13, 21, 13], [13, 13, 24, 13]]);
   // Back by less than a quarter is a wobble, more is a turn, which starts small on the other side. On a diagonal the stronger way counts.
-  expect(await wheel(page, [[-0.2, 0], [-0.1, 0], [0.1, 0.5]])).toEqual([[12, 12, 24, 12], [12, 12, 12, 15], [15, 12, 12, 12]]);
+  expect(await wheel(page, [[-0.2, 0], [-0.1, 0], [0.1, 0.5]])).toEqual([[13, 13, 24, 13], [13, 13, 13, 15], [15, 13, 13, 13]]);
   // It keeps its size for a moment.
   await page.waitForTimeout(400);
-  expect(await sizes(page)).toEqual([15, 12, 12, 12]);
-  await expect.poll(() => sizes(page)).toEqual([12, 12, 12, 12]);
+  expect(await sizes(page)).toEqual([15, 13, 13, 13]);
+  await expect.poll(() => sizes(page)).toEqual([13, 13, 13, 13]);
   // A steady climb with a drift to the side turns too.
-  expect((await wheel(page, [...Array(6).fill([0.1, 0]), ...Array(8).fill([0.02, 0.1])])).at(-1)).toEqual([15, 12, 12, 12]);
+  expect((await wheel(page, [...Array(6).fill([0.1, 0]), ...Array(8).fill([0.02, 0.1])])).at(-1)).toEqual([15, 13, 13, 13]);
 });
 
 test('the label grows from the edge of the window inward, without a change of colour or layout', async ({ page }) => {
@@ -122,7 +122,7 @@ test('the label grows from the edge of the window inward, without a change of co
   const before = (await label.boundingBox())!;
   const rest = await look();
   await wheel(page, [[3.1, 0]]);
-  await expect.poll(async () => Math.round((await label.boundingBox())!.width / before.width * 10)).toBe(20);
+  await expect.poll(async () => Math.round((await label.boundingBox())!.width / before.width * 10)).toBe(18);
   const after = (await label.boundingBox())!;
   expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
   expect(await look()).toEqual(rest);
@@ -142,7 +142,7 @@ test('a typed direction makes its label grow, a new view does not, and beside th
   await ask(page, 'Gladiator');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   await page.waitForTimeout(100);
-  expect(await sizes(page)).toEqual([12, 12, 12, 12]);
+  expect(await sizes(page)).toEqual([13, 13, 13, 13]);
   await page.getByRole('button', { name: 'Hide chat' }).click();
   await expect.poll(async () => (await left.boundingBox())!.x).toBe(8);
 });
@@ -259,4 +259,37 @@ test('with reduced motion nothing travels on a new map', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { early } = await rebuild(page);
   expect(early).toBeCloseTo(640, 0);
+});
+
+test('the list of a person’s movies fades while there is more below, not at its end, not when it is short, and the Tab key stays clear of it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await ask(page, 'Tom Hanks');
+  const list = page.locator('.to-films');
+  const mask = () => list.evaluate((l) => getComputedStyle(l).maskImage);
+  await expect.poll(mask).toContain('linear-gradient');
+  // Each button the keyboard reaches is whole above the fade, or the list is at its end.
+  const all = await list.getByRole('button').count();
+  await list.getByRole('button').first().focus();
+  for (let i = 0; i < all; i++) {
+    await expect
+      .poll(() =>
+        list.evaluate((l: HTMLElement) => {
+          const b = l.getBoundingClientRect();
+          const scale = b.height / l.offsetHeight;
+          const fade = l.classList.contains('fades') ? 2.2 * parseFloat(getComputedStyle(l).fontSize) * scale : 0;
+          return l.contains(document.activeElement) && document.activeElement!.getBoundingClientRect().bottom <= b.bottom - fade + 1;
+        }),
+      )
+      .toBe(true);
+    if (i < all - 1) await page.keyboard.press('Tab');
+  }
+  await list.evaluate((l) => l.scrollTo(0, l.scrollHeight));
+  await expect.poll(mask).toBe('none');
+  await list.evaluate((l) => l.scrollTo(0, 0));
+  await expect.poll(mask).toContain('linear-gradient');
+  await ask(page, 'Russell Crowe');
+  await expect(canvas(page)).toHaveAttribute('data-anchor', 'Russell Crowe');
+  await expect(list).toHaveCount(1);
+  expect(await list.evaluate((l) => l.scrollHeight <= l.clientHeight + 1)).toBe(true);
+  await expect.poll(mask).toBe('none');
 });

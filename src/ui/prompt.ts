@@ -88,6 +88,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     request = null;
     pending = null;
     for (const node of el.querySelectorAll('.undo, .choices, .aside')) node.remove();
+    el.querySelector('.turn.open')?.classList.remove('open');
     for (const node of el.querySelectorAll('.guess-block')) node.classList.remove('guess-block');
     // A reading that was broken off has no answer.
     for (const node of el.querySelectorAll('.waiting')) node.closest('.turn')!.remove();
@@ -105,7 +106,13 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
 
   function reply(...content: Node[]) {
     answer!.replaceChildren(...content);
+    answer!.parentElement!.classList.remove('open');
     el.scrollTop = el.scrollHeight;
+  }
+  /** A reading that runs, or a guess that can still be answered. */
+  function replyOpen(...content: Node[]) {
+    reply(...content);
+    answer!.parentElement!.classList.add('open');
   }
   const line = (text: string) => h('p', {}, text);
 
@@ -229,7 +236,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     const text = say.guess(reading, films);
     turns.push({ said: prompt, text });
     last = `"${prompt}" was read as a guess: ${reading.kind} ${reading.label}`;
-    reply(
+    replyOpen(
       h('div', { class: 'guess-block' }, line(text), h('div', { class: 'choices' }, yes, ...others), h('p', { class: 'aside' }, 'Or tell me what you meant.')),
     );
     suggest(suggestions().slice(0, 2));
@@ -294,7 +301,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
 
     const mine = (request = new AbortController());
     const words = h('span', {}, 'Working it out…');
-    reply(h('p', { class: 'waiting' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), words));
+    replyOpen(h('p', { class: 'waiting' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), words));
     const slow = setTimeout(() => (words.textContent = 'Still working it out…'), STILL_MS);
     try {
       const middle = tileAt(state.map, state.pan)?.film.title ?? '';

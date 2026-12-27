@@ -294,6 +294,44 @@ test('one line is white, also after Undo', async ({ page }) => {
   }
 });
 
+test('an exchange is white while it is read and while its guess waits, and grey once that is over', async ({ page }) => {
+  const turn = (said: string) => page.locator('.turn').filter({ has: page.locator('.said').getByText(said, { exact: true }) });
+  const white = 'rgb(255, 255, 255)';
+  const grey = 'rgb(196, 196, 196)';
+  await ask(page, 'Gladiator');
+  const jaws = { kind: 'film', sure: false, label: 'Jaws', films: ['jaws-1975'], nudges: [] };
+  await relay(page, jaws, 800);
+  await ask(page, 'something with a fish');
+  await expect(answer(page)).toHaveText('Working it out…');
+  await expect(turn('something with a fish')).toHaveCSS('color', white);
+  await expect(answer(page)).toContainText('It is a guess.');
+  await expect(turn('something with a fish')).toHaveCSS('color', white);
+  await expect(page.locator('.said').last()).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.16)');
+  // The view that is shown has not changed.
+  await expect(turn('Gladiator')).toHaveCSS('color', white);
+  await ask(page, 'help');
+  for (const said of ['something with a fish', 'help']) {
+    await expect(turn(said)).toHaveCSS('color', grey);
+    await expect(turn(said).locator('.said')).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.1)');
+  }
+  // Left with Escape, a reading that failed, and a yes.
+  await relay(page, jaws);
+  await ask(page, 'a big fish');
+  await expect(turn('a big fish')).toHaveCSS('color', white);
+  await expect(answer(page)).toContainText('It is a guess.');
+  await page.keyboard.press('Escape');
+  await expect(turn('a big fish')).toHaveCSS('color', grey);
+  await relay(page, { status: 503, error: 'model not available' });
+  await ask(page, 'a fish that eats people');
+  await expect(turn('a fish that eats people')).toHaveCSS('color', grey);
+  await relay(page, jaws);
+  await ask(page, 'the fish again');
+  await page.getByRole('button', { name: 'Yes, that one' }).click();
+  await expect(turn('the fish again')).toHaveCSS('color', white);
+  await expect(page.locator('.turn.open')).toHaveCount(0);
+  await expect(turn('Gladiator')).toHaveCSS('color', grey);
+});
+
 test('Undo is on the latest done line only, and older lines are dimmed', async ({ page }) => {
   await ask(page, 'Gladiator');
   await ask(page, 'darker');

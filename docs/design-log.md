@@ -289,3 +289,20 @@ Work order: round 12, copy only, words approved by Felix. Local commit only.
 **What broke on the way.** Two browser tests still quoted the old TMDB sentence and the old order of the date. Both now ask for the new words.
 
 **Checked.** Types and lint, 52 unit tests, 107 browser tests in Chrome's engine, the build. No "film" is left in the three built pages. Screenshots at 1440 and 1000 wide of the first window, the chat, the switch and "What is this?", and the narrow text at 390. The share picture compared pixel by pixel. The prompt sample on the relay on this Mac: 20 of 25, as last time, and no label with "films". The only kind in the sample was typed as "heist movies". Not tried: "heist films" with the real model, Safari's engine, the deployed relay.
+
+## Round 13, 2026-12-27 (Claude [O] builds and checks)
+
+Work order: round 13, visual polish, twelve points approved by Felix. Local commit only. Wording, behavior, data and the relay did not change.
+
+**What.** A message that is being read, or whose guess waits, is white. Older lines are a lighter grey. Direction labels are white on solid grey, 13px at rest. A person's list of movies fades while there is more below. Green marks the view that is shown, also in the history and on the name labels. Quieter colors without images. Clearer outlines. Panel, history and switch share one surface and stand 16px from the edges. Secondary text is 13px or more. The card's close button is 32px. The field's focus ring lies on its edge. "What is this?" starts 24px below the title bar. Version 2.7.0.
+
+**Decided on the way [proposal].**
+- The white focus ring around the current picture in the history stands 5px out instead of 3px, or it would touch the green frame.
+- The history may be 4px wider (`50vw - 76px`). The new room for the green frame cut 3px off it at 920 and 1240 wide.
+- With all its views unfolded the history is narrower (`50vw - 124px`) and scrolls sooner. Before, the fully grown "Less action" ran 33px under it at 1000 and 1440 wide. It did so in 2.6.0 too.
+
+**What broke on the way.** The test of the growing label also expected twice the width (24 by 12). It is now 1.8 times (24 by 13).
+
+**Still open.** At some widths between those in the work order (seen at 920, 1100 and 1240) the folded history also reaches under "Less action" when that is fully grown, by 26 to 36px. In 2.6.0 it was 22 to 32px. The cure is to show one view fewer there, which is behavior, so it waits for Felix.
+
+**Checked.** Types and lint, 52 unit tests, 110 browser tests in Chrome's engine and in Safari's, the build. Screenshots at 1440 by 900, 1000 by 755 and 1920 by 1080 of all views in the work order, the card with a stand-in for the trailer, and the switch on the privacy page, also in forced colors. The largest labels measured against the panel, the history and the switch at each width. No model readings.

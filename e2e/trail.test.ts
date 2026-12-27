@@ -333,6 +333,10 @@ for (const width of [1440, 1239, 1000, 900])
       expect(await bin.boundingBox()).toEqual(place);
     }
     expect(await list.evaluate((n) => n.scrollLeft)).toBeGreaterThan(0);
+    // Clear of the label below, also when that is fully grown.
+    const label = (await page.locator('.edge.bottom').boundingBox())!;
+    const history = (await trail(page).boundingBox())!;
+    expect(history.x + history.width).toBeLessThan(label.x + label.width / 2 - (label.width / 2) * (24 / 13));
     const line = (await page.locator('.bar .line').boundingBox())!;
     expect(line.x).toBeGreaterThan(place.x + place.width);
     expect((await list.boundingBox())!.x).toBeGreaterThanOrEqual(line.x + line.width);
