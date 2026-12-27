@@ -51,7 +51,7 @@ export function createPanel(hooks: PanelHooks) {
   };
   field.addEventListener('input', grow);
   const die = h('button', { type: 'button', class: 'pill die', 'aria-label': 'Surprise me' }, icon('die', 18), h('span', {}, 'Surprise me'));
-  tip(die, 'Surprise me with a random film');
+  tip(die, 'Surprise me with a random movie');
   die.addEventListener('click', () => {
     die.classList.remove('rolled');
     void die.offsetWidth; // so that a second click rolls it again

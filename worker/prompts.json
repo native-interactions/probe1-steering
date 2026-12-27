@@ -33,7 +33,7 @@
   { "prompt": "a tired evening", "kind": "mood" },
   { "prompt": "no, the newer one", "last": "\"batman\" was read as: film Batman (1989)", "kind": "film", "film": "The Batman" },
   { "prompt": "no, the one in Tokyo", "last": "\"two people talk all night in a city\" was read as a guess: film Before Sunrise", "kind": "film", "film": "Lost in Translation" },
-  { "prompt": "no, I mean the ones where the plan fails", "last": "\"heist films\" was read as: category Heist films", "kind": "category", "or": "mood" },
+  { "prompt": "no, I mean the ones where the plan fails", "last": "\"heist films\" was read as: category Heist movies", "kind": "category", "or": "mood" },
   { "prompt": "Sharknado", "kind": "none", "label": "Sharknado" },
   { "prompt": "that one where a guy is stuck somewhere alone", "vague": true, "kind": "film" },
   { "prompt": "no, the one with the island", "last": "\"the one with the spinning thing at the end\" was read as a guess: film Inception", "vague": true, "kind": "film" },

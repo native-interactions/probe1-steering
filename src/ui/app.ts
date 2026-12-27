@@ -34,7 +34,7 @@ export async function startApp(body: HTMLElement) {
     if (!response.ok) throw new Error(`films.json: ${response.status}`);
     films = await response.json();
   } catch (error) {
-    body.append(h('p', { class: 'failed', role: 'alert' }, 'The films could not be loaded. Please reload the page.'));
+    body.append(h('p', { class: 'failed', role: 'alert' }, 'The movies could not be loaded. Please reload the page.'));
     throw error;
   }
 
@@ -298,5 +298,5 @@ export async function startApp(body: HTMLElement) {
     const [how] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
     panel.talking(wasOpen && how?.type !== 'reload');
   }
-  firstNote(films.length, layer.opens);
+  firstNote(layer.opens);
 }

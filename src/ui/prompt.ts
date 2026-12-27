@@ -293,9 +293,9 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
     if (!RELAY) return failed('');
 
     const mine = (request = new AbortController());
-    const words = h('span', {}, 'Reading…');
+    const words = h('span', {}, 'Working it out…');
     reply(h('p', { class: 'waiting' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), words));
-    const slow = setTimeout(() => (words.textContent = 'Still reading…'), STILL_MS);
+    const slow = setTimeout(() => (words.textContent = 'Still working it out…'), STILL_MS);
     try {
       const middle = tileAt(state.map, state.pan)?.film.title ?? '';
       const response = await fetch(`${RELAY}/read`, {

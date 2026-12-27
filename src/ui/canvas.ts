@@ -113,7 +113,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   const root = h('div', {
     id: 'canvas',
     role: 'group',
-    'aria-label': 'Films. Further up has more action. Further right in a row is funnier, between rows only roughly. Arrow keys move.',
+    'aria-label': 'Movies. Further up has more action. Further right in a row is funnier, between rows only roughly. Arrow keys move.',
   });
   const notice = h('p', { class: 'sr-only', role: 'status' });
   /** The words in the dashed outline that is near the middle of the window. */
@@ -432,7 +432,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   /** The tile in the middle of a person's, a kind's or a mood's films: its name, how many there are, and for a person the way to each. */
   function nameTile(anchor: Extract<Anchor, { kind: 'group' }>) {
     const own = marked(state.map).sort((a, b) => a.film.year - b.film.year);
-    const count = `${own.length} ${own.length === 1 ? 'film' : 'films'} here, marked`;
+    const count = `${own.length} ${own.length === 1 ? 'movie' : 'movies'}, highlighted`;
     const node = h('div', { class: 'tile group anchor', tabindex: '-1', role: 'group', 'aria-label': `${anchor.label}: ${count}` }, h('span', { class: 'title' }, anchor.label), h('span', { class: 'count' }, count));
     if (anchor.of === 'person')
       node.append(
@@ -500,7 +500,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
         way.addEventListener('click', () => hooks.removeNudge(n));
         return way;
       });
-      const text = `Films like ${anchor.kind === 'film' ? 'this' : 'these'}${ways.length ? ', but ' : ''}`;
+      const text = `Movies like ${anchor.kind === 'film' ? 'this' : 'these'}${ways.length ? ', but ' : ''}`;
       items.splice(1, 0, { node: h('div', { class: 'tile over-middle' }, h('div', { class: 'sign' }, ...(spec.home ? [] : [h('span', {}, text)]), ...ways)), at: centre });
     }
     const empty = freePlaces(state.map).map(({ x, y, ring }) => {

@@ -5,7 +5,7 @@ const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 
 test('the numbers on "What is this?" are those of the data and of the relay', () => {
   const page = read('about/index.html');
-  expect(page).toContain(`There are ${JSON.parse(read('public/data/films.json')).length} films here.`);
+  expect(page).toContain(`There are ${JSON.parse(read('public/data/films.json')).length} movies here, so`);
   expect(page).toContain(`about ${/"DAILY_LIMIT": "(\d+)"/.exec(read('worker/wrangler.jsonc'))![1]} prompts a day`);
 });
 

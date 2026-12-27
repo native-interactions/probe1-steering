@@ -1,7 +1,7 @@
 import type { Film } from '../core/types';
 import { h } from './dom';
 
-/** Film pictures come from TMDB, and only after the visitor has said yes. Every picture's address is made here. */
+/** Movie images come from TMDB, and only after the visitor has said yes. Every picture's address is made here. */
 const KEY = 'probe1-pictures';
 /** The mark of the note before it asked about pictures. */
 const OLD = 'probe1-note-seen';
@@ -43,15 +43,15 @@ export const pictureOf = (film: Film, width: 300 | 780 | 1280) => (choice === 'o
 
 /** What happens when pictures are shown, wherever that is asked. */
 export const terms = (privacy: string) => [
-  'The film pictures come from TMDB, a service of Xperi in the USA. It then gets your IP address, and your data may be less protected there than in the EU. ',
+  'The movie images come from TMDB, a service of Xperi in the USA. If you show them, TMDB gets your IP address, and your data may be less protected there than in the EU. ',
   h('a', { href: privacy }, 'Privacy'),
 ];
 
-/** Off acts at once. On first says what happens then, and stays off until "Show the films" is pressed. */
+/** Off acts at once. On first says what happens then, and stays off until "Show movie images" is pressed. */
 export function pictureSwitch(privacy: string) {
-  const button = h('button', { type: 'button', class: 'switch', role: 'switch' }, 'Film pictures', h('span', { class: 'track', 'aria-hidden': 'true' }));
-  const show = h('button', { type: 'button', class: 'show' }, 'Show the films');
-  const bubble = h('div', { class: 'bubble', role: 'group', 'aria-label': 'Film pictures', tabindex: '-1', hidden: '' }, h('p', {}, ...terms(privacy)), show);
+  const button = h('button', { type: 'button', class: 'switch', role: 'switch' }, 'Movie images', h('span', { class: 'track', 'aria-hidden': 'true' }));
+  const show = h('button', { type: 'button', class: 'show' }, 'Show movie images');
+  const bubble = h('div', { class: 'bubble', role: 'group', 'aria-label': 'Movie images', tabindex: '-1', hidden: '' }, h('p', {}, ...terms(privacy)), show);
   const el = h('div', { class: 'pictures' }, button, bubble);
   const open = (on: boolean) => {
     bubble.hidden = !on;

@@ -202,9 +202,9 @@ export function createCard(hooks: CardHooks) {
       h('p', { class: 'overview' }, film.overview),
       row('Strongest qualities', why(film).map((s) => {
         const act = hooks.scale(s, film);
-        return act ? chip(`${QUALITY[s]} +`, `show films like this, but ${but([{ scale: s, dir: 1 }])}`, act) : h('span', { class: 'plain-tag' }, QUALITY[s]);
+        return act ? chip(`${QUALITY[s]} +`, `show movies like this, but ${but([{ scale: s, dir: 1 }])}`, act) : h('span', { class: 'plain-tag' }, QUALITY[s]);
       })),
-      row('Cast and crew', people.map((p) => chip(p, 'show films with or by them', () => hooks.person(p)))),
+      row('Cast and crew', people.map((p) => chip(p, 'show movies with or by them', () => hooks.person(p)))),
     );
     if (hooks.canRecentre(film)) {
       info.append(

@@ -7,7 +7,7 @@ test('an exact title needs no relay, acts at once, and Undo goes back to where t
   const asked = await relay(page, { status: 503, error: '' });
   await ask(page, 'Gladiator');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
-  await expect(answer(page)).toContainText('Films like ‘Gladiator’.');
+  await expect(answer(page)).toContainText('Movies like ‘Gladiator’.');
   await expect(field(page)).toHaveValue('');
   await expect(page.locator('[data-film="gladiator-2000"]')).toBeFocused();
   // Dragging does not change where Undo leads.
@@ -52,7 +52,7 @@ test('an unsure guess waits, a button confirms it, and the other film is one cli
   await expect(answer(page).getByRole('button')).toHaveText(['Yes, that one', 'Or ‘Lost in Translation’']);
   await page.keyboard.press('Enter');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'before-sunrise-1995');
-  await expect(answer(page)).toContainText('Films like ‘Before Sunrise’.');
+  await expect(answer(page)).toContainText('Movies like ‘Before Sunrise’.');
 
   await ask(page, 'two people talk all night in a city');
   await page.getByRole('button', { name: 'Or ‘Lost in Translation’' }).click();
@@ -83,8 +83,8 @@ test('a sure plot acts at once and says what it was taken for', async ({ page })
 
 test('a person: the name tile has the focus, lists the films and leads to each, and the others are dimmed', async ({ page }) => {
   await ask(page, 'only Bill Murray');
-  await expect(answer(page)).toContainText('Bill Murray: 5 films here, marked.');
-  const name = page.getByRole('group', { name: 'Bill Murray: 5 films here, marked' });
+  await expect(answer(page)).toContainText('Bill Murray: 5 movies, highlighted.');
+  const name = page.getByRole('group', { name: 'Bill Murray: 5 movies, highlighted' });
   await expect(name).toBeFocused();
   await expect(name.locator('.title')).toHaveCSS('opacity', '1');
   // Every film of the person says so, and every other one is dimmed.
@@ -98,10 +98,10 @@ test('a person: the name tile has the focus, lists the films and leads to each, 
 });
 
 test('a kind says how many examples it has, and a mood goes without a label', async ({ page }) => {
-  await relay(page, { kind: 'category', sure: false, label: 'heist films', films: ['snatch-2000', 'heat-1995', 'baby-driver-2017'], nudges: [] });
+  await relay(page, { kind: 'category', sure: false, label: 'heist movies', films: ['snatch-2000', 'heat-1995', 'baby-driver-2017'], nudges: [] });
   await ask(page, 'heist films');
-  await expect(answer(page)).toContainText('Heist films: 3 examples here, plus films with a similar feel.');
-  await expect(page.locator('.tile.group')).toContainText('3 films here, marked');
+  await expect(answer(page)).toContainText('Heist movies: 3 examples here, plus movies with a similar feel.');
+  await expect(page.locator('.tile.group')).toContainText('3 movies, highlighted');
   await expect(page.locator('button.tile:not(.dim)')).not.toHaveCount(0);
   await expect(page.locator('button.tile:not(.dim, :has(.own))')).toHaveCount(0);
 });
@@ -138,9 +138,9 @@ test('a direction moves the view without the model, Undo brings it back, and the
 test('when nothing is left that way the page looks again at once and says so', async ({ page }) => {
   for (let i = 0; i < 8; i++) {
     await ask(page, 'funnier');
-    if ((await answer(page).textContent())!.includes('Nothing is left')) break;
+    if ((await answer(page).textContent())!.includes('That’s as far as')) break;
   }
-  await expect(answer(page)).toContainText('Nothing is left toward funnier here, so I looked again: films like those at Home, but funnier.');
+  await expect(answer(page)).toContainText('That’s as far as ‘funnier’ goes here, so I looked again: movies like those at Home, but funnier.');
   await expect(page.locator('.here')).toHaveText('Funnier');
   // The view opens on a funnier film. The tag is in the middle.
   await page.locator('.here').click();
@@ -150,7 +150,7 @@ test('when nothing is left that way the page looks again at once and says so', a
 test('an unknown film and an unreadable prompt get different answers', async ({ page }) => {
   await relay(page, { kind: 'none', sure: false, label: 'Sharknado', films: ['jaws-1975'], nudges: [] });
   await ask(page, 'Sharknado');
-  await expect(answer(page)).toHaveText('I don’t know ‘Sharknado’. It isn’t among the 744 films here.');
+  await expect(answer(page)).toHaveText('I don’t know ‘Sharknado’. It isn’t among the 744 movies here.');
   await expect(suggestion(page, 'Jaws')).toBeVisible();
   await relay(page, { kind: 'none', sure: false, label: '', films: [], nudges: [] });
   await ask(page, 'qqqq zzzz');
@@ -161,7 +161,7 @@ test('an unknown film and an unreadable prompt get different answers', async ({ 
 test('a description that led to no film is not called a missing title', async ({ page }) => {
   await relay(page, { kind: 'none', sure: false, label: 'rob three casinos', films: ['ocean-s-eleven-2001'], nudges: [] });
   await ask(page, 'the movie where they plan to rob three casinos at once');
-  await expect(answer(page)).toHaveText('I couldn’t work out which film you mean. Tell me one more thing about it.');
+  await expect(answer(page)).toHaveText('I couldn’t work out which movie you mean. Tell me one more thing about it.');
   await expect(suggestion(page, 'Ocean\'s Eleven')).toBeVisible();
 });
 
@@ -169,9 +169,9 @@ test('four failures, four texts, and a name that was found is still offered', as
   const day = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   for (const [status, error, text] of [
     [429, 'too many', 'That was quick. Try again in a minute.'],
-    [429, 'day is used up', `Moods, plots and directions are back at ${day}.`],
-    [502, 'no reading', 'I couldn’t work out which film you mean. Tell me one more thing about it.'],
-    [503, 'model not available', 'The reading did not come through. Titles and names still work. Try again.'],
+    [429, 'day is used up', `The language model has reached its limit for today. Titles, names and words like ‘darker’ still work. Moods and plots are back at ${day}.`],
+    [502, 'no reading', 'I couldn’t work out which movie you mean. Tell me one more thing about it.'],
+    [503, 'model not available', 'I couldn’t read that just now. Try again, or type a title or a name.'],
   ] as const) {
     await relay(page, { status, error });
     await ask(page, 'qqqq zzzz');
@@ -181,12 +181,12 @@ test('four failures, four texts, and a name that was found is still offered', as
   await ask(page, 'devil wears');
   await expect(answer(page)).toContainText('This could be ‘The Devil Wears Prada’. It is a guess.');
   await expect(answer(page)).toContainText('Or tell me what you meant.');
-  await expect(answer(page)).not.toContainText('The reading did not come through.');
+  await expect(answer(page)).not.toContainText('I couldn’t read that just now.');
 });
 
 test('titles that go on after the typed words, and films with the same title, are suggested', async ({ page }) => {
   await ask(page, 'Beauty and the Beast');
-  await expect(answer(page)).toContainText(/Films like ‘Beauty and the Beast \((1991|2017)\)’\./);
+  await expect(answer(page)).toContainText(/Movies like ‘Beauty and the Beast \((1991|2017)\)’\./);
   await expect(page.locator('.suggest button').nth(1)).toHaveText(/^Beauty and the Beast \(/);
   await page.locator('.suggest button').nth(1).click();
   await expect(page.locator('.turn')).toHaveCount(2);
@@ -207,7 +207,7 @@ test('a name inside a plot goes to the model, and its films stay the answer when
 
 test('every quality on a card builds a view around that film, also around the one in the middle', async ({ page }) => {
   await page.locator('[data-film="point-break-1991"]').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Action-packed +: show films like this, but with more action' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Action-packed +: show movies like this, but with more action' }).click();
   await expect(page.locator('.here')).toHaveText('Point Break, more action');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'point-break-1991');
   await page.locator('[data-film="point-break-1991"]').click();

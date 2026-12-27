@@ -4,16 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>What is this? · Probe 1: Steering · Native Interactions</title>
-    <meta name="description" content="Films that you steer by dragging and by typing. An exploratory proof of concept from Native Interactions." />
+    <meta name="description" content="Steer through movies by dragging and typing. An exploratory proof of concept from Native Interactions." />
     <meta property="og:title" content="What is this? · Probe 1: Steering · Native Interactions" />
-    <meta property="og:description" content="Films that you steer by dragging and by typing. An exploratory proof of concept from Native Interactions." />
+    <meta property="og:description" content="Steer through movies by dragging and typing. An exploratory proof of concept from Native Interactions." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Native Interactions" />
     <meta property="og:url" content="https://native-interactions.github.io/probe1-steering/about/" />
     <meta property="og:image" content="https://native-interactions.github.io/probe1-steering/share-1200x630.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Probe 1: Steering. Films that you steer by dragging and by typing. A drawn picture of film tiles on a canvas, one in the middle." />
+    <meta property="og:image:alt" content="Probe 1: Steering. Steer through movies by dragging and typing. A drawn picture of movie tiles on a canvas, one in the middle." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="../favicon.svg" />
     <link rel="stylesheet" href="../src/ui/base.css" />
@@ -35,21 +35,21 @@
     </div>
     <!-- The probe shows this article as a layer, without the way back. One text for both. -->
     <article class="about">
-      <p class="way-back"><a tabindex="0" class="back" href="../"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11.5 5.5 5 12l6.5 6.5"/></svg>Back to the films</a></p>
+      <p class="way-back"><a tabindex="0" class="back" href="../"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11.5 5.5 5 12l6.5 6.5"/></svg>Back to the movies</a></p>
       <h1>What is this?</h1>
       <p class="lead">
-        This is a proof of concept: a screen full of films that you steer by dragging and by typing. Type a title, a plot you half
-        remember, a person, a mood, or a direction like “darker”. What I am sure of happens at once, and you can undo it. When I am
-        only guessing which film or person you mean, I show you the guess first, and you can correct me in your own words.
+        This is a proof of concept: a screen full of movies that you steer by dragging and typing. Type a title, a plot you half
+        remember, a person, a mood, or a direction like “darker”. What the probe is sure of happens at once, and you can undo it. When it is
+        only guessing which movie or person you mean, it shows you the guess first, and you can correct it in your own words.
       </p>
 
       <h2>What you can expect</h2>
       <ul>
-        <li>This is an early experiment, made to try out one idea. Things will break, and it may change or go away.</li>
-        <li>There are 744 films here. Many you know will be missing.</li>
-        <li>Language models estimated the qualities of the films, and a small free one reads what you type. Both get things wrong.</li>
-        <li>All visitors together can have about 115 prompts a day read by the model. After that, titles and names still work.</li>
-        <li>You can only look around and watch trailers here. The films themselves are not here.</li>
+        <li>This is an early experiment, and it will keep changing.</li>
+        <li>There are 744 movies here, so some of your favorites may be missing.</li>
+        <li>Language models estimated the qualities of the movies, and a small free one reads what you type. Both get things wrong.</li>
+        <li>The model can read about 115 prompts a day, for all visitors together. After that, titles, names and words like “darker” still work.</li>
+        <li>You can look around and watch trailers. The movies themselves are not here.</li>
       </ul>
       <p>
         If something surprises or annoys you, I would like to hear about it: <a tabindex="0" href="mailto:felix@kalkuhl.net?subject=Probe%201%3A%20Steering">Feedback</a>.
@@ -62,24 +62,24 @@
         a system accepts, and to read its answer back in your own terms.
       </p>
       <p>
-        This probe tries out one idea from the essay <a tabindex="0" href="https://nativeui.substack.com/p/who-does-the-translating" target="_blank" rel="noopener"><cite>Who Does the Translating?</cite></a>, which takes it from earlier work by others: when a system guesses what you meant, you should be able to see the
-        guess and correct it in your own terms. It does not measure or prove anything.
+        This probe tries out two ideas from the essay <a tabindex="0" href="https://nativeui.substack.com/p/who-does-the-translating" target="_blank" rel="noopener"><cite>Who Does the Translating?</cite></a>: you can steer a system while it acts, and you can see its guess and correct it in your own terms.
+        Both build on earlier work by others.
       </p>
 
-      <h2>How the films are placed</h2>
+      <h2>How the movies are placed</h2>
       <p>
-        Every view you ask for is built around one film, a person, a kind of film or a mood. Around it stand the films most like it: in what they are about,
+        Every view you ask for is built around one movie, a person, a kind of movie or a mood. Around it stand the movies most like it: in what they are about,
         by TMDB’s genres and keywords, and in seven qualities you do not see: dark, romantic, tense, strange, warm, fast and grand.
-        A higher row has more action. Inside a row, films further right are funnier. Between two rows that holds only roughly. The
-        distance between two films says nothing, only the direction does.
+        A higher row has more action. Inside a row, movies further right are funnier. Between two rows that holds only roughly. The
+        distance between two movies says nothing, only the direction does.
       </p>
       <p>
-        For a kind of film or a mood, a language model picks up to ten films from this collection as examples. I mark those, and
-        fill the places around them with the films that are most like them on average.
+        For a kind of movie or a mood, a language model picks up to ten movies from this collection as examples. The probe highlights those and
+        fills the places around them with the movies that are most like them on average.
       </p>
       <p>
-        The numbers behind this are estimates. A language model scored each film twice, from what it knows about the film, and a
-        third time where the two disagreed. Nobody measured them, and some will be wrong.
+        The numbers behind this are estimates. A language model scored each movie twice, from what it knows about the movie, and a
+        third time where the two disagreed.
       </p>
 
       <h2>What this builds on</h2>
@@ -89,7 +89,7 @@
           Probe 1 builds on its concept, develops it and shifts it to media search.
         </li>
         <li>
-          <strong>Movie Tuner</strong>, by Jesse Vig, Shilad Sen and John Riedl: moving from one film to nearby films along named
+          <strong>Movie Tuner</strong>, by Jesse Vig, Shilad Sen and John Riedl: moving from one movie to nearby movies along named
           qualities. Described in <a tabindex="0" href="https://doi.org/10.1145/2362394.2362395" target="_blank" rel="noopener">The Tag Genome</a>, ACM Transactions on
           Interactive Intelligent Systems 2(3), 2012.
         </li>
@@ -107,7 +107,7 @@
       <p>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
       <p>
         Titles, years, running times, directors, cast, descriptions, genres, keywords, pictures and the links to trailers come from
-        <a tabindex="0" href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. The pictures belong to their owners, usually the film studios. They are
+        <a tabindex="0" href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. The pictures belong to their owners, usually the movie studios. They are
         loaded from TMDB and no copy is kept here. If you own a picture and want it removed, write to the address in the
         <a tabindex="0" href="https://native-interactions.github.io/imprint/" target="_blank" rel="noopener">imprint</a> and it will be taken out.
       </p>
@@ -121,9 +121,9 @@
         Your views and this conversation are kept in this browser tab until you close it. That record is not sent anywhere.
       </p>
 
-      <p>Version 2.5.0, 26 December 2026.</p>
+      <p>Version 2.6.0, December 27, 2026.</p>
       <p><a tabindex="0" href="https://native-interactions.github.io/imprint/" target="_blank" rel="noopener">Imprint</a></p>
-      <p class="way-back"><a tabindex="0" class="back" href="../"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11.5 5.5 5 12l6.5 6.5"/></svg>Back to the films</a></p>
+      <p class="way-back"><a tabindex="0" class="back" href="../"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11.5 5.5 5 12l6.5 6.5"/></svg>Back to the movies</a></p>
     </article>
     <script type="module" src="../src/ui/back.ts"></script>
   </body>

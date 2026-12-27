@@ -14,7 +14,7 @@ test('What is this? opens as a layer over the probe, and closing it leaves every
   // Other sites open in a new tab, the probe's own privacy page in this one.
   for (const link of await layer.getByRole('link').all()) if (/^http/.test((await link.getAttribute('href'))!) && (await link.textContent()) !== 'Privacy') await expect(link).toHaveAttribute('target', '_blank');
   await expect(layer.getByRole('link', { name: 'Privacy', exact: true })).not.toHaveAttribute('target');
-  await expect(layer.getByRole('link', { name: 'Back to the films' })).toHaveCount(0);
+  await expect(layer.getByRole('link', { name: 'Back to the movies' })).toHaveCount(0);
   const privacy = layer.getByRole('link', { name: 'Privacy', exact: true });
   expect(new URL(await privacy.evaluate((a: HTMLAnchorElement) => a.href)).pathname).toBe('/privacy/');
   await expect(layer).toContainText('That record is not sent anywhere.');
@@ -48,7 +48,7 @@ test('the day is used up, and a title and a name still work', async ({ page }) =
   await home(page);
   await relay(page, { status: 429, error: 'day is used up' });
   await ask(page, 'something with a fish');
-  await expect(answer(page)).toContainText('the free readings are used up');
+  await expect(answer(page)).toContainText('The language model has reached its limit for today.');
   await ask(page, 'Gladiator');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   await ask(page, 'Bill Murray');
@@ -70,7 +70,7 @@ test('privacy has its own page with the title bar', async ({ page }) => {
   await expect(page).toHaveTitle('Privacy · Probe 1: Steering · Native Interactions');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
   await expect(page.locator('body')).not.toContainText(/Gap:|Draft/);
-  await expect(page.locator('.about')).toContainText(/Last updated: \d+ \w+ \d{4}\./);
+  await expect(page.locator('.about')).toContainText(/Last updated: \w+ \d{1,2}, \d{4}\./);
   await expect(page.getByRole('link', { name: 'imprint', exact: true })).toHaveAttribute('href', 'https://native-interactions.github.io/imprint/');
   await page.locator('.titlebar').getByRole('link', { name: 'What is this?' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is this?');
@@ -78,7 +78,7 @@ test('privacy has its own page with the title bar', async ({ page }) => {
 
 test('What is this? ends with the version of package.json and a date, in the layer and on the page', async ({ page }) => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
-  const line = new RegExp(`Version ${version.replaceAll('.', '\\.')}, \\d{1,2} \\w+ \\d{4}\\.`);
+  const line = new RegExp(`Version ${version.replaceAll('.', '\\.')}, \\w+ \\d{1,2}, \\d{4}\\.`);
   await home(page);
   await page.getByRole('link', { name: 'What is this?' }).click();
   await expect(page.getByRole('dialog', { name: 'What is this?' })).toContainText(line);
@@ -86,7 +86,7 @@ test('What is this? ends with the version of package.json and a date, in the lay
   await expect(page.locator('.about')).toContainText(line);
 });
 
-const back = (page: Page) => page.getByRole('link', { name: 'Back to the films' });
+const back = (page: Page) => page.getByRole('link', { name: 'Back to the movies' });
 
 test('from the privacy page a button leads back to the same view, chat and trail', async ({ page, context }) => {
   await home(page);
@@ -124,7 +124,7 @@ test('opened directly, the button on the privacy page leads Home', async ({ page
 bare('from the first note it leads back to the note, and a choice made on the privacy page closes the note', async ({ page }) => {
   await tmdb(page);
   await page.goto('/');
-  const note = page.getByRole('dialog', { name: 'This is a probe, not a product.' });
+  const note = page.getByRole('dialog', { name: 'Welcome to Probe 1' });
   await note.getByRole('link', { name: 'Privacy' }).click();
   await back(page).first().click();
   await expect(note).toBeVisible();
@@ -203,7 +203,7 @@ test('the three built pages name the share picture, and it is in the build', () 
 test('a small screen says what this is and shows no film pictures', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
-  await expect(page.locator('.note')).toContainText('Probe 1 is a screen full of films that you steer by dragging and by typing. It needs a wide screen.');
+  await expect(page.locator('.note')).toContainText('Probe 1 is a screen full of movies that you steer by dragging and typing. It needs a wide screen.');
   await expect(page.locator('.note svg')).toBeVisible();
   await expect(page.locator('#canvas, .panel')).toHaveCount(2);
   for (const hidden of ['#canvas', '.panel']) await expect(page.locator(hidden)).toBeHidden();
@@ -211,7 +211,7 @@ test('a small screen says what this is and shows no film pictures', async ({ pag
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
-const pictures = (page: Page) => page.getByRole('switch', { name: 'Film pictures', exact: true });
+const pictures = (page: Page) => page.getByRole('switch', { name: 'Movie images', exact: true });
 
 /** What is asked of TMDB, answered by a stand-in. */
 async function tmdb(page: Page) {
@@ -240,17 +240,17 @@ async function useAll(page: Page) {
   await expect(page.locator('.card')).toBeHidden();
 }
 
-bare('nothing is asked of TMDB before the choice, after "Continue without pictures" and after hiding', async ({ page }) => {
+bare('nothing is asked of TMDB before the choice, after "Continue without images" and after hiding', async ({ page }) => {
   const asked = await tmdb(page);
   // Someone who closed the note before it asked about pictures.
   await page.addInitScript(() => sessionStorage.getItem('old') ?? (sessionStorage.setItem('old', '1'), localStorage.setItem('probe1-note-seen', '1')));
   await page.goto('/');
-  const note = page.getByRole('dialog', { name: 'This is a probe, not a product.' });
-  await expect(note).toContainText('It then gets your IP address, and your data may be less protected there than in the EU.');
+  const note = page.getByRole('dialog', { name: 'Welcome to Probe 1' });
+  await expect(note).toContainText('If you show them, TMDB gets your IP address, and your data may be less protected there than in the EU.');
   await expect(note.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', 'privacy/');
   await page.waitForTimeout(500);
   expect(asked).toEqual([]);
-  await note.getByRole('button', { name: 'Continue without pictures' }).click();
+  await note.getByRole('button', { name: 'Continue without images' }).click();
   await useAll(page);
   await page.reload();
   await expect(note).toHaveCount(0);
@@ -263,7 +263,7 @@ bare('nothing is asked of TMDB before the choice, after "Continue without pictur
   await expect(pictures(page)).not.toBeChecked();
   for (const away of [() => page.keyboard.press('Escape'), () => page.mouse.click(700, 60)]) {
     await pictures(page).click();
-    await expect(page.locator('.bubble')).toContainText('It then gets your IP address');
+    await expect(page.locator('.bubble')).toContainText('If you show them, TMDB gets your IP address');
     await expect(pictures(page)).not.toBeChecked();
     await away();
     await expect(page.locator('.bubble')).toBeHidden();
@@ -271,7 +271,7 @@ bare('nothing is asked of TMDB before the choice, after "Continue without pictur
   }
   expect(asked).toEqual([]);
   await pictures(page).click();
-  await page.getByRole('button', { name: 'Show the films' }).click();
+  await page.getByRole('button', { name: 'Show movie images' }).click();
   await expect(pictures(page)).toBeChecked();
   await expect.poll(() => asked.length).toBeGreaterThan(5);
   await expect(page.locator('.view img')).not.toHaveCount(0);
@@ -290,7 +290,7 @@ bare('nothing is asked of TMDB before the choice, after "Continue without pictur
 bare('the privacy page has the same switch, and what is chosen there holds in an open probe at once', async ({ page, context }) => {
   const asked = await tmdb(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Show the films' }).click();
+  await page.getByRole('button', { name: 'Show movie images' }).click();
   await expect.poll(() => asked.length).toBeGreaterThan(5);
   const privacy = await context.newPage();
   await privacy.goto('/privacy/');
@@ -298,7 +298,7 @@ bare('the privacy page has the same switch, and what is chosen there holds in an
   await expect(page.locator('main img')).toHaveCount(0);
   await expect(pictures(page)).not.toBeChecked();
   await pictures(privacy).click();
-  await privacy.getByRole('button', { name: 'Show the films' }).click();
+  await privacy.getByRole('button', { name: 'Show movie images' }).click();
   await expect(pictures(privacy)).toBeChecked();
   await expect(pictures(privacy)).toBeFocused();
   await expect(page.locator('main img')).not.toHaveCount(0);
@@ -340,8 +340,8 @@ test('the switch stays clear of the trail and the label at every width, also at 
 bare('the first note comes once', async ({ page }) => {
   await tmdb(page);
   await page.goto('/');
-  const note = page.getByRole('dialog', { name: 'This is a probe, not a product.' });
-  await expect(note).toContainText('It holds 744 films');
+  const note = page.getByRole('dialog', { name: 'Welcome to Probe 1' });
+  await expect(note).toContainText('A screen full of movies that you steer by dragging and typing.');
   // Only its two buttons close it.
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.mouse.click(1200, 700);
@@ -359,7 +359,7 @@ bare('the first note comes once', async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 755 });
   await expect(note).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 755 });
-  await note.getByRole('button', { name: 'Show the films' }).click();
+  await note.getByRole('button', { name: 'Show movie images' }).click();
   await expect(note).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#canvas')).toBeVisible();

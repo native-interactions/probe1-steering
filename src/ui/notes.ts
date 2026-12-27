@@ -44,8 +44,8 @@ export function createLayer(link: HTMLAnchorElement) {
 /** The window in which the probe is shown. The same line as in style.css, turned around. */
 const SMALL = '(max-width: 899px), (pointer: coarse) and (hover: none) and (max-height: 599px)';
 
-/** Once: what this is, what to expect, and whether film pictures may load. Nothing about how to use it. Nothing else can be used before it is read. */
-export function firstNote(count: number, layer: (link: HTMLAnchorElement) => void) {
+/** Once: what this is, what to expect, and whether movie images may load. Nothing about how to use it. Nothing else can be used before it is read. */
+export function firstNote(layer: (link: HTMLAnchorElement) => void) {
   if (asked()) return;
   const answer = (text: string, on: boolean) => {
     const button = h('button', { type: 'button', class: 'pill yes' }, text);
@@ -57,10 +57,10 @@ export function firstNote(count: number, layer: (link: HTMLAnchorElement) => voi
   const el = h(
     'dialog',
     { class: 'first', 'aria-labelledby': 'first-title', 'aria-describedby': 'first-text first-pictures' },
-    h('h2', { id: 'first-title', tabindex: '-1', autofocus: '' }, 'This is a probe, not a product.'),
-    h('p', { id: 'first-text' }, `An exploratory proof of concept from Native Interactions. It holds ${count} films, their scores are a model’s estimates, and a small free model reads what you type. Things will break.`),
+    h('h2', { id: 'first-title', tabindex: '-1', autofocus: '' }, 'Welcome to Probe 1'),
+    h('p', { id: 'first-text' }, 'A screen full of movies that you steer by dragging and typing. It is an exploratory proof of concept from Native Interactions, so expect rough edges. A language model reads what you type, and it sometimes gets it wrong.'),
     h('p', { id: 'first-pictures' }, ...terms('privacy/')),
-    h('div', { class: 'choices' }, answer('Show the films', true), answer('Continue without pictures', false)),
+    h('div', { class: 'choices' }, answer('Show movie images', true), answer('Continue without images', false)),
     h('p', { class: 'what' }, what),
   );
   // Not on a small screen, which shows its own text. When the window grows, the note is there.
@@ -81,7 +81,7 @@ export function firstNote(count: number, layer: (link: HTMLAnchorElement) => voi
   fit();
 }
 
-/** What a phone or a narrow window sees: a drawn still, no film pictures, and what this is. */
+/** What a phone or a narrow window sees: a drawn still, no movie images, and what this is. */
 export function smallScreen() {
   const still = document.createElement('template');
   // Our own markup: the middle tile and its neighbours, in the four greens of the probe.
@@ -90,6 +90,6 @@ export function smallScreen() {
     'div',
     { class: 'note' },
     still.content.firstChild!,
-    h('p', {}, 'Probe 1 is a screen full of films that you steer by dragging and by typing. It needs a wide screen. Open this link on a computer, or ', h('a', { href: 'about/' }, 'read what it is about'), '.'),
+    h('p', {}, 'Probe 1 is a screen full of movies that you steer by dragging and typing. It needs a wide screen. Open this link on a computer, or ', h('a', { href: 'about/' }, 'read what it is about'), '.'),
   );
 }

@@ -277,3 +277,15 @@ Work order: `e1a-probe1-workorder-round11.md`, P1. Local commit only.
 **What broke on the way.** Only the new test: the stripes are two background layers, so the computed value ends in ", none". Link labels needed a `span`, or the arrow after "The Lab" would be underlined too.
 
 **Checked.** Types and lint, 52 unit tests, 107 browser tests in Chrome's engine and in Safari's, the build. Screenshots at 1440 and 390 of the probe and /about/, and with the pointer on the links. No model readings.
+
+## Round 12, 2026-12-27 (Claude [O] builds and checks)
+
+Work order: round 12, copy only, words approved by Felix. Local commit only.
+
+**What.** "Movie" instead of "film" wherever a visitor reads or hears it. On "What is this?" the probe is "the probe" or "it", and "I" is only Felix. New tagline, first window, "What you can expect" and chat lines. American spelling and dates. The share picture has the new tagline, and nothing else in it changed. The relay's instructions ask for "movies" in the label of a kind. Version 2.6.0.
+
+**Decided on the way [proposal].** Several directions at once stand in one pair of quotes: "That’s as far as ‘funnier, more action’ goes here." The tile of a kind or a mood says "highlighted" too, because it is the same tile as a person's. "Data and pictures" and other places that say only "pictures" stay as they were.
+
+**What broke on the way.** Two browser tests still quoted the old TMDB sentence and the old order of the date. Both now ask for the new words.
+
+**Checked.** Types and lint, 52 unit tests, 107 browser tests in Chrome's engine, the build. No "film" is left in the three built pages. Screenshots at 1440 and 1000 wide of the first window, the chat, the switch and "What is this?", and the narrow text at 390. The share picture compared pixel by pixel. The prompt sample on the relay on this Mac: 20 of 25, as last time, and no label with "films". The only kind in the sample was typed as "heist movies". Not tried: "heist films" with the real model, Safari's engine, the deployed relay.

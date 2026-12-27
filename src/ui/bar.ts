@@ -43,7 +43,7 @@ export function createBar(films: Film[], press: (i: number) => void, startFresh:
     for (let i = buttons.length; i < places.length; i++) {
       const { spec } = places[i];
       const full = stepLabel(spec, films);
-      const count = spec.anchor.kind === 'group' ? `${spec.anchor.ids.length} ${spec.anchor.ids.length === 1 ? 'film' : 'films'}` : '';
+      const count = spec.anchor.kind === 'group' ? `${spec.anchor.ids.length} ${spec.anchor.ids.length === 1 ? 'movie' : 'movies'}` : '';
       const under = spec.home ? full : count || anchorLabel(spec.anchor, films);
       const button = h('button', { type: 'button', class: 'view', title: full, 'aria-label': count ? `${full}, ${count}` : full }, picture(spec), ' ', h('span', { class: 'name' }, under));
       button.addEventListener('click', () => {

@@ -125,8 +125,8 @@ test('a direction asked again takes the place of the step before, and Undo goes 
   await expect(maps(page)).toHaveCount(3);
   expect(await films()).toBe(once.films);
   expect(await at(page)).toBe(once.at);
-  expect(await lines()).toEqual([...once.lines, 'Films like ‘Notting Hill’, but darker. Undone.']);
-  await expect(page.locator('.done[aria-current]')).toHaveText('Films like ‘Notting Hill’, but darker.');
+  expect(await lines()).toEqual([...once.lines, 'Movies like ‘Notting Hill’, but darker. Undone.']);
+  await expect(page.locator('.done[aria-current]')).toHaveText('Movies like ‘Notting Hill’, but darker.');
   // The browser's Back leads to the view before, not to the same name again.
   await ask(page, 'darker');
   await page.reload();
@@ -145,7 +145,7 @@ test('the same move again leaves one line, and so does looking again after it', 
     const names = await maps(page).evaluateAll((views) => views.map((v) => v.getAttribute('aria-label')));
     expect(new Set(names).size).toBe(names.length);
   }
-  await expect(maps(page).and(page.getByRole('button', { name: /^Bill Murray, funnier, \d+ films$/ }))).toHaveAttribute('aria-current', 'true');
+  await expect(maps(page).and(page.getByRole('button', { name: /^Bill Murray, funnier, \d+ movies$/ }))).toHaveAttribute('aria-current', 'true');
 });
 
 test('a visit that does not fit the films any more is left behind', async ({ page }) => {
@@ -164,7 +164,7 @@ test('taking a direction away adds a view, and from Home it leads back there', a
   await ask(page, 'darker');
   await page.getByRole('button', { name: 'Remove darker' }).click();
   await expect(maps(page)).toHaveCount(5);
-  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Films like this');
+  await expect(page.locator('.tile:not([inert]) > .sign')).toHaveText('Movies like this');
 });
 
 test('at Home nothing is marked, a direction there is named by itself, and Baby Driver asked for is a view of its own', async ({ page }) => {
@@ -180,7 +180,7 @@ test('at Home nothing is marked, a direction there is named by itself, and Baby 
 
   await ask(page, 'darker');
   await expect(page.locator('.here')).toHaveText('Darker');
-  await expect(answer(page)).toContainText('Films like those at Home, but darker.');
+  await expect(answer(page)).toContainText('Movies like those at Home, but darker.');
   await expect(live(' > .sign')).toHaveText('Darker ×');
   await expect(map(page, 'Home').locator('svg')).toHaveCount(1);
   await expect(map(page, 'Darker').locator('.thumb')).toHaveText('Darker');
@@ -199,7 +199,7 @@ test('at Home nothing is marked, a direction there is named by itself, and Baby 
   const real = async (views: number) => {
     await expect(page.locator('.here')).toHaveText('Baby Driver');
     await expect(live('.anchor')).toHaveAttribute('data-film', 'baby-driver-2017');
-    await expect(live(' > .sign')).toHaveText('Films like this');
+    await expect(live(' > .sign')).toHaveText('Movies like this');
     await expect(maps(page)).toHaveCount(views);
     await expect(maps(page).last()).toHaveAttribute('aria-label', 'Baby Driver');
   };
