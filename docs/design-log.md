@@ -348,3 +348,9 @@ Earlier runs of 2.8.0 missed up to 5 frames, once with a stop of 92 ms and once,
 **Changed.** `e2e/glass.test.ts` waited a fixed 1200 ms before counting drawings at rest. On a slow computer the page is not at rest by then. It now waits until 400 ms pass without a drawing. The check over 600 ms stays strict. The page is unchanged.
 
 **Checked.** Types and lint, 136 browser tests. Not tried on a slowed computer.
+
+## A note that the two directions are fixed, 2026-12-29 (Claude)
+
+**Changed.** "What is this?" has one new paragraph under "How the movies are placed": funnier and more action are fixed only because this is a proof of concept. Words given by Felix. Version 2.8.1.
+
+**Checked.** Types and lint, 52 unit tests, the build. Looked at the About page and the layer in the built preview. Browser tests not run. Nothing broke.
