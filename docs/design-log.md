@@ -363,4 +363,4 @@ Earlier runs of 2.8.0 missed up to 5 frames, once with a stop of 92 ms and once,
 
 **Changed.** Words given by Felix, in the chat, the first window, the bin, the screen reader label of the canvas, About and Privacy. Chat quotes are “ ”. Several directions are joined with “and”. “Moved toward” has a noun. The bin is called “New chat”, so tests now say which of the two buttons they mean. New unit tests for the sentences. Version 2.9.1.
 
-**To know.** “Moved toward” now names only funnier, more serious, more action and less action, the directions that move the view. Before, a direction that was already used up (say “darker” typed with “funnier”) could be named there too. Now it is left out.
+**To know.** “Moved toward” now names only funnier, more serious, more action and less action, the directions that move the view. Before, a direction that was already used up (say “darker” typed with “funnier”) could be named there too. Now the line says instead: “That’s as far as “darker” goes.”

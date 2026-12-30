@@ -40,7 +40,10 @@ export function view(spec: MapSpec, films: Film[]): string {
 
 /** The done line for something that was carried out. `typed` is true when the title itself was typed. */
 export function done(reading: Reading, move: Move, map: FilmMap, films: Film[], typed: boolean): string {
-  if (move.do === 'pan') return `Moved toward ${toward(reading.nudges)}.`;
+  if (move.do === 'pan') {
+    const over = spent(reading.nudges, map, films);
+    return [`Moved toward ${toward(reading.nudges)}.`, over.length ? `${farAs(over)}.` : ''].filter(Boolean).join(' ');
+  }
   if (reading.kind === 'nudge') {
     const added = move.spec.nudges.slice(map.spec.nudges.length);
     const line = `${about(move.spec, films)}, but ${but(move.spec.nudges)}`;

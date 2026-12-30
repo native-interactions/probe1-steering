@@ -26,3 +26,9 @@ test('“Moved toward” names what was moved toward', () => {
   expect(moved(up('comedy', 'action'))).toBe('Moved toward funnier movies with more action.');
   expect(moved(up('action', 'comedy'))).toBe('Moved toward funnier movies with more action.');
 });
+
+test('a move says which typed direction can go no further', () => {
+  const darkest: MapSpec = { anchor: { kind: 'film', id: films.find((f) => f.title === 'Baby Driver')!.id }, nudges: up('dark', 'dark', 'dark') };
+  const reading: Reading = { kind: 'nudge', sure: true, label: '', films: [], nudges: up('comedy', 'dark') };
+  expect(done(reading, { do: 'pan', to: { x: 0, y: 0 } }, buildMap(darkest, films), films, true)).toBe('Moved toward funnier movies. That’s as far as “darker” goes.');
+});
