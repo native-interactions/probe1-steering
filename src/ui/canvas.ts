@@ -167,7 +167,9 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
     changed();
   }, still);
   const pane = createGlass(light.room, changed);
-  const el = h('main', {}, ...light.behind, h('div', { class: 'at-end' }, beat), root, light.dusk, pane.el, ...labels, pointer, notice);
+  // Above the movies and the glass, below the direction labels and the way back.
+  const stamp = h('p', { class: 'stamp' }, 'Proof of ', h('br'), 'concept');
+  const el = h('main', {}, ...light.behind, h('div', { class: 'at-end' }, beat), root, light.dusk, pane.el, stamp, ...labels, pointer, notice);
   const travelled = (px: number) => hooks.dragged(px / area.width);
 
   let items: Item[] = [];

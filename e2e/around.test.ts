@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test as bare, type Page } from '@playwright/test';
-import { answer, ask, canvas, expect, home, relay, test } from './stubs';
+import { answer, ask, at, canvas, expect, home, relay, test } from './stubs';
 
 test('What is this? opens as a layer over the probe, and closing it leaves everything as it was', async ({ page }) => {
   await home(page);
@@ -25,11 +25,9 @@ test('What is this? opens as a layer over the probe, and closing it leaves every
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('the dashed label opens the same window, and on the other pages it leads there or is plain text', async ({ page }) => {
+test('the window behind What is this? starts with what to expect, and focus comes back', async ({ page }) => {
   await home(page);
-  const label = page.locator('.titlebar').getByRole('link', { name: 'Exploratory proof of concept' });
-  await expect(label).toHaveCSS('border-style', 'dashed');
-  await expect(label).toHaveAttribute('href', 'about/');
+  const label = page.locator('.titlebar').getByRole('link', { name: 'What is this?' });
   await label.press('Enter');
   const layer = page.getByRole('dialog', { name: 'What is this?' });
   await expect(layer.getByRole('heading', { level: 2 }).first()).toHaveText('What you can expect');
@@ -37,11 +35,35 @@ test('the dashed label opens the same window, and on the other pages it leads th
   await page.keyboard.press('Escape');
   await expect(layer).toBeHidden();
   await expect(label).toBeFocused();
-  await page.goto('/privacy/');
-  await label.click();
-  await expect(page).toHaveURL(/\/about\/$/);
-  await expect(page.locator('.titlebar')).toContainText('Exploratory proof of concept');
-  await expect(label).toHaveCount(0);
+});
+
+test('the letters are there, and a click and a drag on them reach the movies', async ({ page }) => {
+  await home(page);
+  const stamp = page.locator('p.stamp');
+  await expect(stamp).toHaveText('Proof of concept');
+  // A point on the letters that has a movie behind it.
+  const spot = () => stamp.evaluate((p) => {
+    const r = p.getBoundingClientRect();
+    for (let y = r.top + 5; y < r.bottom; y += 10) for (let x = r.left + 5; x < r.right; x += 10) {
+      const tile = document.elementFromPoint(x, y)?.closest<HTMLElement>('button[data-film]');
+      if (tile) return { x, y, film: tile.dataset.film! };
+    }
+    return null;
+  });
+  const { x, y, film } = (await spot())!;
+  await page.mouse.click(x, y);
+  const card = page.locator('dialog.card');
+  await expect(card).toBeVisible();
+  const title = await page.locator(`[data-film="${film}"]`).getAttribute('aria-label');
+  expect(title).toContain(await card.locator('#card-title').textContent());
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  const before = await at(page);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 200, y + 100, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => at(page)).not.toBe(before);
 });
 
 test('the day is used up, and a title and a name still work', async ({ page }) => {
@@ -154,7 +176,7 @@ test('the title bar', async ({ page }) => {
   await expect(page).toHaveTitle('Probe 1: Steering · Native Interactions');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Probe 1: Steering');
   const bar = page.locator('.titlebar');
-  await expect(bar).toContainText('Exploratory proof of concept');
+  await expect(bar).not.toContainText(/proof of concept/i);
   await expect(bar.getByRole('link', { name: 'Native Interactions' })).toHaveAttribute('target', '_blank');
   await expect(bar.getByRole('link', { name: 'Feedback' })).toHaveAttribute('href', /^mailto:/);
   await expect(bar.getByRole('link', { name: 'The Lab' })).toHaveAttribute('href', 'https://native-interactions.github.io/#lab');

@@ -498,6 +498,22 @@ button.tile:hover .title,
   }
 }
 
+.stamp {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  margin: 0;
+  color: #ff3b30;
+  font-size: clamp(52px, 6vw, 96px);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-align: right;
+  text-shadow: 0 0 3px rgb(0 0 0 / 0.6), 0 2px 18px rgb(0 0 0 / 0.8);
+  pointer-events: none;
+  user-select: none;
+}
+
 /* edges */
 
 .edge {

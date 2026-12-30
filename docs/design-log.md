@@ -354,3 +354,7 @@ Earlier runs of 2.8.0 missed up to 5 frames, once with a stop of 92 ms and once,
 **Changed.** "What is this?" has one new paragraph under "How the movies are placed": funnier and more action are fixed only because this is a proof of concept. Words given by Felix. Version 2.8.1.
 
 **Checked.** Types and lint, 52 unit tests, the build. Looked at the About page and the layer in the built preview. Browser tests not run. Nothing broke.
+
+## Large letters "Proof of concept", 2026-12-30 (Claude)
+
+**Changed.** The probe shows "Proof of concept" in large red letters in the upper right of the canvas, so that nobody takes it for a product. Clicks and drags pass through to the movies. The dashed label in the title bar is gone from the probe, About and Privacy, with its styles and click handler. Size and place given by Felix. Version 2.9.0.

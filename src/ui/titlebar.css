@@ -49,12 +49,6 @@
     text-decoration: underline 3px;
     text-underline-offset: 5px;
   }
-
-  /* Thinner and closer, clear of the dashes. */
-  a.chip-bar.tag-bar:hover .label {
-    text-decoration-thickness: 2px;
-    text-underline-offset: 2px;
-  }
 }
 
 a.chip-bar:focus-visible {
@@ -74,27 +68,14 @@ a.chip-bar:focus-visible {
   translate: -50%;
 }
 
-.probe,
-.tag-bar {
+.probe {
   margin: 0;
   font: 500 14px 'Pixelify Sans', sans-serif;
-}
-
-/* Dashed, as the kit draws what is not settled. */
-.tag-bar {
-  box-sizing: border-box;
-  border: 2px dashed var(--ink);
 }
 
 .arrow {
   margin-left: 6px;
   font-size: 13px;
-}
-
-@media (max-width: 999px) {
-  .tag-bar {
-    display: none;
-  }
 }
 
 @media (max-width: 799px) {

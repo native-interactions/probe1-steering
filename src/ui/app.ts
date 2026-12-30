@@ -26,7 +26,6 @@ interface Entry {
 
 export async function startApp(body: HTMLElement) {
   const layer = createLayer(document.querySelector<HTMLAnchorElement>('#what')!);
-  layer.opens(document.querySelector<HTMLAnchorElement>('.tag-bar')!);
   body.append(smallScreen(), layer.el);
   let films: Film[];
   try {
