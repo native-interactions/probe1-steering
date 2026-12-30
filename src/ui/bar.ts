@@ -14,8 +14,8 @@ export function createBar(films: Film[], press: (i: number) => void, startFresh:
   const more = h('button', { type: 'button', class: 'more-views' });
   const list = h('div', { class: 'maps' }, more);
   // Outside the list, so that it stays in place when the views scroll.
-  const bin = h('button', { type: 'button', class: 'bin', 'aria-label': 'Clear history and start fresh' }, icon('bin', 16));
-  tip(bin, 'Clear history and start fresh');
+  const bin = h('button', { type: 'button', class: 'bin', 'aria-label': 'New chat' }, icon('bin', 16));
+  tip(bin, 'New chat');
   bin.addEventListener('click', startFresh);
   const el = h('nav', { class: 'glass bar', 'aria-label': 'History', hidden: '' }, bin, h('span', { class: 'line' }), list);
   const buttons: HTMLButtonElement[] = [];

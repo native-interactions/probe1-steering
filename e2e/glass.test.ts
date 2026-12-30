@@ -266,7 +266,7 @@ for (const [name, colour] of [['white', '#fff'], ['yellow', '#ff0'], ['cyan', '#
       await page.mouse.wheel(x, y);
       await check();
     }
-    for (const text of ['Try', 'I am looking for…', 'Say more, or something new…', 'Movies like ‘Gladiator’.', 'Back to Gladiator', '← More serious', 'Movie images', 'Home']) expect([...met]).toContain(text);
+    for (const text of ['Try', 'I am looking for…', 'Say more, or something new…', 'Movies like “Gladiator”.', 'Back to Gladiator', '← More serious', 'Movie images', 'Home']) expect([...met]).toContain(text);
   });
 
 test('the glass is drawn once a frame with the movies where they are, and not at all while the page stands still', async ({ page }) => {

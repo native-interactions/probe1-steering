@@ -231,7 +231,7 @@ export function createPrompt({ films, state, act, here, goTo, back, suggest, tal
       return node;
     };
     const ids = reading.kind === 'film' ? known(reading) : [];
-    const others = ids.slice(1, 2).map((id) => button(`Or ‘${named(id)}’`, 'other', { ...reading, label: named(id), films: [id, ...ids.filter((i) => i !== id)] }));
+    const others = ids.slice(1, 2).map((id) => button(`Or ${say.quote(named(id))}`, 'other', { ...reading, label: named(id), films: [id, ...ids.filter((i) => i !== id)] }));
     const yes = button('Yes, that one', 'yes', reading);
     const text = say.guess(reading, films);
     turns.push({ said: prompt, text });

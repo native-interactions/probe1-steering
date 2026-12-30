@@ -351,7 +351,9 @@ test('the pictures stay on through everything but the switch', async ({ page }) 
   await page.locator('.suggest').getByRole('button', { name: 'darker', exact: true }).click();
   await on('a suggestion');
   for (const name of ['Undo', 'New chat', 'Bring the last chat back', 'Hide chat', 'Show chat']) {
-    await page.getByRole('button', { name, exact: true }).click();
+    // The bin in the history has the name "New chat" too. This is the button in the chat.
+    const within = name === 'New chat' ? page.getByRole('log') : page;
+    await within.getByRole('button', { name, exact: true }).click();
     await on(name);
   }
   await page.reload();

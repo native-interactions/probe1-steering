@@ -12,7 +12,7 @@ test('it opens small with the examples, and the first prompt makes it large', as
   const small = (await page.locator(panel).boundingBox())!;
   await suggestion(page, 'Gladiator').click();
   await expect(page.locator(panel)).toHaveClass(/active/);
-  await expect(answer(page)).toContainText('Movies like ‘Gladiator’.');
+  await expect(answer(page)).toContainText('Movies like “Gladiator”.');
   await expect(page.locator('.said')).toHaveText(['Gladiator']);
   const large = (await page.locator(panel).boundingBox())!;
   // It only grows in height.
@@ -23,7 +23,7 @@ test('it opens small with the examples, and the first prompt makes it large', as
 test('the example that needs the model costs no reading', async ({ page }) => {
   const asked = await relay(page, { status: 503, error: 'model not available' });
   await suggestion(page, 'a tired evening').click();
-  await expect(answer(page)).toContainText('For ‘a tired evening’: 8 movies here.');
+  await expect(answer(page)).toContainText('For “a tired evening”: 8 movies here.');
   expect(asked).toEqual([]);
 });
 
@@ -42,7 +42,7 @@ test('dragging leaves it open, a screen of dragging with nothing pending makes i
   await expect(talk(page)).toBeHidden();
   await page.locator('.try').click();
   await expect(talk(page)).toBeVisible();
-  await expect(answer(page)).toContainText('Movies like ‘Gladiator’.');
+  await expect(answer(page)).toContainText('Movies like “Gladiator”.');
   // Opened again, it stays through a short drag and closes only after another whole screen.
   await drag(-300);
   await expect(page.locator(panel)).toHaveClass(/active/);
@@ -151,23 +151,23 @@ test('the conversation is the history: a line and what was typed bring the film 
   const line = (text: string) => talk(page).getByRole('button', { name: text, exact: true });
   await ask(page, 'Gladiator');
   await ask(page, 'funnier');
-  await expect(answer(page)).toContainText('Moved toward funnier.');
+  await expect(answer(page)).toContainText('Moved toward funnier movies.');
   const moved = await at(page);
   await page.mouse.wheel(0, -200);
   await expect.poll(() => at(page)).not.toBe(moved);
   const left = await at(page);
   await ask(page, 'Jaws');
-  await expect(line('Movies like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
+  await expect(line('Movies like “Jaws”.')).toHaveAttribute('aria-current', 'true');
   // The browser's Back still leads to where a view was left.
   await page.goBack();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   expect(await at(page)).toBe(left);
   await page.goForward();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'jaws-1975');
-  await line('Movies like ‘Gladiator’.').click();
+  await line('Movies like “Gladiator”.').click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   expect(await at(page)).toBe('0.000,0.000');
-  await line('Movies like ‘Jaws’.').click();
+  await line('Movies like “Jaws”.').click();
   const said = (text: string) => page.locator('.said').getByText(text, { exact: true });
   await said('Gladiator').click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
@@ -177,24 +177,24 @@ test('the conversation is the history: a line and what was typed bring the film 
   // The arrow keys go on moving the view.
   await page.keyboard.press('ArrowDown');
   expect(await at(page)).not.toBe(middle);
-  await expect(line('Movies like ‘Gladiator’.')).toHaveAttribute('aria-current', 'true');
+  await expect(line('Movies like “Gladiator”.')).toHaveAttribute('aria-current', 'true');
   await expect(talk(page).locator('[aria-current]')).toHaveCount(1);
   // Only that line is white, the latest one is not.
   const white = () => page.locator('.answer p').evaluateAll((all) => all.filter((p) => getComputedStyle(p).color === 'rgb(255, 255, 255)').map((p) => p.textContent));
-  expect(await white()).toEqual(['Movies like ‘Gladiator’.']);
+  expect(await white()).toEqual(['Movies like “Gladiator”.']);
   await expect(page.locator('.view[aria-current]')).toHaveAttribute('aria-label', 'Gladiator');
-  await line('Movies like ‘Jaws’.').click();
-  await line('Moved toward funnier.').click();
+  await line('Movies like “Jaws”.').click();
+  await line('Moved toward funnier movies.').click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
   expect(await at(page)).toBe(moved);
   await expect(page.locator('.turn')).toHaveCount(3);
   // The trail and the conversation always show the same view, also after a reload.
   await page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'Jaws' }).click();
-  await expect(line('Movies like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
+  await expect(line('Movies like “Jaws”.')).toHaveAttribute('aria-current', 'true');
   await page.reload();
   await page.locator('.try').click();
-  await expect(line('Movies like ‘Jaws’.')).toHaveAttribute('aria-current', 'true');
-  await line('Movies like ‘Gladiator’.').click();
+  await expect(line('Movies like “Jaws”.')).toHaveAttribute('aria-current', 'true');
+  await line('Movies like “Gladiator”.').click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
 });
 
@@ -239,7 +239,7 @@ test('a view opened from a card gets a line without a bubble, keeps the panel as
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'point-break-1991');
   await expect(page.locator(panel)).not.toHaveClass(/active/);
   await page.locator('.try').click();
-  await expect(answer(page)).toContainText('Movies like ‘Point Break’, but with more action.');
+  await expect(answer(page)).toContainText('Movies like “Point Break”, but with more action.');
   await expect(page.locator('.said')).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
@@ -251,7 +251,7 @@ test('a person is suggested only around a film', async ({ page }) => {
   await ask(page, 'Gladiator');
   await expect(page.locator('.suggest button').last()).toHaveText('Russell Crowe');
   await ask(page, 'a tired evening');
-  await expect(answer(page)).toContainText('For ‘a tired evening’');
+  await expect(answer(page)).toContainText('For “a tired evening”');
   for (const text of await page.locator('.suggest button').allTextContents()) expect(text).toMatch(/^(Surprise me|funnier|darker|warmer|more romantic)$/);
 });
 
@@ -290,7 +290,7 @@ test('one line is white, also after Undo', async ({ page }) => {
     await ask(page, text);
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(answer(page)).toContainText('Undone.');
-    await expect.poll(white, text).toEqual(['Movies like ‘Gladiator’.']);
+    await expect.poll(white, text).toEqual(['Movies like “Gladiator”.']);
   }
 });
 
@@ -336,13 +336,13 @@ test('Undo is on the latest done line only, and older lines are dimmed', async (
   await ask(page, 'Gladiator');
   await ask(page, 'darker');
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(1);
-  await expect(answer(page)).toContainText('Movies like ‘Gladiator’, but darker.');
+  await expect(answer(page)).toContainText('Movies like “Gladiator”, but darker.');
   const colour = (n: number) => page.locator('.answer p').nth(n).evaluate((p) => getComputedStyle(p).color);
   expect(await colour(0)).not.toBe(await colour(1));
 });
 
 test('New chat stands right of Undo in the same style, alone when there is no Undo, under the buttons of a guess, and not while the chat is hidden', async ({ page }) => {
-  const fresh = page.getByRole('button', { name: 'New chat' });
+  const fresh = page.getByRole('log').getByRole('button', { name: 'New chat' });
   const box = async (l: Locator) => (await l.boundingBox())!;
   await expect(fresh).toBeHidden();
   await ask(page, 'Gladiator');

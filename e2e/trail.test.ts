@@ -125,8 +125,8 @@ test('a direction asked again takes the place of the step before, and Undo goes 
   await expect(maps(page)).toHaveCount(3);
   expect(await films()).toBe(once.films);
   expect(await at(page)).toBe(once.at);
-  expect(await lines()).toEqual([...once.lines, 'Movies like ‘Notting Hill’, but darker. Undone.']);
-  await expect(page.locator('.done[aria-current]')).toHaveText('Movies like ‘Notting Hill’, but darker.');
+  expect(await lines()).toEqual([...once.lines, 'Movies like “Notting Hill”, but darker. Undone.']);
+  await expect(page.locator('.done[aria-current]')).toHaveText('Movies like “Notting Hill”, but darker.');
   // The browser's Back leads to the view before, not to the same name again.
   await ask(page, 'darker');
   await page.reload();
@@ -204,7 +204,7 @@ test('at Home nothing is marked, a direction there is named by itself, and Baby 
     await expect(maps(page).last()).toHaveAttribute('aria-label', 'Baby Driver');
   };
   const house = page.locator('.panel').getByRole('button', { name: 'Home', exact: true });
-  await page.getByRole('button', { name: 'New chat' }).click();
+  await page.getByRole('log').getByRole('button', { name: 'New chat' }).click();
   await page.locator('.tile[data-film="baby-driver-2017"]:not([inert])').click();
   await page.getByRole('dialog').getByRole('button', { name: 'See more like this' }).click();
   await real(2);
@@ -246,12 +246,12 @@ for (const width of [1280, 900])
   });
 
 test('New chat empties everything and opens Home, Back does not lead into it, and the last chat can be brought back', async ({ page }) => {
-  await expect(page.getByRole('button', { name: 'New chat' })).toBeHidden();
+  await expect(page.getByRole('log').getByRole('button', { name: 'New chat' })).toBeHidden();
   await ask(page, 'Gladiator');
   await ask(page, 'darker');
   await page.keyboard.press('ArrowRight');
   const left = await at(page);
-  await page.getByRole('button', { name: 'New chat' }).click();
+  await page.getByRole('log').getByRole('button', { name: 'New chat' }).click();
   const bring = page.getByRole('button', { name: 'Bring the last chat back' });
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(page.locator('.turn')).toHaveCount(0);
@@ -275,7 +275,7 @@ test('New chat empties everything and opens Home, Back does not lead into it, an
   await page.goBack();
   await expect(page.locator('.here')).toHaveText('Gladiator');
 
-  await page.getByRole('button', { name: 'New chat' }).click();
+  await page.getByRole('log').getByRole('button', { name: 'New chat' }).click();
   await expect.poll(() => page.evaluate(() => history.state.entry)).toBe(0);
   await ask(page, 'Jaws');
   await expect(bring).toBeHidden();
@@ -289,7 +289,7 @@ test('New chat empties everything and opens Home, Back does not lead into it, an
 });
 
 test('the bin before Home does the same as New chat, and the last chat can be brought back', async ({ page }) => {
-  const bin = page.getByRole('button', { name: 'Clear history and start fresh' });
+  const bin = page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'New chat' });
   await expect(bin).toBeHidden();
   await ask(page, 'Gladiator');
   await ask(page, 'darker');
@@ -297,7 +297,7 @@ test('the bin before Home does the same as New chat, and the last chat can be br
   await page.getByRole('button', { name: 'Hide chat' }).click();
   await page.locator('#canvas').press('ArrowRight');
   const left = await at(page);
-  await expect(trail(page).getByRole('button').first()).toHaveAccessibleName('Clear history and start fresh');
+  await expect(trail(page).getByRole('button').first()).toHaveAccessibleName('New chat');
   await bin.click();
   await expect(trail(page)).toBeHidden();
   await expect(page.locator('.here')).toHaveText('Home');
@@ -322,7 +322,7 @@ for (const width of [1440, 1239, 1000, 900])
   test(`the bin stays in place when the views unfold and scroll, and they fit beside it at ${width} wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 755 });
     for (const title of ['Gladiator', 'Jaws', 'Alien', 'Heat', 'Up', 'Shrek', 'Troy', 'Fargo']) await ask(page, title);
-    const bin = page.getByRole('button', { name: 'Clear history and start fresh' });
+    const bin = page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'New chat' });
     const list = page.locator('.maps');
     const place = (await bin.boundingBox())!;
     expect(place).toMatchObject({ width: 32, height: 32 });
@@ -347,13 +347,13 @@ for (const width of [1440, 1239, 1000, 900])
       return { text: s.content, bottom: parseFloat(s.bottom), height: parseFloat(s.height) };
     });
     const bar = (await trail(page).boundingBox())!;
-    expect(tip.text).toBe('"Clear history and start fresh"');
+    expect(tip.text).toBe('"New chat"');
     expect(tip.bottom).toBeGreaterThanOrEqual(bar.height - 2);
     expect(bar.y - tip.height - 20).toBeGreaterThan(0);
   });
 
 test('the history and its bin stay as long as there is something to clear', async ({ page }) => {
-  const bin = page.getByRole('button', { name: 'Clear history and start fresh' });
+  const bin = page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'New chat' });
   const undo = page.getByRole('button', { name: 'Undo' });
   const onlyHome = async () => {
     await expect(bin).toBeVisible();
@@ -382,7 +382,7 @@ test('the history and its bin stay as long as there is something to clear', asyn
   await page.getByRole('button', { name: 'Bring the last chat back' }).click();
   await expect(page.locator('.said')).toHaveText(['Gladiator', 'Jaws']);
   await onlyHome();
-  await page.getByRole('button', { name: 'New chat' }).click();
+  await page.getByRole('log').getByRole('button', { name: 'New chat' }).click();
   await expect(trail(page)).toBeHidden();
 
   await ask(page, 'Gladiator');

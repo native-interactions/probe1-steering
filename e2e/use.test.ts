@@ -7,7 +7,7 @@ test('an exact title needs no relay, acts at once, and Undo goes back to where t
   const asked = await relay(page, { status: 503, error: '' });
   await ask(page, 'Gladiator');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'gladiator-2000');
-  await expect(answer(page)).toContainText('Movies like ‘Gladiator’.');
+  await expect(answer(page)).toContainText('Movies like “Gladiator”.');
   await expect(field(page)).toHaveValue('');
   await expect(page.locator('[data-film="gladiator-2000"]')).toBeFocused();
   // Dragging does not change where Undo leads.
@@ -15,7 +15,7 @@ test('an exact title needs no relay, acts at once, and Undo goes back to where t
   await page.getByRole('button', { name: undo }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   // The chat still has its message, so the history and its bin stay.
-  await expect(page.getByRole('button', { name: 'Clear history and start fresh' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: 'New chat' })).toBeVisible();
   await expect(page.getByRole('button', { name: undo })).toHaveCount(0);
   // From any view but Home it is the exact place.
   await ask(page, 'Gladiator');
@@ -31,7 +31,7 @@ test('an exact title needs no relay, acts at once, and Undo goes back to where t
   await page.keyboard.press('ArrowLeft');
   const left = await at(page);
   await ask(page, 'funnier');
-  await expect(answer(page)).toContainText('Moved toward funnier.');
+  await expect(answer(page)).toContainText('Moved toward funnier movies.');
   await page.getByRole('button', { name: undo }).click();
   await expect.poll(() => at(page)).toBe(left);
   expect(asked).toEqual([]);
@@ -45,17 +45,17 @@ test('a film that is in view becomes the new middle too', async ({ page }) => {
 test('an unsure guess waits, a button confirms it, and the other film is one click away', async ({ page }) => {
   const asked = await relay(page, { kind: 'film', sure: false, label: 'Before Sunrise', films: ['before-sunrise-1995', 'lost-in-translation-2003', 'jaws-1975'], nudges: [] });
   await ask(page, 'two people talk all night in a city');
-  await expect(answer(page)).toContainText('This could be ‘Before Sunrise’. It is a guess.');
+  await expect(answer(page)).toContainText('This could be “Before Sunrise”. It is a guess.');
   expect(asked).toEqual([{ prompt: 'two people talk all night in a city', anchor: 'Baby Driver', middle: 'Baby Driver', last: '' }]);
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
   await expect(page.getByRole('button', { name: 'Yes, that one' })).toBeFocused();
-  await expect(answer(page).getByRole('button')).toHaveText(['Yes, that one', 'Or ‘Lost in Translation’']);
+  await expect(answer(page).getByRole('button')).toHaveText(['Yes, that one', 'Or “Lost in Translation”']);
   await page.keyboard.press('Enter');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'before-sunrise-1995');
-  await expect(answer(page)).toContainText('Movies like ‘Before Sunrise’.');
+  await expect(answer(page)).toContainText('Movies like “Before Sunrise”.');
 
   await ask(page, 'two people talk all night in a city');
-  await page.getByRole('button', { name: 'Or ‘Lost in Translation’' }).click();
+  await page.getByRole('button', { name: 'Or “Lost in Translation”' }).click();
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'lost-in-translation-2003');
 });
 
@@ -77,7 +77,7 @@ test('a guess can be confirmed or refused by typing, and a correction is sent wi
 test('a sure plot acts at once and says what it was taken for', async ({ page }) => {
   await relay(page, { kind: 'film', sure: true, label: 'Groundhog Day', films: ['groundhog-day-1993'], nudges: [] });
   await ask(page, 'a man relives the same day');
-  await expect(answer(page)).toContainText('This sounds like ‘Groundhog Day’.');
+  await expect(answer(page)).toContainText('This sounds like “Groundhog Day”.');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'groundhog-day-1993');
 });
 
@@ -111,7 +111,7 @@ for (const width of [1440, 1280])
     await page.setViewportSize({ width, height: 773 });
     await ask(page, 'a tired evening');
     await expect(canvas(page)).toHaveAttribute('data-anchor', 'a tired evening');
-    await expect(page.locator('.pointer')).toHaveText('Back to ‘a tired evening’');
+    await expect(page.locator('.pointer')).toHaveText('Back to “a tired evening”');
     const { middle, free } = await page.evaluate(() => {
       const glass = [...document.querySelectorAll('.glass')].map((n) => n.getBoundingClientRect());
       const own = [...document.querySelectorAll('button.tile:not(.dim, [inert])')].map((n) => n.getBoundingClientRect());
@@ -127,7 +127,7 @@ for (const width of [1440, 1280])
 test('a direction moves the view without the model, Undo brings it back, and the cursor stays', async ({ page }) => {
   const asked = await relay(page, { status: 503, error: '' });
   await ask(page, 'funnier');
-  await expect(answer(page)).toContainText('Moved toward funnier.');
+  await expect(answer(page)).toContainText('Moved toward funnier movies.');
   await expect.poll(() => at(page)).toBe('2.000,0.000');
   await expect(field(page)).toBeFocused();
   await page.getByRole('button', { name: undo }).click();
@@ -140,7 +140,7 @@ test('when nothing is left that way the page looks again at once and says so', a
     await ask(page, 'funnier');
     if ((await answer(page).textContent())!.includes('That’s as far as')) break;
   }
-  await expect(answer(page)).toContainText('That’s as far as ‘funnier’ goes here, so I looked again: movies like those at Home, but funnier.');
+  await expect(answer(page)).toContainText('That’s as far as “funnier” goes here, so I looked again: movies like those at Home, but funnier.');
   await expect(page.locator('.here')).toHaveText('Funnier');
   // The view opens on a funnier film. The tag is in the middle.
   await page.locator('.here').click();
@@ -150,11 +150,11 @@ test('when nothing is left that way the page looks again at once and says so', a
 test('an unknown film and an unreadable prompt get different answers', async ({ page }) => {
   await relay(page, { kind: 'none', sure: false, label: 'Sharknado', films: ['jaws-1975'], nudges: [] });
   await ask(page, 'Sharknado');
-  await expect(answer(page)).toHaveText('I don’t know ‘Sharknado’. It isn’t among the 744 movies here.');
+  await expect(answer(page)).toHaveText('I don’t know “Sharknado”. It isn’t among the 744 movies here.');
   await expect(suggestion(page, 'Jaws')).toBeVisible();
   await relay(page, { kind: 'none', sure: false, label: '', films: [], nudges: [] });
   await ask(page, 'qqqq zzzz');
-  await expect(answer(page)).toHaveText('I couldn’t make sense of that. Try a title, a person, a mood, or a direction like ‘darker’.');
+  await expect(answer(page)).toHaveText('I couldn’t make sense of that. Try a title, a person, a mood, or a direction like “darker”.');
   await expect(canvas(page)).toHaveAttribute('data-anchor', 'baby-driver-2017');
 });
 
@@ -169,7 +169,7 @@ test('four failures, four texts, and a name that was found is still offered', as
   const day = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   for (const [status, error, text] of [
     [429, 'too many', 'That was quick. Try again in a minute.'],
-    [429, 'day is used up', `The language model has reached its limit for today. Titles, names and words like ‘darker’ still work. Moods and plots are back at ${day}.`],
+    [429, 'day is used up', `The language model has reached its limit for today. Titles, names and words like “darker” still work. Moods and plots are back at ${day}.`],
     [502, 'no reading', 'I couldn’t work out which movie you mean. Tell me one more thing about it.'],
     [503, 'model not available', 'I couldn’t read that just now. Try again, or type a title or a name.'],
   ] as const) {
@@ -179,14 +179,14 @@ test('four failures, four texts, and a name that was found is still offered', as
     await expect(field(page)).toHaveAttribute('placeholder', error === 'day is used up' ? 'Try a title or a name…' : 'Say more, or something new…');
   }
   await ask(page, 'devil wears');
-  await expect(answer(page)).toContainText('This could be ‘The Devil Wears Prada’. It is a guess.');
+  await expect(answer(page)).toContainText('This could be “The Devil Wears Prada”. It is a guess.');
   await expect(answer(page)).toContainText('Or tell me what you meant.');
   await expect(answer(page)).not.toContainText('I couldn’t read that just now.');
 });
 
 test('titles that go on after the typed words, and films with the same title, are suggested', async ({ page }) => {
   await ask(page, 'Beauty and the Beast');
-  await expect(answer(page)).toContainText(/Movies like ‘Beauty and the Beast \((1991|2017)\)’\./);
+  await expect(answer(page)).toContainText(/Movies like “Beauty and the Beast \((1991|2017)\)”\./);
   await expect(page.locator('.suggest button').nth(1)).toHaveText(/^Beauty and the Beast \(/);
   await page.locator('.suggest button').nth(1).click();
   await expect(page.locator('.turn')).toHaveCount(2);
@@ -198,11 +198,11 @@ test('titles that go on after the typed words, and films with the same title, ar
 test('a name inside a plot goes to the model, and its films stay the answer when the model finds nothing', async ({ page }) => {
   const asked = await relay(page, { kind: 'film', sure: true, label: 'The Terminal', films: ['the-terminal-2004'], nudges: [] });
   await ask(page, 'the film where Tom Hanks is stuck in an airport');
-  await expect(answer(page)).toContainText('This sounds like ‘The Terminal’.');
+  await expect(answer(page)).toContainText('This sounds like “The Terminal”.');
   expect(asked).toHaveLength(1);
   await relay(page, { kind: 'none', sure: false, label: 'Tom Hanks and Meg Ryan', films: [], nudges: [] });
   await ask(page, 'Tom Hanks and Meg Ryan');
-  await expect(answer(page)).toContainText('This could be ‘Tom Hanks’. It is a guess.');
+  await expect(answer(page)).toContainText('This could be “Tom Hanks”. It is a guess.');
 });
 
 test('every quality on a card builds a view around that film, also around the one in the middle', async ({ page }) => {

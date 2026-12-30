@@ -58,7 +58,7 @@ export function firstNote(layer: (link: HTMLAnchorElement) => void) {
     'dialog',
     { class: 'first', 'aria-labelledby': 'first-title', 'aria-describedby': 'first-text first-pictures' },
     h('h2', { id: 'first-title', tabindex: '-1', autofocus: '' }, 'Welcome to Probe 1'),
-    h('p', { id: 'first-text' }, 'A screen full of movies that you steer by dragging and typing. It is an exploratory proof of concept from Native Interactions, so expect rough edges. A language model reads what you type, and it sometimes gets it wrong.'),
+    h('p', { id: 'first-text' }, 'A screen full of movies that you steer by dragging and typing. It is an exploratory proof of concept from Native Interactions, so expect rough edges. A language model reads what you type and sometimes gets it wrong.'),
     h('p', { id: 'first-pictures' }, ...terms('privacy/')),
     h('div', { class: 'choices' }, answer('Show movie images', true), answer('Continue without images', false)),
     h('p', { class: 'what' }, what),

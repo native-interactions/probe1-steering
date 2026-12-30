@@ -131,7 +131,7 @@ export function createCanvas(state: CanvasState, films: Film[], hooks: CanvasHoo
   const root = h('div', {
     id: 'canvas',
     role: 'group',
-    'aria-label': 'Movies. Further up has more action. Further right in a row is funnier, between rows only roughly. Arrow keys move.',
+    'aria-label': 'Movies. Those further up have more action. Those further right in a row are funnier. Between rows that holds only roughly. Arrow keys move the view.',
   });
   const notice = h('p', { class: 'sr-only', role: 'status' });
   /** The words in the dashed outline that is near the middle of the window. */
